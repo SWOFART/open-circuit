@@ -24,6 +24,7 @@ use open_circuit_engine::{
 };
 use tauri::ipc::{Channel, InvokeResponseBody};
 use tauri::{Manager, RunEvent, State, WindowEvent};
+use tauri_plugin_clipboard_manager::ClipboardExt;
 use tauri_plugin_dialog::DialogExt;
 
 /// Managed state: the one simulation thread, shared by every command.
@@ -144,6 +145,30 @@ async fn bill_of_materials(
         Ok(open_circuit_engine::bill_of_materials(&schematic))
     })
     .await
+}
+
+/// The most text a paste reads from the clipboard: the project file limit of the Stage 16 contract.
+const CLIPBOARD_MAX_BYTES: usize = 16 * 1024 * 1024;
+
+/// A clipboard text within the limit, or the message the interface shows. A longer text is dropped
+/// here, before it crosses to the interface.
+fn bounded_clipboard_text(text: String) -> Result<String, String> {
+    if text.len() > CLIPBOARD_MAX_BYTES {
+        Err("The clipboard holds more than a paste can take.".to_string())
+    } else {
+        Ok(text)
+    }
+}
+
+/// Reads the system clipboard as text on the native side, so the embedded browser never asks the
+/// user for its clipboard permission.
+#[tauri::command]
+fn read_clipboard_text(app: tauri::AppHandle) -> Result<String, String> {
+    let text = app
+        .clipboard()
+        .read_text()
+        .map_err(|_| "The clipboard holds no text.".to_string())?;
+    bounded_clipboard_text(text)
 }
 
 #[tauri::command]
@@ -304,6 +329,14 @@ fn an_existing_export_requires_the_selected_filename() {
     assert_eq!(std::fs::read(&file).unwrap(), b"initial");
     write_drawing_file(&file, b"updated", false).unwrap();
     assert_eq!(std::fs::read(&file).unwrap(), b"updated");
+}
+
+#[cfg(test)]
+#[test]
+fn a_clipboard_text_over_the_paste_limit_is_not_handed_on() {
+    assert_eq!(bounded_clipboard_text("abc".to_string()).unwrap(), "abc");
+    assert!(bounded_clipboard_text("x".repeat(CLIPBOARD_MAX_BYTES)).is_ok());
+    assert!(bounded_clipboard_text("x".repeat(CLIPBOARD_MAX_BYTES + 1)).is_err());
 }
 
 #[cfg(test)]
@@ -849,6 +882,7 @@ fn main() {
         .manage(ProjectSession::default())
         .manage(AssignmentSession::default())
         .manage(Arc::new(CheckService::default()))
+        .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             get_component_catalog,
@@ -856,6 +890,7 @@ fn main() {
             number_wires,
             bill_of_materials,
             sheet_diagnostics,
+            read_clipboard_text,
             export_drawing,
             export_sheet_drawings,
             open_project,

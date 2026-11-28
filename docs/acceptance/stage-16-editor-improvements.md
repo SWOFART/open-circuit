@@ -86,7 +86,7 @@ tauri/custom-protocol`), the window at 1280 x 800, the application's data folder
 | `Enter` (Restore)                                                           | The six-part document opened as an unsaved document: "Unsaved changes", **Undo** not available (fresh history), the duplicated parts R3, R4 and G1 present. The recovery file was still there (rewritten).                                                                                |
 | **New**, then **Discard** in the unsaved-changes dialog                     | A blank "Untitled" document opened and the recovery folder was empty.                                                                                                                                                                                                                     |
 | **Open Example**, **Voltage divider**, click the canvas, `Ctrl+A`, `Ctrl+C` | The system clipboard held the `open-circuit-clipboard` JSON text (version 1, 995 characters), read back with `Get-Clipboard`.                                                                                                                                                             |
-| `Ctrl+V`                                                                    | **Not verified.** WebView2 showed a permission prompt, "tauri.localhost wants to view text and images copied to the clipboard" (Block / Allow), and no placement started. The prompt was dismissed without granting it. Issue [#337](https://github.com/SWOFART/open-circuit/issues/337). |
+| `Ctrl+V` | **Not verified in the first run.** WebView2 showed a permission prompt, "tauri.localhost wants to view text and images copied to the clipboard" (Block / Allow), and no placement started. Issue [#337](https://github.com/SWOFART/open-circuit/issues/337). **Verified after the fix of #337** (the clipboard is read natively, contract section 4.2): `Ctrl+A`, `Ctrl+C` on the Voltage divider, then `Ctrl+V` showed no prompt and started the placement; a click placed it ("3 parts, 3 wires, 1 ground marker selected", the copies named R3, R4 and G1, **Undo** available). |
 
 ## Earlier workflows intact
 
@@ -120,7 +120,7 @@ tauri/custom-protocol`), the window at 1280 x 800, the application's data folder
   appearance; the History panel and the search field with the keyboard; a native Save and Open after a
   restore; autosave being off while an assignment is open; the close-window-with-Discard path. They are
   covered by unit tests and, for the themes, by web screenshots ([stage-16-themes.md](stage-16-themes.md)).
-- **Paste** in the native build, because of the permission prompt ([#337](https://github.com/SWOFART/open-circuit/issues/337)).
+- **Paste** in the native build was first blocked by the permission prompt ([#337](https://github.com/SWOFART/open-circuit/issues/337)); the clipboard is now read natively and the paste was observed (see the table above). What a user would see after answering **Block** no longer applies, because the prompt is not shown.
 - **Color-only states** were not audited panel by panel (the contract's accessibility rule).
 - **Non-blocking findings** of the pull-request reviews are collected in
   [#338](https://github.com/SWOFART/open-circuit/issues/338), so none is left as hidden work.
