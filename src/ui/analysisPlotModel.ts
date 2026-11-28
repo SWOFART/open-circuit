@@ -206,3 +206,16 @@ export function cursorAfterKey(
       return null;
   }
 }
+
+/**
+ * Whether a pointer event moves the cursor. A press, and a move with a button or a touch down (a
+ * drag), always do; a plain hover only while the keyboard does not hold the cursor control, so a
+ * position set with the keys is not overwritten by a hover.
+ */
+export function pointerMovesCursor(
+  type: "pointerdown" | "pointermove",
+  held: boolean,
+  pressed: boolean,
+): boolean {
+  return type === "pointerdown" || pressed || !held;
+}

@@ -7,6 +7,7 @@ import {
   validateDcSweep,
   validateFrequencyResponse,
   validateSpectrum,
+  visibleErrors,
   type DcSweepDraft,
   type FrequencyDraft,
   type SetupContext,
@@ -390,5 +391,25 @@ describe("a spectrum setup", () => {
     expect(
       result.ok && result.request.kind === "spectrum" && result.request.endStep,
     ).toBe("9007199254740991");
+  });
+});
+
+describe("the refusals of a Run", () => {
+  const refusal = {
+    key: "setup-a",
+    errors: { stop: "Use -1000 V to 1000 V." },
+  };
+
+  it("are shown while the setup is the one that was refused", () => {
+    expect(visibleErrors(refusal, "setup-a")).toEqual(refusal.errors);
+  });
+
+  it("go away when the setup is edited, and come back only if it is refused again", () => {
+    expect(visibleErrors(refusal, "setup-b")).toEqual({});
+    expect(visibleErrors(refusal, "setup-a")).toEqual(refusal.errors);
+  });
+
+  it("are none when nothing was refused", () => {
+    expect(visibleErrors(null, "setup-a")).toEqual({});
   });
 });

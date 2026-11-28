@@ -8,6 +8,7 @@ import {
   nearestIndex,
   plotsOf,
   plotTicks,
+  pointerMovesCursor,
 } from "./analysisPlotModel";
 
 const SOURCE = "00000000-0000-4000-8000-000000000001";
@@ -162,5 +163,13 @@ describe("the cursor", () => {
     expect(cursorAfterKey(1, 0, "End", false)).toBe(0);
     expect(cursorAfterKey(1, 3, "a", false)).toBeNull();
     expect(cursorAfterKey(1, 3, "Enter", false)).toBeNull();
+  });
+
+  it("lets a press or a drag move the cursor always, and a hover only while the keyboard does not hold it", () => {
+    expect(pointerMovesCursor("pointerdown", false, true)).toBe(true);
+    expect(pointerMovesCursor("pointerdown", true, true)).toBe(true);
+    expect(pointerMovesCursor("pointermove", false, false)).toBe(true);
+    expect(pointerMovesCursor("pointermove", true, false)).toBe(false);
+    expect(pointerMovesCursor("pointermove", true, true)).toBe(true);
   });
 });

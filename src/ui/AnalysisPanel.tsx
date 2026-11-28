@@ -9,6 +9,7 @@ import type { ResultLayout } from "../generated/ResultLayout";
 import type { Schematic } from "../generated/Schematic";
 import type { StableId } from "../generated/StableId";
 import type { AnalysisView, StaleAnchor } from "../store/analysisController";
+import { visibleErrors, type Refusal } from "../store/analysisSetup";
 import {
   FREQUENCY_MAX_HZ,
   FREQUENCY_MIN_HZ,
@@ -161,7 +162,7 @@ export function AnalysisPanel({
   const [sweep, setSweep] = useState(INITIAL_SWEEP);
   const [response, setResponse] = useState(INITIAL_RESPONSE);
   const [spectrum, setSpectrum] = useState(INITIAL_SPECTRUM);
-  const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
+  const [refusal, setRefusal] = useState<Refusal | null>(null);
   const [showValues, setShowValues] = useState(false);
 
   const sources = schematic.components.filter(
@@ -204,6 +205,17 @@ export function AnalysisPanel({
     signalKey: pick(spectrum.signalKey, signalKeys),
   };
 
+  // The refusals belong to the setup they were made for: an edit of it takes them off.
+  const draftKey = JSON.stringify([
+    kind,
+    kind === "dcSweep"
+      ? sweepNow
+      : kind === "frequencyResponse"
+        ? responseNow
+        : spectrumNow,
+  ]);
+  const errors = visibleErrors(refusal, draftKey);
+
   const run_ = (): void => {
     let context: SetupContext;
     try {
@@ -214,11 +226,14 @@ export function AnalysisPanel({
         pinsOf,
       };
     } catch (error) {
-      setErrors({
-        form:
-          error instanceof Error
-            ? error.message
-            : "The drawing has no valid geometry yet.",
+      setRefusal({
+        key: draftKey,
+        errors: {
+          form:
+            error instanceof Error
+              ? error.message
+              : "The drawing has no valid geometry yet.",
+        },
       });
       return;
     }
@@ -240,11 +255,14 @@ export function AnalysisPanel({
             );
 
     if (!checked.ok) {
-      setErrors(checked.errors as Record<string, string>);
+      setRefusal({
+        key: draftKey,
+        errors: checked.errors as Record<string, string>,
+      });
       return;
     }
 
-    setErrors({});
+    setRefusal(null);
     onStart(
       checked.request,
       kind === "spectrum" && run
@@ -253,10 +271,15 @@ export function AnalysisPanel({
     );
   };
 
-  const result = view.status === "done" ? view.result : null;
-  const stale = view.status === "done" && view.stale;
+  // What is shown under the form is the analysis the form is set for; another one's stays hidden.
+  const shown: AnalysisView =
+    view.status !== "idle" && view.analysis !== kind
+      ? { status: "idle" }
+      : view;
+  const result = shown.status === "done" ? shown.result : null;
+  const stale = shown.status === "done" && shown.stale;
   const plots = result ? plotsOf(result) : [];
-  const status = statusText(view, labels);
+  const status = statusText(shown, labels);
   const nameOf = (id: StableId) => labels.get(id) ?? "Part";
 
   return (
@@ -278,7 +301,7 @@ export function AnalysisPanel({
               checked={kind === name}
               onChange={() => {
                 setKind(name);
-                setErrors({});
+                setRefusal(null);
               }}
             />{" "}
             {ANALYSIS_NAMES[name]}
@@ -508,7 +531,10 @@ export function AnalysisPanel({
                     aria-invalid={ids.invalid}
                     value={response.start}
                     onChange={(event) =>
-                      setResponse({ ...responseNow, start: event.target.value })
+                      setResponse({
+                        ...responseNow,
+                        start: event.target.value,
+                      })
                     }
                   />
                 )}
@@ -700,9 +726,9 @@ export function AnalysisPanel({
         </div>
       )}
       {!result &&
-        view.status !== "idle" &&
-        view.status !== "running" &&
-        view.status !== "starting" && (
+        shown.status !== "idle" &&
+        shown.status !== "running" &&
+        shown.status !== "starting" && (
           <div className="analysis-actions">
             <button type="button" className="toolbar-button" onClick={onClear}>
               Clear
