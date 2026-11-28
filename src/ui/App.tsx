@@ -31,11 +31,18 @@ import { symbols } from "../symbols";
 import { isTextEntryTarget } from "../editor/canvasInput";
 import { detectPlatform, matchShortcut } from "../editor/shortcuts";
 import { THEMES } from "../theme/tokens";
+import { tauriAnalysis, type AnalysisPort } from "../store/analysisPort";
+import { saveCsv } from "../store/projectFiles";
 import { tauriRecoveryFiles, type RecoveryPort } from "../store/recoveryFiles";
 import { restoreRecovery } from "../store/recoveryFlow";
+import { AnalysisPanel } from "./AnalysisPanel";
+import type { AnalysisResult } from "../generated/AnalysisResult";
+import type { PinId } from "../generated/PinId";
+import { analysisCsv, analysisFileName } from "./analysisExport";
 import { CanvasSearch } from "./CanvasSearch";
 import { runClipboardAction } from "./clipboardActions";
 import { HistoryPanel } from "./HistoryPanel";
+import { useAnalysis } from "./useAnalysis";
 import { RecoveryDialog } from "./RecoveryDialog";
 import { useAutosave } from "./useAutosave";
 import { useRecovery } from "./useRecovery";
@@ -123,6 +130,7 @@ interface AppProps {
   readonly assignments?: AssignmentPort;
   readonly probes?: ProbePort;
   readonly recoveryFiles?: RecoveryPort;
+  readonly analysis?: AnalysisPort;
 }
 
 export function App({
@@ -130,6 +138,7 @@ export function App({
   assignments = tauriAssignments,
   probes = tauriProbes,
   recoveryFiles = tauriRecoveryFiles,
+  analysis: analysisPort = tauriAnalysis,
 }: AppProps = {}) {
   const canvasHost = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -271,6 +280,45 @@ export function App({
   // Assignments hold no documentation (contract section 2.4): while one is open, parts are not
   // named and the designator field is not offered.
   const documentationAvailable = railUnavailable === null;
+  // The extra analyses (stage 17): a job of this window, told whenever the drawing or the run
+  // changes so that nothing stale is shown as current.
+  const analysis = useAnalysis(analysisPort, {
+    schematic: document.schematic,
+    run: state.run
+      ? { runId: state.run.runId, revision: state.run.documentRevision }
+      : null,
+  });
+  const [analysisExportMessage, setAnalysisExportMessage] = useState<
+    string | null
+  >(null);
+  const pinsOf = useCallback(
+    (componentId: StableId): PinId[] => {
+      const typeId = document.schematic.components.find(
+        (component) => component.id === componentId,
+      )?.typeId;
+      return (
+        state.catalog?.componentTypes
+          .find((entry) => entry.typeId === typeId)
+          ?.pins.map((pin) => pin.id) ?? []
+      );
+    },
+    [document.schematic, state.catalog],
+  );
+  const exportAnalysis = async (result: AnalysisResult): Promise<void> => {
+    setAnalysisExportMessage(null);
+    try {
+      const saved = await saveCsv(analysisCsv(result));
+      setAnalysisExportMessage(
+        saved
+          ? `The data was saved as CSV (${analysisFileName(result)} suggested).`
+          : "The export was canceled.",
+      );
+    } catch (error) {
+      setAnalysisExportMessage(
+        `The data could not be saved: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  };
   // The offer to restore unsaved work comes first (stage 16 contract, section 9); autosave starts
   // once it is answered, and is off while an assignment is open.
   const recovery = useRecovery(recoveryFiles, async (offer) => {
@@ -1411,6 +1459,23 @@ export function App({
             onOperate={(componentId, action) =>
               operateHandler.current(componentId, action)
             }
+          />
+          <AnalysisPanel
+            available={analysisPort.available}
+            schematic={document.schematic}
+            labels={labels}
+            pinsOf={pinsOf}
+            run={state.run}
+            latestStep={
+              state.snapshot ? state.snapshot.metadata.simulationStep : null
+            }
+            view={analysis.view}
+            disabled={projectOperationLocked}
+            onStart={analysis.start}
+            onCancel={analysis.cancel}
+            onClear={analysis.clear}
+            onExport={(result) => void exportAnalysis(result)}
+            exportMessage={analysisExportMessage}
           />
           <HistoryPanel
             history={document.history}

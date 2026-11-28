@@ -1224,3 +1224,159 @@ input {
   font: inherit;
   font-size: 12px;
 }
+
+.analysis-kinds,
+.analysis-setup fieldset {
+  margin: 0 0 8px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.analysis-kinds label {
+  display: block;
+  font-size: 13px;
+  color: var(--text-soft);
+}
+
+.analysis-field {
+  display: grid;
+  gap: 2px;
+  margin-bottom: 8px;
+}
+
+.analysis-field label {
+  font-size: 13px;
+  color: var(--text-soft);
+}
+
+.analysis-field input,
+.analysis-field select {
+  max-width: 100%;
+  padding: 4px 8px;
+  border: 1px solid var(--line-control);
+  border-radius: 6px;
+  background: var(--surface-inset);
+  color: var(--text);
+  font: inherit;
+}
+
+.analysis-field [aria-invalid="true"] {
+  border-color: var(--line-danger);
+}
+
+.analysis-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.analysis-status {
+  min-height: 1.2em;
+  margin: 4px 0;
+  font-size: 13px;
+  color: var(--text-soft);
+}
+
+.analysis-plot {
+  margin: 8px 0;
+}
+
+.analysis-plot figcaption {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-soft);
+}
+
+.analysis-plot svg {
+  width: 100%;
+  height: auto;
+  touch-action: none;
+}
+
+.analysis-plot-area {
+  fill: var(--surface-inset);
+  stroke: var(--line);
+}
+
+.analysis-grid {
+  stroke: var(--line-faint);
+}
+
+.analysis-tick,
+.analysis-axis {
+  fill: var(--text-muted);
+  font-size: 10px;
+}
+
+.analysis-line {
+  fill: none;
+  stroke: var(--trace-1);
+  stroke-width: 2;
+}
+
+.analysis-bar {
+  stroke: var(--trace-1);
+  stroke-width: 3;
+}
+
+.analysis-cursor {
+  stroke: var(--line-warning);
+  stroke-dasharray: 4 3;
+}
+
+.analysis-cursor-dot {
+  fill: var(--line-warning);
+}
+
+.analysis-cursor-control {
+  padding: 4px 8px;
+  border: 1px dashed var(--line-dashed);
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.analysis-cursor-control:focus-visible {
+  outline: 2px solid var(--line-focus);
+}
+
+.analysis-readout {
+  margin: 4px 0;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.analysis-stale {
+  opacity: 0.55;
+}
+
+.analysis-table-wrap {
+  max-height: 240px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.analysis-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.analysis-table caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.analysis-table th,
+.analysis-table td {
+  padding: 2px 8px;
+  border-bottom: 1px solid var(--line-faint);
+  text-align: right;
+}
