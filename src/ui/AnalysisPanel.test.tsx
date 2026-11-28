@@ -144,6 +144,37 @@ describe("the analysis panel", () => {
   });
 });
 
+describe("the result under the form", () => {
+  const done: AnalysisView = {
+    status: "done",
+    analysis: "dcSweep",
+    result: sweep,
+    stale: false,
+  };
+
+  it("is shown for the analysis it belongs to", () => {
+    expect(panel({ view: done })).toContain("Done: 2 points.");
+  });
+
+  it("is hidden under the form of another analysis, with its status", () => {
+    const html = panel({ view: done, initialKind: "frequencyResponse" });
+
+    expect(html).not.toContain("Done: 2 points.");
+    expect(html).not.toContain('role="slider"');
+    expect(html).not.toContain("Export CSV");
+    expect(html).not.toContain(">Clear<");
+  });
+
+  it("keeps the status of a running analysis hidden under another form too", () => {
+    const html = panel({
+      view: { status: "starting", analysis: "dcSweep" },
+      initialKind: "spectrum",
+    });
+
+    expect(html).not.toContain("Starting the dc sweep");
+  });
+});
+
 describe("the analysis plot", () => {
   it("labels both axes with quantity and unit and exposes the cursor as a slider with a status readout", () => {
     const [spec] = plotsOf(sweep);

@@ -317,3 +317,19 @@ export function validateSpectrum(
     },
   };
 }
+
+/** The messages of a refused Run, with the setup (as a key) they were made for. */
+export interface Refusal {
+  readonly key: string;
+  readonly errors: Readonly<Record<string, string>>;
+}
+
+const NO_ERRORS: Readonly<Record<string, string>> = {};
+
+/** The refusals to show for the setup now: none once the setup differs from the refused one. */
+export function visibleErrors(
+  refusal: Refusal | null,
+  key: string,
+): Readonly<Record<string, string>> {
+  return refusal !== null && refusal.key === key ? refusal.errors : NO_ERRORS;
+}

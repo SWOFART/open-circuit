@@ -1,10 +1,11 @@
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import {
   axisRange,
   cursorAfterKey,
   fraction,
   nearestIndex,
   plotTicks,
+  pointerMovesCursor,
   type PlotSpec,
 } from "./analysisPlotModel";
 import { formatWithSymbol } from "./units";
@@ -39,6 +40,9 @@ export function AnalysisPlot({ spec, stale = false }: AnalysisPlotProps) {
   const titleId = useId();
   const readoutId = useId();
   const [cursor, setCursor] = useState(0);
+  const control = useRef<HTMLDivElement>(null);
+  // Once the cursor control has the focus, the keyboard owns the cursor and a hover leaves it.
+  const [held, setHeld] = useState(false);
   const count = spec.x.length;
   const index = Math.min(cursor, Math.max(count - 1, 0));
 
@@ -79,6 +83,14 @@ export function AnalysisPlot({ spec, stale = false }: AnalysisPlotProps) {
       : `Point ${index + 1} of ${count}: ${spec.xLabel} ${formatValue(cursorX, spec.xSymbol)}, ${spec.yLabel} ${formatValue(cursorY ?? null, spec.ySymbol)}.`;
 
   const onPointer = (event: React.PointerEvent<SVGSVGElement>): void => {
+    if (
+      !pointerMovesCursor(
+        event.type as "pointerdown" | "pointermove",
+        held,
+        event.buttons !== 0,
+      )
+    )
+      return;
     const box = event.currentTarget.getBoundingClientRect();
     if (box.width <= 0) return;
     const across = ((event.clientX - box.left) / box.width) * WIDTH;
@@ -107,6 +119,7 @@ export function AnalysisPlot({ spec, stale = false }: AnalysisPlotProps) {
         aria-labelledby={titleId}
         onPointerMove={onPointer}
         onPointerDown={onPointer}
+        onClick={() => control.current?.focus({ preventScroll: true })}
       >
         <rect
           className="analysis-plot-area"
@@ -207,6 +220,7 @@ export function AnalysisPlot({ spec, stale = false }: AnalysisPlotProps) {
       </svg>
       <div
         className="analysis-cursor-control"
+        ref={control}
         role="slider"
         tabIndex={0}
         aria-label={`${spec.title}: cursor`}
@@ -216,6 +230,8 @@ export function AnalysisPlot({ spec, stale = false }: AnalysisPlotProps) {
         aria-valuetext={reading}
         aria-describedby={readoutId}
         onKeyDown={onKeyDown}
+        onFocus={() => setHeld(true)}
+        onBlur={() => setHeld(false)}
       >
         Cursor: use Left and Right to move by one point, Shift for ten, Home and
         End for the ends.
