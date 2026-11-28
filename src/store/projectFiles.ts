@@ -78,3 +78,11 @@ export function saveSheetDrawings(
     pages,
   });
 }
+
+/** Saves text, such as the CSV data of an analysis, to a file the user chooses. False if canceled. */
+export function saveCsv(text: string): Promise<boolean> {
+  return invokeProject<boolean>("export_drawing", {
+    format: "csv",
+    data: text,
+  });
+}

@@ -156,6 +156,7 @@ async fn export_drawing(
         "svg" => ("svg", "SVG drawing"),
         "png" => ("png", "PNG drawing"),
         "pdf" => ("pdf", "PDF drawing"),
+        "csv" => ("csv", "CSV data"),
         _ => return Err("Unknown drawing export format.".into()),
     };
     let Some(selected) = app
@@ -195,6 +196,12 @@ fn drawing_bytes(format: &str, data: &serde_json::Value) -> Result<Vec<u8>, Stri
             .filter(|xml| xml.len() <= 16 * 1024 * 1024)
             .map(|xml| xml.as_bytes().to_vec())
             .ok_or_else(|| "Invalid SVG export data.".into()),
+        // The data of an analysis result: plain text, written as it was given.
+        "csv" => data
+            .as_str()
+            .filter(|text| text.len() <= 16 * 1024 * 1024)
+            .map(|text| text.as_bytes().to_vec())
+            .ok_or_else(|| "Invalid CSV export data.".into()),
         "png" => {
             let bytes = data
                 .as_array()
@@ -297,6 +304,21 @@ fn an_existing_export_requires_the_selected_filename() {
     assert_eq!(std::fs::read(&file).unwrap(), b"initial");
     write_drawing_file(&file, b"updated", false).unwrap();
     assert_eq!(std::fs::read(&file).unwrap(), b"updated");
+}
+
+#[cfg(test)]
+#[test]
+fn csv_data_is_written_as_given_and_only_text_is_accepted() {
+    use serde_json::json;
+    let text = "frequency_hz,magnitude_v_per_v
+1,0.5
+";
+    assert_eq!(
+        drawing_bytes("csv", &json!(text)).unwrap(),
+        text.as_bytes().to_vec()
+    );
+    assert!(drawing_bytes("csv", &json!([1, 2])).is_err());
+    assert!(drawing_bytes("csv", &json!("x".repeat(16 * 1024 * 1024 + 1))).is_err());
 }
 
 #[cfg(test)]
