@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ComponentCatalog } from "../../generated/ComponentCatalog";
 import type { ComponentCatalogEntry } from "../../generated/ComponentCatalogEntry";
 import type { ComponentTypeId } from "../../generated/ComponentTypeId";
-import { symbols } from "../../symbols";
+import { symbols, type SymbolRegistry } from "../../symbols";
 import { message } from "../messages";
 import {
   buildDrawerView,
@@ -27,6 +27,7 @@ const RESIZE_STEP_PX = 20;
 export interface PartsDrawerProps {
   /** The catalog already limited by an assignment; null until it has loaded. */
   readonly catalog: ComponentCatalog | null;
+  readonly registry?: SymbolRegistry;
   readonly preferences: DrawerPreferences;
   readonly onPreferencesChange: (next: DrawerPreferences) => void;
   readonly disabled?: boolean;
@@ -72,6 +73,7 @@ function optionIdsInOrder(
  */
 export function PartsDrawer({
   catalog,
+  registry = symbols,
   preferences,
   onPreferencesChange,
   disabled = false,
@@ -224,7 +226,7 @@ export function PartsDrawer({
             }
           }}
         >
-          <PartPreview symbol={symbols[entry.typeId]} name={name} />
+          <PartPreview symbol={registry[entry.typeId]} name={name} />
           <span className="parts-name">{name}</span>
         </div>
         <button

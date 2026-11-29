@@ -9,6 +9,9 @@ describe("application shell", () => {
     expect(markup).toContain("Circuit workspace");
     expect(markup).toContain('aria-label="Circuit editor"');
     expect(markup).toContain("editor-canvas");
+    expect(markup).toContain(">Symbol standard<");
+    expect(markup).toContain('value="iec" selected="">IEC 60617');
+    expect(markup).toContain('value="gost">GOST ESKD');
     expect(markup).toContain("Fit to circuit");
     expect(markup).toContain(">New</button>");
     expect(markup).toContain(">Open</button>");

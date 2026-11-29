@@ -8,11 +8,12 @@ import type { SheetSpec } from "../generated/SheetSpec";
 import type { StableId } from "../generated/StableId";
 import type { SchematicDocumentStore } from "../store/document";
 import { loadSheetDiagnostics } from "../store/engineAdapter";
-import { symbols } from "../symbols";
+import { symbols, type SymbolRegistry } from "../symbols";
 import { describeDiagnostic, message } from "./messages";
 
 interface Props {
   schematic: Schematic;
+  registry?: SymbolRegistry;
   store: SchematicDocumentStore;
   selected: SheetSpec | undefined;
   disabled: boolean;
@@ -21,6 +22,7 @@ interface Props {
 
 export function SheetPanel({
   schematic,
+  registry = symbols,
   store,
   selected,
   disabled,
@@ -41,7 +43,7 @@ export function SheetPanel({
       schematic,
       schematic.components.map((component) => ({
         componentId: component.id,
-        ...bodyBounds(component, symbols),
+        ...bodyBounds(component, registry),
       })),
     ).then(
       (warnings) => {
@@ -54,7 +56,7 @@ export function SheetPanel({
     return () => {
       current = false;
     };
-  }, [schematic, sheets]);
+  }, [schematic, sheets, registry]);
 
   function select(id: StableId) {
     const sheet = store

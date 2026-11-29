@@ -1,9 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { ComponentSpec } from "../generated/ComponentSpec";
 import type { Schematic } from "../generated/Schematic";
 import { EditorCore } from "./EditorCore";
-import type { EditorStatus } from "./interaction";
+import { CanvasInteraction, type EditorStatus } from "./interaction";
 import { emptyDocumentation } from "./documentation";
+import { symbolRegistries } from "../symbols";
 
 const FIRST = "00000000-0000-4000-8000-0000000000c1";
 const ADDED = "00000000-0000-4000-8000-0000000000c2";
@@ -82,4 +83,44 @@ describe("selecting an object the scene does not contain yet", () => {
 
     expect(selection()).toBeNull();
   });
+});
+
+it("rebuilds the canvas scene when the notation changes on an open document", () => {
+  const scene = vi.spyOn(CanvasInteraction.prototype, "setScene");
+  try {
+    const { core, selection } = editor();
+    core.setSchematic(
+      drawing({
+        id: FIRST,
+        typeId: "switch_spst",
+        position: { x: 0, y: 0 },
+        rotationDeg: 0,
+        parameters: { closedResistanceOhms: 0.1 },
+      }),
+    );
+    core.select({ kind: "component", id: FIRST });
+    const iec = scene.mock.lastCall?.[0];
+
+    core.setSymbolRegistry(symbolRegistries.gost);
+    const gost = scene.mock.lastCall?.[0];
+
+    expect(iec?.shapes).toContainEqual(
+      expect.objectContaining({
+        kind: "circle",
+        center: { x: -0.5, y: 0 },
+      }),
+    );
+    expect(gost?.shapes).toContainEqual(
+      expect.objectContaining({
+        kind: "circle",
+        center: { x: 0.62, y: -0.2 },
+      }),
+    );
+    expect(selection()).toEqual({ kind: "component", id: FIRST });
+
+    core.setSymbolRegistry(symbolRegistries.iec);
+    expect(scene.mock.lastCall?.[0]).toEqual(iec);
+  } finally {
+    scene.mockRestore();
+  }
 });

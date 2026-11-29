@@ -20,7 +20,7 @@ import type { SchematicDocumentStore } from "../store/document";
 import { loadBillOfMaterials } from "../store/engineAdapter";
 import { ComponentLabels } from "../store/labels";
 import { saveDrawing, saveSheetDrawings } from "../store/projectFiles";
-import { symbols } from "../symbols";
+import { symbols, type SymbolRegistry } from "../symbols";
 import { message } from "./messages";
 import { unitSymbols } from "./units";
 import { SheetPanel } from "./SheetPanel";
@@ -28,10 +28,11 @@ import { SheetPanel } from "./SheetPanel";
 function buildDrawings(
   schematic: Schematic,
   size: "auto" | SheetSize,
+  registry: SymbolRegistry,
 ): DrawingPage[] {
-  const scene = buildScene(schematic, symbols, {
+  const scene = buildScene(schematic, registry, {
     labels: new ComponentLabels().labelsFor(schematic),
-    geometry: analyzeGeometry(schematic, symbols),
+    geometry: analyzeGeometry(schematic, registry),
   });
   const sheets = schematic.documentation.sheets;
   if (sheets.length)
@@ -102,6 +103,7 @@ function materialsPages(materials: BillOfMaterials): DrawingPage[] {
 
 interface Props {
   readonly schematic: Schematic;
+  readonly registry?: SymbolRegistry;
   readonly store: SchematicDocumentStore;
   readonly disabled: boolean;
   readonly onFitSheet: (sheet: SheetSpec) => void;
@@ -109,6 +111,7 @@ interface Props {
 
 export function DrawingDocumentationPanel({
   schematic,
+  registry = symbols,
   store,
   disabled,
   onFitSheet,
@@ -132,12 +135,12 @@ export function DrawingDocumentationPanel({
   const preview = useMemo<{ svg: string } | { error: string } | null>(() => {
     if (!open) return null;
     try {
-      const page = buildDrawings(schematic, size)[activeIndex];
+      const page = buildDrawings(schematic, size, registry)[activeIndex];
       return { svg: drawingSvg(page) };
     } catch (failure) {
       return { error: String(failure) };
     }
-  }, [activeIndex, open, schematic, size]);
+  }, [activeIndex, open, schematic, size, registry]);
   useEffect(() => {
     if (!open || !desktop) return;
     let current = true;
@@ -175,7 +178,7 @@ export function DrawingDocumentationPanel({
     try {
       // Use the saved drawing only, independent of active simulation and editor history.
       const current = store.getState().schematic;
-      const pages = buildDrawings(current, size);
+      const pages = buildDrawings(current, size, registry);
       const savePages = async (
         kind: "svg" | "png",
         data: readonly unknown[],
@@ -220,6 +223,7 @@ export function DrawingDocumentationPanel({
       <summary>{message("drawing.documentation")}</summary>
       {open && (
         <SheetPanel
+          registry={registry}
           schematic={schematic}
           store={store}
           selected={active}

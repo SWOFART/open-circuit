@@ -14,6 +14,15 @@ import { contactorSymbol } from "./contactor";
 import { dcVoltageSourceSymbol } from "./dcVoltageSource";
 import { diodeSymbol } from "./diode";
 import { fuseSymbol } from "./fuse";
+import {
+  gostExposedPart,
+  gostInductionMotor,
+  gostPmdcMotor,
+  gostPushButtonNc,
+  gostPushButtonNo,
+  gostRelay,
+  gostSwitch,
+} from "./gost";
 import { inductorSymbol } from "./inductor";
 import { pmdcMotorSymbol } from "./motor";
 import {
@@ -125,6 +134,22 @@ export const symbols: SymbolRegistry = {
   bjt_npn: bjtNpnSymbol,
   bjt_pnp: bjtPnpSymbol,
 };
+
+export const symbolRegistries = {
+  iec: symbols,
+  gost: {
+    ...symbols,
+    pmdc_motor: gostPmdcMotor,
+    induction_motor_three_phase: gostInductionMotor,
+    switch_spst: gostSwitch,
+    push_button_no: gostPushButtonNo,
+    push_button_nc: gostPushButtonNc,
+    relay_spdt: gostRelay,
+    exposed_part: gostExposedPart,
+  },
+} satisfies Record<string, SymbolRegistry>;
+
+export type SymbolStandard = keyof typeof symbolRegistries;
 
 /** Returns a drawing symbol or explains why a component cannot be placed yet. */
 export function symbolFor(

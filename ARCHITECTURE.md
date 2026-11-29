@@ -85,7 +85,7 @@ circuit-sim/
 │   └── app/                    ← Tauri: commands, sim thread, Channel
 ├── src/                        ← frontend
 │   ├── editor/                 ← EditorCore (no React), tools
-│   ├── symbols/                ← IEC 60617 symbols (SVG) + pin positions
+│   ├── symbols/                ← IEC 60617 and GOST ESKD drawings + shared pin positions
 │   ├── ui/                     ← React: panels, inspector, palette
 │   ├── store/                  ← UI state
 │   └── generated/              ← types generated from Rust (DO NOT edit by hand)
@@ -372,7 +372,16 @@ result is never shown for a document the Engine has not accepted.
 - **`EditorCore`** is a plain TS class using PixiJS, with no React. React handles panels only. Reasons: performance with thousands of objects, and editor logic can be tested in Vitest without a browser.
 - **Immutable document, history via `immer`** (patches and inverse patches): undo/redo works automatically for any change, with no hand-written do/undo pairs.
 - **Tools are finite state machines** (select, wire, place, pan) with explicit states. "Comfortable drawing mechanics" is hundreds of small behaviors; without state machines they become a tangle of flags.
-- **Symbols:** IEC 60617 (DIN), with a toggle for ANSI. They live in `src/symbols/`.
+- **Symbols:** The editor offers IEC 60617 and GOST ESKD notation. IEC 60617
+  remains the default. The notation is an application preference used by the
+  editor, parts previews and drawing exports. Both sets in `src/symbols/` share
+  the same pin identifiers and coordinates so switching preserves connectivity
+  and requires no project format change. The [catalog symbol reference](docs/contracts/schematic-symbol-references.md)
+  targets the [IEC 60617:2025-06 database snapshot](https://library.iec.ch/grasymb/grasymb.nsf/22FB7068C475C7A0C1258CFB00239022/%24FILE/IEC60617_Snapshot_2025-06-03.pdf)
+  and the amended GOST ESKD texts for each part family. For motors, use
+  [GOST 2.722-68](https://meganorm.ru/Data2/1/4294845/4294845186.htm),
+  Table 2, entry 2 for the six-terminal induction machine and entry 18 for
+  the permanent-magnet DC machine. Clause 6 permits leads on either side.
 - **Wires:** orthogonal routing (L/Z routes), junctions created automatically, "rubber-band" wires while dragging. Spatial index via `rbush`. A* routing is deferred.
 - **Device catalog** comes from Rust at startup; the property inspector is generated from it automatically (units, ranges, defaults).
 

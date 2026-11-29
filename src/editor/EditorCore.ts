@@ -164,7 +164,7 @@ export class EditorCore {
 
   constructor(
     private readonly host: EditorHost,
-    private readonly registry: SymbolRegistry = symbols,
+    private registry: SymbolRegistry = symbols,
   ) {
     this.interaction = new CanvasInteraction(
       this.handleInteractionChange,
@@ -233,6 +233,13 @@ export class EditorCore {
     this.syncOperable();
     this.contentStale = true;
     this.overlayStale = true;
+  }
+
+  /** Redraws the current document using the selected schematic notation. */
+  setSymbolRegistry(registry: SymbolRegistry): void {
+    if (this.registry === registry) return;
+    this.registry = registry;
+    if (this.schematic) this.setSchematic(this.schematic, this.labels);
   }
 
   /**

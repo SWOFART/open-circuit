@@ -86,24 +86,34 @@ export const indicatorSymbol = definition(
   "indicator",
   (state: DeviceState | undefined) => [
     ...leads(0.4),
-    { kind: "circle", center: { x: 0, y: 0 }, radius: 0.4 },
-    { kind: "circle", center: { x: 0, y: 0 }, radius: 0.12 },
+    ...lampBody,
     ...(state?.kind === "indicator" && state.lit ? rays : []),
   ],
 );
 
+// IEC S00973 and the first form in GOST 2.741-68 item 4.
 export const buzzerSymbol = definition(
   "buzzer",
   (state: DeviceState | undefined) => [
-    ...leads(0.5),
-    rectangle(0.5, 0.4),
     line([
-      [-0.2, 0.2],
-      [-0.2, -0.2],
-      [0.05, -0.2],
-      [0.2, -0.05],
-      [0.05, 0.1],
-      [-0.2, 0.1],
+      [-1, 0],
+      [-0.26, 0],
+      [-0.26, -0.12],
+    ]),
+    line([
+      [1, 0],
+      [0.26, 0],
+      [0.26, -0.12],
+    ]),
+    line([
+      [-0.52, -0.55],
+      [0.52, -0.55],
+      [0.46, -0.33],
+      [0.26, -0.12],
+      [0, -0.07],
+      [-0.26, -0.12],
+      [-0.46, -0.33],
+      [-0.52, -0.55],
     ]),
     ...(state?.kind === "buzzer" && state.active
       ? [
