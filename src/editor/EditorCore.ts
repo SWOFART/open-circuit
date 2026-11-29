@@ -32,6 +32,7 @@ import {
 } from "./connectivity";
 import type { SelectionTarget } from "./hitTest";
 import { operatingTargets } from "./operate";
+import { advanceMotorAngle, type RotationDirection } from "./motorRotation";
 import {
   CanvasInteraction,
   type ClipboardAction,
@@ -139,6 +140,7 @@ export interface EditorHost {
 export class EditorCore {
   private readonly application = new Application();
   private readonly content = new Container();
+  private readonly motorOverlay = new Graphics();
   private readonly overlay = new Graphics();
   private readonly interaction: CanvasInteraction;
   private destroyed = false;
@@ -152,6 +154,17 @@ export class EditorCore {
   private deviceStatesKey = "";
   private operable = false;
   private probeMarkers: readonly (GridPoint | null)[] = [];
+  private readonly motorRings = new Map<
+    StableId,
+    Extract<SceneShape, { kind: "circle" }>
+  >();
+  private motorDirections: ReadonlyMap<StableId, RotationDirection> = new Map();
+  private readonly motorAngles = new Map<StableId, number>();
+  private motorRun: StableId | null = null;
+  private motorPaused = true;
+  private motorOverlayStale = true;
+  private motionPreference: MediaQueryList | null = null;
+  private reducedMotion = false;
   private scene: SceneModel | null = null;
   private geometry: EditorGeometry = EMPTY_GEOMETRY;
   private contentStale = true;
@@ -198,7 +211,14 @@ export class EditorCore {
     this.application.canvas.tabIndex = 0;
     this.application.canvas.setAttribute("aria-label", "Circuit canvas");
     container.appendChild(this.application.canvas);
-    this.application.stage.addChild(this.content, this.overlay);
+    this.application.stage.addChild(
+      this.content,
+      this.motorOverlay,
+      this.overlay,
+    );
+    this.motionPreference = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    );
     this.application.renderer.on("resize", this.handleResize);
     this.application.ticker.add(this.flush);
     this.input = bindCanvasInput(
@@ -233,6 +253,33 @@ export class EditorCore {
     this.syncOperable();
     this.contentStale = true;
     this.overlayStale = true;
+  }
+
+  /** The accepted run's signed motor directions. New runs start a fresh visual phase. */
+  setMotorDirections(
+    run: StableId | null,
+    directions: ReadonlyMap<StableId, RotationDirection>,
+    paused: boolean,
+  ): void {
+    if (
+      this.motorRun === run &&
+      this.motorPaused === paused &&
+      this.motorDirections.size === directions.size &&
+      [...directions].every(
+        ([id, direction]) => this.motorDirections.get(id) === direction,
+      )
+    )
+      return;
+    if (this.motorRun !== run) {
+      this.motorAngles.clear();
+      this.motorRun = run;
+    }
+    for (const id of this.motorDirections.keys()) {
+      if (!directions.has(id)) this.motorAngles.delete(id);
+    }
+    this.motorDirections = directions;
+    this.motorPaused = paused;
+    this.motorOverlayStale = true;
   }
 
   /** Redraws the current document using the selected schematic notation. */
@@ -561,11 +608,21 @@ export class EditorCore {
     if (this.contentStale) {
       this.contentStale = false;
       this.drawContent();
+      this.motorOverlayStale = true;
     }
 
     if (this.overlayStale) {
       this.overlayStale = false;
       this.drawOverlay();
+    }
+
+    const reduced = this.motionPreference?.matches ?? false;
+    const moving =
+      !reduced && !this.motorPaused && this.motorDirections.size > 0;
+    if (this.motorOverlayStale || moving || this.reducedMotion !== reduced) {
+      this.reducedMotion = reduced;
+      this.motorOverlayStale = false;
+      this.drawMotorMarkers(moving ? this.application.ticker.deltaMS : 0);
     }
   };
 
@@ -577,6 +634,7 @@ export class EditorCore {
 
   private drawContent(): void {
     this.clearContent();
+    this.motorRings.clear();
 
     const { width, height } = this.application.screen;
     const view = this.interaction.view;
@@ -615,7 +673,24 @@ export class EditorCore {
     }
 
     if (scene) {
+      const motorIds = new Set(
+        shown?.components
+          .filter(
+            ({ typeId }) =>
+              typeId === "pmdc_motor" ||
+              typeId === "induction_motor_three_phase",
+          )
+          .map(({ id }) => id),
+      );
       for (const shape of scene.shapes) {
+        if (
+          shape.kind === "circle" &&
+          shape.role === "symbol" &&
+          motorIds.has(shape.owner.id) &&
+          !this.motorRings.has(shape.owner.id)
+        ) {
+          this.motorRings.set(shape.owner.id, shape);
+        }
         // Every member of the selection is highlighted; only the primary one has handles.
         const selected = selections.some(
           (member) =>
@@ -638,6 +713,36 @@ export class EditorCore {
           : null;
     if (handles) {
       this.content.addChild(this.drawHandles(handles, view));
+    }
+  }
+
+  private drawMotorMarkers(elapsedMs: number): void {
+    this.motorOverlay.clear();
+    const view = this.interaction.view;
+    for (const [id, direction] of this.motorDirections) {
+      const ring = this.motorRings.get(id);
+      if (!ring) continue;
+      const angle = advanceMotorAngle(
+        this.motorAngles.get(id) ?? -Math.PI / 2,
+        direction,
+        elapsedMs,
+      );
+      this.motorAngles.set(id, angle);
+      const phase = this.reducedMotion ? -Math.PI / 2 : angle;
+      const cx = Math.cos(phase);
+      const cy = Math.sin(phase);
+      const radius = ring.radius * view.scale;
+      const center = toScreen(ring.center, view);
+      const x = center.x + radius * cx;
+      const y = center.y + radius * cy;
+      const dx = -cy * direction;
+      const dy = cx * direction;
+      this.motorOverlay
+        .moveTo(x + dx * 5, y + dy * 5)
+        .lineTo(x - dx * 3 + cx * 3, y - dy * 3 + cy * 3)
+        .lineTo(x - dx * 3 - cx * 3, y - dy * 3 - cy * 3)
+        .closePath()
+        .fill(this.colors.preview);
     }
   }
 

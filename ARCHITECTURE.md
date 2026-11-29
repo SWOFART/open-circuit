@@ -246,6 +246,11 @@ together each step; the shared SI constant `k` couples back EMF and torque.
 Initial speed/current, loading, units, and the analytical startup fixture are
 defined by [`docs/contracts/stage-4-components.md`](docs/contracts/stage-4-components.md).
 
+Motor rotation markers use the Engine's existing signed `angularVelocity`
+slot in rad/s for both PMDC and three-phase induction motors. The editor takes
+the sign from the accepted snapshot. The marker is a direction indicator with
+a fixed visual cadence, independent of the simulated shaft speed.
+
 ### 3.8 Unrealistic circuits and diagnostics
 
 - Sources have a default internal resistance (e.g. 0.1 Ω): a short circuit produces a large current, not `NaN`. More physical, and it is exactly what students should learn.

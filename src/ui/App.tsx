@@ -28,6 +28,7 @@ import type {
   OperateAction,
 } from "../editor/interaction";
 import { symbolRegistries } from "../symbols";
+import { motorDirections } from "../editor/motorRotation";
 import { useSymbolStandard } from "./useSymbolStandard";
 import { isTextEntryTarget } from "../editor/canvasInput";
 import { detectPlatform, matchShortcut } from "../editor/shortcuts";
@@ -838,6 +839,22 @@ export function App({
       state.status === "ready" && state.run !== null,
     );
   }, [shownStates, state.status, state.run]);
+
+  const runningMotorSnapshot =
+    state.status === "ready" && !state.stopped ? state.snapshot : null;
+  useEffect(() => {
+    const run = state.run;
+    const snapshot = runningMotorSnapshot;
+    if (run && snapshot && run.runId === snapshot.metadata.runId) {
+      editorRef.current?.setMotorDirections(
+        run.runId,
+        motorDirections(run.layout, snapshot),
+        state.paused,
+      );
+    } else {
+      editorRef.current?.setMotorDirections(null, new Map(), true);
+    }
+  }, [state.run, runningMotorSnapshot, state.paused]);
 
   // The rails that the Engine's diagnostics name are drawn as warnings.
   const flaggedRails = useMemo(
