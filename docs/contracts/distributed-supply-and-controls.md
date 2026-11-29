@@ -1,7 +1,7 @@
 # Distributed three-phase supply and relay controls
 
 **Issue:** [#352](https://github.com/SWOFART/open-circuit/issues/352).
-**Status:** Proposed for owner review before implementation.
+**Status:** Approved by the project owner. Implementation follows in separate changes.
 
 ## Supply conductors
 
@@ -73,8 +73,9 @@ combined parts and compact supplies open without converting to the new
 presentation. Save inputs only. Coil state, derived labels and solved
 connectivity remain runtime data.
 
-For the first implementation, preserve assignment v1 and its embedded
-schematic. Refuse distributed supply presentations, standalone coils and
+For the first implementation, preserve the supported v1 and graded v2
+assignment envelopes and their frozen embedded schematic v1. Refuse
+distributed supply presentations, standalone coils and
 driven contacts in assignment authoring, offered-part lists, fault targets
 and new grading criteria. Existing grading and faults on combined parts
 retain their meaning. Students can build the new start-stop drawing in an
@@ -83,8 +84,7 @@ for teacher restrictions, grading and migration.
 
 ## Delivery and acceptance
 
-1. Approve this contract. Record the accepted decisions in
-   `ARCHITECTURE.md` before Engine changes.
+1. Record the approved decisions in `ARCHITECTURE.md` before Engine changes.
 2. Implement schema, migration, validation and Engine behavior. Compare
    balanced and unbalanced distributed supplies with their compact
    equivalents and the independent Stage 9 references. Test neutral and
