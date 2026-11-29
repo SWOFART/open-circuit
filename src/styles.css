@@ -13,8 +13,8 @@
 
 body {
   min-width: 720px;
-  min-height: 100vh;
   margin: 0;
+  overflow: hidden;
 }
 
 button,
@@ -24,10 +24,10 @@ input {
 
 .workspace {
   display: grid;
-  grid-template-rows: auto 1fr auto;
-  min-height: 100vh;
-  gap: 20px;
-  padding: 24px;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100dvh;
+  gap: 12px;
+  padding: 12px 16px;
 }
 
 .app-header,
@@ -42,6 +42,14 @@ input {
   margin: 3px 0 0;
   font-size: 22px;
   font-weight: 600;
+}
+
+.app-header {
+  gap: 12px;
+}
+
+.app-header > :first-child {
+  flex: none;
 }
 
 .eyebrow,
@@ -62,13 +70,17 @@ input {
 }
 
 .editor-panel {
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  min-height: 420px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--surface-panel);
+}
+
+.editor-panel > :not(.editor-stage) {
+  flex-shrink: 0;
 }
 
 .editor-toolbar {
@@ -104,6 +116,8 @@ input {
   padding: 10px 0 0;
   border-top: 1px solid var(--line);
   list-style: none;
+  max-height: 100px;
+  overflow: auto;
 }
 
 .example-list p {
@@ -149,7 +163,7 @@ input {
 
 .editor-canvas {
   position: relative;
-  min-height: 360px;
+  min-height: 0;
   overflow: hidden;
 }
 
@@ -231,14 +245,22 @@ input {
 .workspace-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 320px;
-  gap: 20px;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 12px;
   min-height: 0;
 }
 
 .side {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 12px;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.side > * {
+  flex-shrink: 0;
 }
 
 .side-panel {
@@ -435,6 +457,9 @@ input {
 
 .scope-panel {
   grid-column: 1 / -1;
+  max-height: clamp(104px, 20dvh, 220px);
+  overflow: auto;
+  overscroll-behavior: contain;
 }
 
 .scope-layout {
@@ -627,8 +652,10 @@ input {
 
 .header-actions {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
-  gap: 16px;
+  gap: 6px 12px;
 }
 
 .workspace-body-authoring {
@@ -636,10 +663,10 @@ input {
 }
 
 .assignment-panel {
-  align-self: start;
-  max-height: calc(100vh - 120px);
+  min-height: 0;
   padding: 16px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--surface-panel);
@@ -773,12 +800,40 @@ input {
 }
 
 @media (max-width: 1100px) {
+  .workspace-body,
   .workspace-body-authoring {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) 285px;
   }
 
-  .assignment-panel {
-    max-height: none;
+  .editor-toolbar {
+    gap: 5px;
+    padding: 6px 8px;
+  }
+
+  .editor-toolbar .toolbar-button {
+    padding: 4px 7px;
+  }
+
+  .editor-toolbar .project-actions {
+    display: contents;
+  }
+
+  .tool-hint {
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+
+  .workspace-body-authoring {
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) auto;
+  }
+
+  .workspace-body-authoring .editor-panel {
+    grid-row: span 2;
+  }
+
+  .workspace-body-authoring .side,
+  .workspace-body-authoring .assignment-panel {
+    grid-column: 2;
   }
 }
 
@@ -798,6 +853,7 @@ input {
 .editor-stage {
   position: relative;
   display: flex;
+  flex: 1;
   min-height: 0;
 }
 
