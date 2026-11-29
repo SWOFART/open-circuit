@@ -22,6 +22,7 @@
     "types:check": "node scripts/check-types.mjs",
     "boundaries:check": "node scripts/check-boundaries.mjs",
     "bundle:check": "node scripts/check-production-bundle.mjs",
+    "version:check": "node scripts/check-version.mjs",
     "icons:generate": "pnpm --filter @open-circuit/app icons:generate"
   },
   "dependencies": {

@@ -94,6 +94,9 @@ jobs:
       - name: Install JavaScript dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Check the version is the same in all four places
+        run: pnpm version:check
+
       - name: Check formatting (cargo fmt, Prettier)
         run: pnpm format:check
 
