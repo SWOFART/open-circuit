@@ -1,4 +1,5 @@
 import type { RecoveryStartup } from "../store/recoveryFlow";
+import { holdFocusOnBackdrop } from "./dialogFocus";
 
 type Pending = Exclude<RecoveryStartup, { kind: "none" }>;
 
@@ -37,7 +38,7 @@ export function RecoveryDialog({
   onDiscard,
 }: RecoveryDialogProps) {
   return (
-    <div className="project-dialog-backdrop">
+    <div className="project-dialog-backdrop" onMouseDown={holdFocusOnBackdrop}>
       <section
         className="project-dialog"
         role="alertdialog"

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { isTextEntryTarget } from "../../editor/canvasInput";
 import type { EditorCore } from "../../editor/EditorCore";
 import { matchesShortcut } from "../../editor/shortcuts";
+import { modalDialogOpen } from "./drawerModel";
 import type { EditorStatus } from "../../editor/interaction";
 import type { ComponentCatalog } from "../../generated/ComponentCatalog";
 import type { ComponentTypeId } from "../../generated/ComponentTypeId";
@@ -123,6 +124,7 @@ export function usePartsDrawer({
       } = latest.current;
       if (
         matchesShortcut(event, "edit.escape") &&
+        !modalDialogOpen(document) &&
         isOpen &&
         !current.docked &&
         !isTextEntryTarget(event.target) &&

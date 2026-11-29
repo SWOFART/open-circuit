@@ -301,3 +301,73 @@ describe("discarding the recovery file", () => {
     expect(writes).toHaveLength(1);
   });
 });
+
+describe("a document that is clean again", () => {
+  it("deletes the file written for the work an undo took back, so the next start offers nothing stale", async () => {
+    const { store, clock, edit, discards, writes } = setup();
+    edit(1);
+    await clock.advance(AUTOSAVE_IDLE_MS);
+    expect(writes).toHaveLength(1);
+    expect(discards.count).toBe(0);
+
+    store.undo();
+    await flush();
+
+    expect(store.getState().isDirty).toBe(false);
+    expect(discards.count).toBe(1);
+  });
+
+  it("does not delete anything when nothing was written", async () => {
+    const { store, discards, edit } = setup();
+    edit(1);
+
+    store.undo();
+    await flush();
+
+    expect(discards.count).toBe(0);
+  });
+});
+
+describe("an edit while the file is being deleted", () => {
+  it("is written after the delete, never deleted by it", async () => {
+    let finishDelete: () => void = () => {};
+    const order: string[] = [];
+    const store = new SchematicDocumentStore(dividerSchematic, nextId);
+    const clock = new FakeClock();
+    const port = {
+      write: () => {
+        order.push("write");
+        return Promise.resolve();
+      },
+      discard: () =>
+        new Promise<void>((resolve) => {
+          finishDelete = () => {
+            order.push("delete");
+            resolve();
+          };
+        }),
+    };
+    const autosave = new Autosave(store, port, {
+      enabled: () => true,
+      blocked: () => false,
+      onNotice: () => undefined,
+      clock,
+    });
+    autosave.start();
+    store.moveComponent(R1, { x: 4, y: 1 });
+    await clock.advance(AUTOSAVE_IDLE_MS);
+    order.length = 0;
+
+    const discarding = autosave.discard();
+    await flush();
+    store.moveComponent(R1, { x: 4, y: 2 });
+    await clock.advance(AUTOSAVE_INTERVAL_MS);
+    expect(order).toEqual([]);
+
+    finishDelete();
+    await discarding;
+    await clock.advance(AUTOSAVE_INTERVAL_MS);
+
+    expect(order).toEqual(["delete", "write"]);
+  });
+});
