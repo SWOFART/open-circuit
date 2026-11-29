@@ -22,6 +22,7 @@ on:
       - crates/app/tauri.conf.json
       - crates/app/tauri.release.conf.json
       - scripts/check-version.mjs
+      - scripts/release-notes.mjs
       - scripts/scan-for-secrets.mjs
       - scripts/smoke-installer.ps1
 
@@ -156,6 +157,21 @@ jobs:
           cp "${installers[0]}" "release/Open-Circuit_${version}_x64-setup.exe"
           (cd release && sha256sum "Open-Circuit_${version}_x64-setup.exe" > SHA256SUMS.txt && cat SHA256SUMS.txt)
 
+      - name: Release notes from the changelog
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          version="$(node -p "JSON.parse(require('fs').readFileSync('package.json', 'utf8')).version")"
+          if node scripts/release-notes.mjs extract --version "$version" > release/RELEASE_NOTES.md; then
+            echo "The changelog has a section for $version."
+          elif [ "$REF_TYPE" = "tag" ]; then
+            echo "::error::A tag build needs a CHANGELOG.md section for version $version."
+            exit 1
+          else
+            echo "::warning::CHANGELOG.md has no section for version $version; a dry run goes on without it."
+            echo "No changelog section for this version yet: this is a dry run." > release/RELEASE_NOTES.md
+          fi
+
       - name: Check that what is published carries no secret
         run: node scripts/scan-for-secrets.mjs release target/release/bundle
 
@@ -218,6 +234,10 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           {
+            cat release/RELEASE_NOTES.md
+            echo
+            echo "---"
+            echo
             echo "Unsigned preview. This installer is not signed with a Windows code-signing certificate, so Windows SmartScreen may warn when it is run."
             echo
             echo "SHA-256:"
