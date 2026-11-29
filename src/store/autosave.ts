@@ -54,6 +54,8 @@ export class Autosave {
   private lastEditAt = 0;
   private lastWriteAt = Number.NEGATIVE_INFINITY;
   private inFlight: Promise<void> | null = null;
+  // True while discard() waits and deletes: nothing is planned or written until it has finished.
+  private discarding = false;
 
   constructor(
     private readonly store: SchematicDocumentStore,
@@ -90,10 +92,17 @@ export class Autosave {
    * cannot bring back the file of a document that was just saved or discarded.
    */
   async discard(): Promise<void> {
+    this.discarding = true;
     this.cancelTimer();
-    await this.inFlight;
-    this.written = null;
-    await this.port.discard();
+    try {
+      await this.inFlight;
+      this.written = null;
+      await this.port.discard();
+    } finally {
+      this.discarding = false;
+      // An edit that came while the file was deleted is written again, as any other edit.
+      this.evaluate();
+    }
   }
 
   private readonly onStoreChange = (): void => {
@@ -114,7 +123,12 @@ export class Autosave {
 
   private evaluate(): void {
     this.cancelTimer();
+    if (this.discarding) return;
     const state = this.store.getState();
+    if (this.options.enabled() && !state.isDirty && !this.inFlight) {
+      this.dropStaleFile();
+      return;
+    }
     if (
       !this.options.enabled() ||
       !state.isDirty ||
@@ -138,6 +152,18 @@ export class Autosave {
     } else {
       this.timer = this.clock.setTimeout(() => this.evaluate(), due - now);
     }
+  }
+
+  /**
+   * The document is clean again (an undo back to the saved state): the file written for the
+   * work that is gone is deleted, so the next start does not offer it.
+   */
+  private dropStaleFile(): void {
+    if (this.written === null) return;
+    this.written = null;
+    void this.discard().catch((error: unknown) => {
+      this.options.onNotice(`Autosave is not working: ${reasonOf(error)}`);
+    });
   }
 
   private write(schematic: Schematic): void {

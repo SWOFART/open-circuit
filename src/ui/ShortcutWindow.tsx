@@ -7,6 +7,7 @@ import {
   type Platform,
 } from "../editor/shortcuts";
 import { message } from "./messages";
+import { holdFocusOnBackdrop } from "./dialogFocus";
 
 export interface ShortcutWindowProps {
   /** The platform whose key names are shown (Cmd on a Mac, Ctrl elsewhere). */
@@ -65,7 +66,7 @@ export function ShortcutWindow({ platform, onClose }: ShortcutWindowProps) {
   };
 
   return (
-    <div className="project-dialog-backdrop">
+    <div className="project-dialog-backdrop" onMouseDown={holdFocusOnBackdrop}>
       <section
         ref={dialog}
         className="project-dialog shortcut-window"

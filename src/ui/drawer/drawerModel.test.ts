@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import catalogFixture from "../../../tests/golden/stage-1-catalog.json";
 import type { ComponentCatalog } from "../../generated/ComponentCatalog";
 import { allowedCatalog } from "../../store/studentAssignment";
-import { buildDrawerView, moveHighlight, searchKeyAction } from "./drawerModel";
+import {
+  buildDrawerView,
+  modalDialogOpen,
+  moveHighlight,
+  searchKeyAction,
+} from "./drawerModel";
 import { DEFAULT_DRAWER_PREFERENCES } from "./drawerPreferences";
 
 const catalog = catalogFixture as ComponentCatalog;
@@ -211,5 +216,21 @@ describe("keyboard navigation", () => {
 
   it("ignores other keys", () => {
     expect(action("a")).toEqual({ kind: "none" });
+  });
+});
+
+describe("a modal dialog in front of the drawer", () => {
+  it("is found by its aria-modal marker, and its absence leaves Escape to the drawer", () => {
+    const seen: string[] = [];
+    const root = (found: boolean) => ({
+      querySelector: (selector: string) => {
+        seen.push(selector);
+        return found ? {} : null;
+      },
+    });
+
+    expect(modalDialogOpen(root(true))).toBe(true);
+    expect(modalDialogOpen(root(false))).toBe(false);
+    expect(seen).toEqual(['[aria-modal="true"]', '[aria-modal="true"]']);
   });
 });

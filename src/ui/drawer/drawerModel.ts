@@ -150,3 +150,13 @@ export function searchKeyAction(input: {
       return { kind: "none" };
   }
 }
+
+/**
+ * Whether a modal dialog is open in the document. The Escape of a dialog closes the dialog and
+ * nothing behind it, so the floating drawer leaves that key alone.
+ */
+export function modalDialogOpen(root: {
+  querySelector(selector: string): unknown;
+}): boolean {
+  return root.querySelector('[aria-modal="true"]') !== null;
+}

@@ -1,4 +1,5 @@
 import type { UnsavedChoice } from "../store/projectWorkflow";
+import { holdFocusOnBackdrop } from "./dialogFocus";
 
 interface UnsavedChangesDialogProps {
   readonly closing: boolean;
@@ -12,7 +13,7 @@ export function UnsavedChangesDialog({
   onChoice,
 }: UnsavedChangesDialogProps) {
   return (
-    <div className="project-dialog-backdrop">
+    <div className="project-dialog-backdrop" onMouseDown={holdFocusOnBackdrop}>
       <section
         className="project-dialog"
         role="alertdialog"
