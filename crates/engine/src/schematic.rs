@@ -8,7 +8,7 @@ use crate::{
     ParameterId, StableId, component_catalog,
 };
 
-pub const SCHEMA_VERSION: u32 = 3;
+pub const SCHEMA_VERSION: u32 = 4;
 
 /// Integer world-grid coordinates shared by the schematic and editor layers.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize, TS)]
@@ -1944,19 +1944,19 @@ pub struct ReferenceMarkerSpec {
 }
 
 /// Persisted user-drawn content only; topology, solver values, and snapshots are not fields.
+/// Documentation holds designators, wire numbers, terminals, notes, a title block and sheets.
+/// The Engine ignores that metadata when it compiles and runs a circuit.
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[ts(export, export_to = "Schematic.ts")]
 pub struct Schematic {
-    #[ts(type = "3")]
+    #[ts(type = "4")]
     pub schema_version: u32,
     pub components: Vec<ComponentSpec>,
     pub wires: Vec<WireSpec>,
     pub junctions: Vec<JunctionSpec>,
     pub reference_markers: Vec<ReferenceMarkerSpec>,
     pub rails: Vec<crate::RailSpec>,
-    /// Designators, wire numbers, terminals, notes, a title block and sheets. The Engine
-    /// ignores it when it compiles and runs a circuit.
     pub documentation: crate::ProjectDocumentation,
 }
 

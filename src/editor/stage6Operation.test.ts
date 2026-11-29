@@ -47,7 +47,7 @@ function component(
 }
 
 const schematic: Schematic = {
-  schemaVersion: 3,
+  schemaVersion: 4,
   components: [
     component("switch_spst", SWITCH, 0),
     component("push_button_no", BUTTON, 10),

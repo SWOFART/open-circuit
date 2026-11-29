@@ -106,7 +106,7 @@ describe("the pins of a mirrored part", () => {
   it("sends the mirrored positions to the Engine, with one pin each", () => {
     const envelope = buildGeometryEnvelope(
       {
-        schemaVersion: 3,
+        schemaVersion: 4,
         components: [part("diode", 90, true)],
         wires: [],
         junctions: [],
@@ -129,7 +129,7 @@ describe("the pins of a mirrored part", () => {
     const scene = (mirrored: boolean) =>
       buildScene(
         {
-          schemaVersion: 3,
+          schemaVersion: 4,
           components: [part("diode", 0, mirrored)],
           wires: [],
           junctions: [],

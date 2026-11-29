@@ -30,7 +30,7 @@ const STAGE_4: readonly ComponentTypeId[] = [
 /** The relay's normally open pin is at (10, -1) when the relay sits at (7, 0). */
 function schematic(): Schematic {
   return {
-    schemaVersion: 3,
+    schemaVersion: 4,
     components: [
       {
         typeId: "relay_spdt",

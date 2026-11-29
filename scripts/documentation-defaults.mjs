@@ -1,7 +1,6 @@
-// Stage 12 (docs/contracts/stage-12-cabinet-documentation.md section 2): a live schematic is
-// schema version 3 and carries an empty `documentation` block after its rails. The reference
-// generators describe their circuits in the earlier shape, so every schematic they write goes
-// through this function, which keeps the committed fixtures and the generators in step.
+// Reference generators describe their circuits in the earlier shape. Normalize
+// them to project schema v4 and add the Stage 12 documentation block so the
+// committed fixtures use the same schematic as the Engine.
 
 const emptyDocumentation = () => ({
   designators: [],
@@ -33,7 +32,7 @@ export function withDocumentation(value) {
       result.documentation = emptyDocumentation();
     }
   }
-  if (isLiveSchematic) result.schemaVersion = 3;
+  if (isLiveSchematic) result.schemaVersion = 4;
 
   return result;
 }
@@ -44,7 +43,7 @@ export function withoutDocumentation(value) {
   if (value === null || typeof value !== "object") return value;
 
   const isLiveSchematic =
-    value.schemaVersion === 3 &&
+    value.schemaVersion === 4 &&
     "documentation" in value &&
     "components" in value;
   const result = {};

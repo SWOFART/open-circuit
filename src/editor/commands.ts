@@ -459,7 +459,7 @@ export function placementPreviewSchematic(
   } as unknown as ComponentSpec;
 
   return {
-    schemaVersion: 3,
+    schemaVersion: 4,
     components: [component],
     wires: [],
     junctions: [],

@@ -25,7 +25,7 @@ const ID = "00000000-0000-4000-8000-0000000000d1";
 
 function alone(typeId: ComponentTypeId, rotationDeg = 0): Schematic {
   return {
-    schemaVersion: 3,
+    schemaVersion: 4,
     components: [
       {
         typeId,

@@ -9,7 +9,7 @@
       "description": "DC 100 V, Rs 1, leak 10, electrode 9 bonded to the frame",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "dc_voltage_source",
@@ -180,7 +180,7 @@
       "description": "the bonding between the frame and the electrode is missing",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "dc_voltage_source",
@@ -343,7 +343,7 @@
       "description": "the electrode resistance is ten times too high",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "dc_voltage_source",
@@ -497,7 +497,7 @@
       "description": "DC 230 V, Rs 0.5, leak 100, electrode 20 bonded to the frame",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "dc_voltage_source",
@@ -668,7 +668,7 @@
       "description": "the bonding between the frame and the electrode is missing",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "dc_voltage_source",
@@ -831,7 +831,7 @@
       "description": "the electrode resistance is ten times too high",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "dc_voltage_source",
@@ -985,7 +985,7 @@
       "description": "DC 24 V, Rs 0.2, leak 5, electrode 2 bonded to the frame",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "dc_voltage_source",
@@ -1156,7 +1156,7 @@
       "description": "the bonding between the frame and the electrode is missing",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "dc_voltage_source",
@@ -1319,7 +1319,7 @@
       "description": "the electrode resistance is ten times too high",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "dc_voltage_source",
@@ -1473,7 +1473,7 @@
       "description": "DC 400 V, Rs 0.1, leak 0.001, electrode 0.5 bonded to the frame",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "dc_voltage_source",
@@ -1644,7 +1644,7 @@
       "description": "the bonding between the frame and the electrode is missing",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "dc_voltage_source",
@@ -1807,7 +1807,7 @@
       "description": "the electrode resistance is ten times too high",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "dc_voltage_source",
@@ -1961,7 +1961,7 @@
       "description": "230 V RMS, 50 Hz, leak 10 ohm, electrode 9 ohm bonded to the frame",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "ac_voltage_source",
@@ -2126,7 +2126,7 @@
       "description": "no ground marker and no electrode: there is no earth node to read against",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "ac_voltage_source",
@@ -2250,7 +2250,7 @@
       "description": "a residual of 1.05 x the rated current trips after the law of the contract",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "dc_voltage_source",
@@ -2417,7 +2417,7 @@
       "description": "the rated residual current is set to one and a half times the value of the correct device",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "dc_voltage_source",
@@ -2583,7 +2583,7 @@
       "description": "a residual of 2 x the rated current trips after the law of the contract",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "dc_voltage_source",
@@ -2750,7 +2750,7 @@
       "description": "the rated residual current is set to one and a half times the value of the correct device",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "dc_voltage_source",
@@ -2916,7 +2916,7 @@
       "description": "a residual of 5 x the rated current trips after the law of the contract",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "dc_voltage_source",
@@ -3083,7 +3083,7 @@
       "description": "the rated residual current is set to one and a half times the value of the correct device",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "dc_voltage_source",
@@ -3249,7 +3249,7 @@
       "description": "half the rated residual current never trips the device",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "dc_voltage_source",
@@ -3415,7 +3415,7 @@
       "description": "a load that returns through the device has no residual and never trips it",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "dc_voltage_source",
@@ -3589,7 +3589,7 @@
       "description": "class B: 1.02 x 5 x the rated current trips at the first sample",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "dc_voltage_source",
@@ -3773,7 +3773,7 @@
       "description": "class B: 0.98 x 5 x the rated current does not trip at once",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "dc_voltage_source",
@@ -3957,7 +3957,7 @@
       "description": "class C: 1.02 x 10 x the rated current trips at the first sample",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "dc_voltage_source",
@@ -4141,7 +4141,7 @@
       "description": "class C: 0.98 x 10 x the rated current does not trip at once",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "dc_voltage_source",
@@ -4325,7 +4325,7 @@
       "description": "class D: 1.02 x 20 x the rated current trips at the first sample",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "dc_voltage_source",
@@ -4509,7 +4509,7 @@
       "description": "class D: 0.98 x 20 x the rated current does not trip at once",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "dc_voltage_source",
@@ -4694,7 +4694,7 @@
       "description": "class D set on the breaker that should be class B: 1.02 x 5 x In is far below 20 x In",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "dc_voltage_source",
@@ -4878,7 +4878,7 @@
       "description": "class D at 5.5 x the rated current trips after the thermal law",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "dc_voltage_source",
@@ -5061,7 +5061,7 @@
       "description": "class C at 3 x the rated current trips after the thermal law",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "dc_voltage_source",
@@ -5244,7 +5244,7 @@
       "description": "class B at 2 x the rated current trips after the thermal law",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "dc_voltage_source",
@@ -5427,7 +5427,7 @@
       "description": "class B at 1.2 x the rated current trips after the thermal law",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "dc_voltage_source",
@@ -5610,7 +5610,7 @@
       "description": "0.9 x the rated current never trips the thermal part",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "dc_voltage_source",
@@ -5794,7 +5794,7 @@
       "description": "the rated current is set to half the value of the correct breaker",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "dc_voltage_source",
@@ -5977,7 +5977,7 @@
       "description": "a 1 mOhm short across a 100 V source with 0.5 ohm internal resistance",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "dc_voltage_source",
@@ -6095,7 +6095,7 @@
       "description": "the same short through a class C breaker (threshold 100 A): 199.6 A trips it at the first sample",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "dc_voltage_source",
@@ -6280,7 +6280,7 @@
       "description": "the short is 10 mOhm instead of 1 mOhm",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "dc_voltage_source",
@@ -6398,7 +6398,7 @@
       "description": "a 50 Hz residual of 1.25 x the rated current (RMS) trips after the law of the contract",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "ac_voltage_source",
@@ -6566,7 +6566,7 @@
       "description": "a 50 Hz residual of 2 x the rated current (RMS) trips after the law of the contract",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "ac_voltage_source",
@@ -6734,7 +6734,7 @@
       "description": "a 50 Hz residual of 5 x the rated current (RMS) trips after the law of the contract",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "ac_voltage_source",
@@ -6902,7 +6902,7 @@
       "description": "a 50 Hz residual of half the rated current never trips the device",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "ac_voltage_source",
@@ -7071,7 +7071,7 @@
       "description": "the rated residual current is set to half the value of the correct device",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "ac_voltage_source",
@@ -7239,7 +7239,7 @@
       "description": "the 1 mOhm short through a class 0 breaker set to 50 A, below the prospective current",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "dc_voltage_source",
@@ -7427,7 +7427,7 @@
       "description": "the instantaneous setting is 500 A, above the prospective current: nothing trips and the short carries it",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "dc_voltage_source",
@@ -7614,7 +7614,7 @@
       "description": "a 1 mOhm short between two phases of a resistive star source: peak sqrt(2) E_LL / (2 Rs + 1 mOhm + burden)",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "three_phase_source_star",
@@ -7774,7 +7774,7 @@
       "description": "the short is 10 mOhm instead of 1 mOhm",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "three_phase_source_star",
@@ -7933,7 +7933,7 @@
       "description": "star source, balanced star load with the neutral at the source, a leak on l1 to a bonded frame",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "three_phase_source_star",
@@ -8155,7 +8155,7 @@
       "description": "the frame is not bonded to the electrode: it floats to the voltage of the leaking phase",
       "request": {
         "schematic": {
-          "schemaVersion": 3,
+          "schemaVersion": 4,
           "components": [
             {
               "typeId": "three_phase_source_star",

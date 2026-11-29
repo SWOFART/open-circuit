@@ -20,10 +20,9 @@ many points each check is worth, and attach a hint to a failed check.
 Students see their score and applicable hints after **Check my circuit**.
 Build assignments without scoring keep their original file format.
 
-Projects now save schematic schema v2, including the `rails` drawing-input
-array. Existing v1 projects open through a lossless Rust migration; opening
-does not rewrite them, and an explicit Save writes v2. Assignment files keep
-their existing v1 format. The Rust Engine resolves DC rails as exact-grid
+Projects save schematic schema v4. The Rust Engine migrates v1, v2 and v3
+projects on open. The original file stays on disk until an explicit Save.
+Assignments keep their existing file formats. The Rust Engine resolves DC rails as exact-grid
 conductors and solves them through the existing component models. Names are
 labels; `N` and `PE` create no earth/reference behavior. Assignment rail inputs
 are rejected. See [the project-format notes](docs/format/stage-8-projects.md) and

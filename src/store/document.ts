@@ -234,7 +234,7 @@ function assertUniqueIds(schematic: Schematic): void {
 
 function assertSchematicShape(schematic: Schematic): void {
   if (
-    schematic.schemaVersion !== 3 ||
+    schematic.schemaVersion !== 4 ||
     !Array.isArray(schematic.components) ||
     !Array.isArray(schematic.wires) ||
     !Array.isArray(schematic.junctions) ||
@@ -243,7 +243,7 @@ function assertSchematicShape(schematic: Schematic): void {
     typeof schematic.documentation !== "object" ||
     schematic.documentation === null
   ) {
-    throw new Error("The document is not a version 3 schematic.");
+    throw new Error("The document is not a version 4 schematic.");
   }
 
   assertUniqueIds(schematic);
@@ -1169,7 +1169,7 @@ export class SchematicDocumentStore {
     this.savedSchematic = options.unsaved
       ? (freeze(
           {
-            schemaVersion: 3,
+            schemaVersion: 4,
             components: [],
             wires: [],
             junctions: [],

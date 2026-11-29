@@ -531,7 +531,7 @@ mod tests {
         assert_eq!(offer["writtenAtMs"], 7);
         assert_eq!(offer["sourcePath"], "lab.ocircuit");
         assert_eq!(offer["appVersion"], "1.0.0");
-        assert_eq!(offer["schematic"]["schemaVersion"], 3);
+        assert_eq!(offer["schematic"]["schemaVersion"], 4);
 
         fs::write(recovery.file(), "{").unwrap();
         let unreadable = serde_json::to_value(recovery.probe()).unwrap();

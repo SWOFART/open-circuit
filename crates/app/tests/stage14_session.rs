@@ -36,7 +36,7 @@ fn circuit() -> CompileRequest {
     serde_json::from_value(json!({
         "documentRevision": "rev-1",
         "schematic": {
-            "schemaVersion": 3,
+            "schemaVersion": 4,
             "components": [
                 part(SUPPLY, "dc_voltage_source", json!({
                     "voltageVolts": 24.0, "internalResistanceOhms": 0.0,

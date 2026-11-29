@@ -8,10 +8,7 @@ import type { WireSpec } from "./WireSpec";
 
 /**
  * Persisted user-drawn content only; topology, solver values, and snapshots are not fields.
+ * Documentation holds designators, wire numbers, terminals, notes, a title block and sheets.
+ * The Engine ignores that metadata when it compiles and runs a circuit.
  */
-export type Schematic = { schemaVersion: 3, components: Array<ComponentSpec>, wires: Array<WireSpec>, junctions: Array<JunctionSpec>, referenceMarkers: Array<ReferenceMarkerSpec>, rails: Array<RailSpec>, 
-/**
- * Designators, wire numbers, terminals, notes, a title block and sheets. The Engine
- * ignores it when it compiles and runs a circuit.
- */
-documentation: ProjectDocumentation, };
+export type Schematic = { schemaVersion: 4, components: Array<ComponentSpec>, wires: Array<WireSpec>, junctions: Array<JunctionSpec>, referenceMarkers: Array<ReferenceMarkerSpec>, rails: Array<RailSpec>, documentation: ProjectDocumentation, };

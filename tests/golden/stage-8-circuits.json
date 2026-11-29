@@ -3,7 +3,7 @@
     {
       "id": "divider",
       "railSchematic": {
-        "schemaVersion": 3,
+        "schemaVersion": 4,
         "components": [
           {
             "id": "00000000-0000-4000-8000-000000000001",
@@ -566,7 +566,7 @@
     {
       "id": "start-stop",
       "railSchematic": {
-        "schemaVersion": 3,
+        "schemaVersion": 4,
         "components": [
           {
             "typeId": "dc_voltage_source",
@@ -1298,7 +1298,7 @@
     {
       "id": "start-stop-no-seal-in",
       "railSchematic": {
-        "schemaVersion": 3,
+        "schemaVersion": 4,
         "components": [
           {
             "typeId": "dc_voltage_source",
@@ -1847,7 +1847,7 @@
     {
       "id": "rc-hold",
       "railSchematic": {
-        "schemaVersion": 3,
+        "schemaVersion": 4,
         "components": [
           {
             "typeId": "dc_voltage_source",
@@ -2485,7 +2485,7 @@
     {
       "id": "two-islands",
       "railSchematic": {
-        "schemaVersion": 3,
+        "schemaVersion": 4,
         "components": [
           {
             "id": "00000000-0000-4000-8000-000000000001",
@@ -2914,7 +2914,7 @@
     {
       "id": "two-islands-N-PE",
       "railSchematic": {
-        "schemaVersion": 3,
+        "schemaVersion": 4,
         "components": [
           {
             "id": "00000000-0000-4000-8000-000000000001",

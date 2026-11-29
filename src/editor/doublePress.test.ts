@@ -39,7 +39,7 @@ function part(
 }
 
 const schematic: Schematic = {
-  schemaVersion: 3,
+  schemaVersion: 4,
   components: [
     part("resistor", RESISTOR, 0, { resistanceOhms: 1000 }),
     part("switch_spst", SWITCH, 10, { closedResistanceOhms: 0.01 }),

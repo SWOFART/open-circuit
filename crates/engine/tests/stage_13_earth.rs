@@ -88,7 +88,7 @@ fn request(parts: Vec<(Value, Value)>, markers: &[(i32, i32)], faults: Value) ->
         .collect();
     let mut value = json!({
         "schematic": {
-            "schemaVersion": 3,
+            "schemaVersion": 4,
             "components": components, "wires": [], "junctions": [],
             "referenceMarkers": reference_markers, "rails": [],
             "documentation": serde_json::from_str::<Value>(EMPTY_DOCUMENTATION).unwrap(),

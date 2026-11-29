@@ -455,7 +455,7 @@ export function clipboardBounds(
 /** The copy as a drawing, for the translucent preview of a placement. Never stored. */
 export function clipboardDrawing(schematic: ClipboardSchematic): Schematic {
   return {
-    schemaVersion: 3,
+    schemaVersion: 4,
     components: [...schematic.components],
     wires: [...schematic.wires],
     junctions: [...schematic.junctions],

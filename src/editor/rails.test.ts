@@ -37,7 +37,7 @@ function rail(
 
 function drawing(parts: Partial<Schematic>): Schematic {
   return {
-    schemaVersion: 3,
+    schemaVersion: 4,
     components: [],
     wires: [],
     junctions: [],
@@ -504,7 +504,7 @@ describe("the wire tool on rails", () => {
   const railDrawing = () =>
     drawing({
       ...dividerSchematic,
-      schemaVersion: 3,
+      schemaVersion: 4,
       components: [],
       wires: [],
       junctions: [],

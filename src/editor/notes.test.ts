@@ -27,7 +27,7 @@ const R1 = "00000000-0000-4000-8000-000000000002";
 const base = schematicFixture as unknown as Schematic;
 const schematic: Schematic = {
   ...base,
-  schemaVersion: 3,
+  schemaVersion: 4,
   rails: base.rails ?? [],
   documentation: {
     designators: [],

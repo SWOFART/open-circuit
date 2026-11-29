@@ -1,4 +1,4 @@
-# Stage 12 project format (schema version 3)
+# Stage 12 drawing documentation
 
 The desktop application's Drawing documentation panel edits the title block, shows
 the derived bill of materials, and exports a drawing at A4 or A3 landscape.
@@ -23,15 +23,15 @@ sections 2 and 3. This file records what issue #189 implemented.
 
 ## Inputs
 
-`Schematic` is v3. It gains one required field, `documentation` (`ProjectDocumentation`,
+Schema v3 introduced the required `documentation` field (`ProjectDocumentation`,
 owned by Rust and generated for TypeScript): `designators`, `wireNumbers`, `terminals`,
 `notes`, `titleBlock` and `sheets`. The designator and wire-number lists are arrays of
 entries that name the stable ID they belong to. Every nested object denies unknown fields.
 
 Projects of version 1 and 2 are decoded by their frozen shapes (`LegacySchematicV1`,
-`LegacySchematicV2`) and normalized to v3 with empty documentation. A v2 file that holds a
-`documentation` field is malformed, not accepted. Opening a legacy file does not rewrite it;
-saving writes v3, which an older reader rejects.
+`LegacySchematicV2`) and normalized with empty documentation. A v2 file that holds a
+`documentation` field is malformed. Version 3 projects retain their documentation when opened.
+Opening a legacy file leaves it untouched on disk. An explicit save writes schema v4.
 
 The Engine validates `documentation` with the document and otherwise ignores it during circuit
 solving. Wire numbering and its warnings use derived conductor connectivity on demand.

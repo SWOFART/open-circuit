@@ -46,7 +46,7 @@ function part(
 
 function alone(typeId: ComponentTypeId, rotationDeg: Rotation = 0): Schematic {
   return {
-    schemaVersion: 3,
+    schemaVersion: 4,
     components: [part(typeId, rotationDeg)],
     wires: [],
     junctions: [],

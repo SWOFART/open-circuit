@@ -35,7 +35,7 @@ fn part(id: &str, type_id: &str, parameters: Value, pins: &[(&str, (i32, i32))])
 fn request(parts: Vec<(Value, Value)>, marker: bool, faults: Option<Value>) -> CompileRequest {
     let mut value = json!({
         "schematic": {
-            "schemaVersion": 3,
+            "schemaVersion": 4,
             "components": parts.iter().map(|(c, _)| c.clone()).collect::<Vec<_>>(),
             "wires": [], "junctions": [], "rails": [],
             "referenceMarkers": if marker {

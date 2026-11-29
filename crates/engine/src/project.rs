@@ -153,7 +153,7 @@ impl Error for ProjectDocumentError {
 
 /// Decodes a persisted schematic and applies the current version's Engine validation.
 ///
-/// Strict v1 and v2 input is migrated without losing fields; v3 is the current input.
+/// Strict v1 through v3 input is migrated without losing fields.
 /// Probe only the version, then decode the original bytes into the exact shape,
 /// retaining Serde's duplicate-field detection instead of round-tripping a Value.
 pub fn decode_project_json(bytes: &[u8]) -> Result<Schematic, ProjectDocumentError> {
@@ -174,13 +174,14 @@ pub fn decode_project_json(bytes: &[u8]) -> Result<Schematic, ProjectDocumentErr
             serde_json::from_slice(bytes).map_err(ProjectDocumentError::Malformed)?;
         return legacy.normalize();
     }
-    if version.schema_version != SCHEMA_VERSION {
+    if version.schema_version != 3 && version.schema_version != SCHEMA_VERSION {
         return Err(ProjectDocumentError::Invalid(vec![
             DiagnosticCode::InvalidSchemaVersion,
         ]));
     }
-    let schematic: Schematic =
+    let mut schematic: Schematic =
         serde_json::from_slice(bytes).map_err(ProjectDocumentError::Malformed)?;
+    schematic.schema_version = SCHEMA_VERSION;
     validate_project_schematic(&schematic)?;
     Ok(schematic)
 }
@@ -224,7 +225,7 @@ mod tests {
     #[test]
     fn rejects_unsupported_versions_instead_of_treating_them_as_current() {
         let error = decode_project_json(
-            br#"{"schemaVersion":4,"components":[],"wires":[],"junctions":[],"referenceMarkers":[]}"#,
+            br#"{"schemaVersion":5,"components":[],"wires":[],"junctions":[],"referenceMarkers":[]}"#,
         )
         .expect_err("unsupported schema versions must be rejected");
 

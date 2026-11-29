@@ -107,7 +107,7 @@ pub const DOCUMENTATION_IN_ASSIGNMENT: &str = "This project contains wire number
 /// Why a project with DC rails is not opened while an assignment is open.
 pub const RAILS_IN_ASSIGNMENT: &str = "This project contains DC rails, which assignments do not support. Leave assignment mode to open it.";
 
-/// Reads strict version 1 or 2 `.ocircuit` input, returning normalized version 2.
+/// Reads supported `.ocircuit` versions and returns a normalized v4 schematic.
 ///
 /// Electrically incomplete schematics remain valid documents; this validates
 /// structure and parameter domains without compiling or solving the circuit.
@@ -218,20 +218,20 @@ mod tests {
     }
 
     #[test]
-    fn opening_v1_does_not_rewrite_it_and_explicit_save_writes_normalized_v3() {
+    fn opening_v1_does_not_rewrite_it_and_explicit_save_writes_normalized_v4() {
         let directory = tempfile::tempdir().unwrap();
         let path = project_path(&directory, "legacy");
         let bytes = include_bytes!("../../../tests/golden/stage-8-legacy-divider.ocircuit");
         fs::write(&path, bytes).unwrap();
         let session = ProjectSession::default();
         let schematic = session.load(&path).unwrap();
-        assert_eq!(schematic.schema_version, 3);
+        assert_eq!(schematic.schema_version, 4);
         assert!(schematic.rails.is_empty());
         assert_eq!(schematic, divider());
         assert_eq!(fs::read(&path).unwrap(), bytes);
         session.save_to(&path, &schematic).unwrap();
         let saved: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
-        assert_eq!(saved["schemaVersion"], 3);
+        assert_eq!(saved["schemaVersion"], 4);
         assert_eq!(saved["rails"], serde_json::json!([]));
         assert_eq!(read_project_file(&path).unwrap(), schematic);
     }
@@ -273,7 +273,7 @@ mod tests {
 
         for contents in [
             "{not json",
-            r#"{"schemaVersion":3,"components":[],"wires":[],"junctions":[],"referenceMarkers":[]}"#,
+            r#"{"schemaVersion":4,"components":[],"wires":[],"junctions":[],"referenceMarkers":[]}"#,
             r#"{"schemaVersion":1,"components":[],"wires":[],"junctions":[],"referenceMarkers":[],"runtimeState":{}}"#,
         ] {
             fs::write(&path, contents).expect("invalid fixture should be written");
