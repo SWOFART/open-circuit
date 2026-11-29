@@ -55,11 +55,8 @@ impl ProjectSession {
         self.load_with(path, false)
     }
 
-    /// Like `load`, but with `assignment_open` true a file that contains DC rails or documentation
-    /// beyond designators is refused after it has been read and before the active path changes:
-    /// assignments support neither (docs/contracts/stage-8-supply-rails.md section 8 and
-    /// stage-12-cabinet-documentation.md section 2.4), and a refused document must not move the
-    /// project location.
+    /// Like `load`, but with `assignment_open` true a file with distributed supply terminals,
+    /// rails or documentation beyond designators is refused before the active path changes.
     pub fn load_with(&self, path: &Path, assignment_open: bool) -> Result<Schematic, String> {
         let schematic = prepare_open_project(read_project_file(path)?, assignment_open)?;
         let mut active_path = self
@@ -88,6 +85,20 @@ pub(crate) fn prepare_open_project(
     assignment_open: bool,
 ) -> Result<Schematic, String> {
     if assignment_open {
+        if schematic.components.iter().any(|component| {
+            matches!(
+                component,
+                open_circuit_engine::schematic::ComponentSpec::ThreePhaseSourceStar {
+                    distributed_terminals: Some(_),
+                    ..
+                } | open_circuit_engine::schematic::ComponentSpec::ThreePhaseSourceDelta {
+                    distributed_terminals: Some(_),
+                    ..
+                }
+            )
+        }) {
+            return Err("This project contains distributed supply terminals. Leave assignment mode to open it.".to_owned());
+        }
         if !schematic.rails.is_empty() {
             return Err(RAILS_IN_ASSIGNMENT.to_owned());
         }
@@ -215,6 +226,34 @@ mod tests {
 
     fn project_path(directory: &tempfile::TempDir, name: &str) -> PathBuf {
         directory.path().join(format!("{name}.ocircuit"))
+    }
+
+    #[test]
+    fn distributed_supply_round_trips_and_is_refused_in_assignment_mode() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = project_path(&directory, "supply");
+        let request: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../tests/golden/stage-9-drawn-star-balanced-resistive-neutral.request.json"
+        ))
+        .unwrap();
+        let mut drawing = request["schematic"].clone();
+        drawing["components"][0]["distributedTerminals"] = serde_json::json!({
+            "l1": { "x": -8, "y": 2 },
+            "l2": { "x": -4, "y": 0 },
+            "l3": { "x": 4, "y": -2 },
+            "n": { "x": 8, "y": -4 }
+        });
+        let schematic: Schematic = serde_json::from_value(drawing).unwrap();
+        write_project_file(&path, &schematic).unwrap();
+        let session = ProjectSession::default();
+        assert!(
+            session
+                .load_with(&path, true)
+                .unwrap_err()
+                .contains("distributed supply")
+        );
+        assert_eq!(session.current_path().unwrap(), None);
+        assert_eq!(session.load(&path).unwrap(), schematic);
     }
 
     #[test]

@@ -100,6 +100,7 @@ import { DevicePanel } from "./DevicePanel";
 import { MultimeterPanel, type MultimeterHandle } from "./MultimeterPanel";
 import { tauriProbes, type ProbePort } from "../store/engineAdapter";
 import { Inspector } from "./Inspector";
+import { DistributedSupplyPanel } from "./DistributedSupplyPanel";
 import { SelectionSummary } from "./SelectionSummary";
 import { Oscilloscope } from "./Oscilloscope";
 import { operatorPosition } from "./operatorPosition";
@@ -344,6 +345,14 @@ export function App({
   );
   const selectedRailId =
     status.selection?.kind === "rail" ? status.selection.id : null;
+  const selectionId =
+    status.selection?.kind === "component" ? status.selection.id : null;
+  const selectedSupply = document.schematic.components.find(
+    (part) =>
+      part.id === selectionId &&
+      (part.typeId === "three_phase_source_star" ||
+        part.typeId === "three_phase_source_delta"),
+  );
 
   /** Applies a rail command and returns the reason it was refused, or null. */
   const applyRailCommand = (command: EditorCommand): string | null => {
@@ -1441,6 +1450,17 @@ export function App({
             onClear={clearParameter}
             onSetDesignator={documentationAvailable ? setDesignator : undefined}
           />
+          {documentationAvailable &&
+            selectedSupply &&
+            (selectedSupply.typeId === "three_phase_source_star" ||
+              selectedSupply.typeId === "three_phase_source_delta") && (
+              <DistributedSupplyPanel
+                key={selectedSupply.id}
+                source={selectedSupply}
+                store={documentStore}
+                disabled={projectOperationLocked}
+              />
+            )}
           <RailPanel
             rails={document.schematic.rails}
             selectedId={selectedRailId}

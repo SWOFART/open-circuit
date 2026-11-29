@@ -764,6 +764,15 @@ impl Report {
             }
         };
         for (index, component) in schematic.components.iter().enumerate() {
+            if component.distributed_terminals().is_some() {
+                self.push(
+                    AssignmentErrorCode::TaskMismatch,
+                    child(
+                        &child(&child(path, "components"), index),
+                        "distributedTerminals",
+                    ),
+                );
+            }
             if !assignment_component_type_supported(component.type_id(), self.find_fault) {
                 self.push(
                     AssignmentErrorCode::InvalidField,

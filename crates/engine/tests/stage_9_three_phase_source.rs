@@ -1,3 +1,4 @@
+use open_circuit_engine::schematic::DistributedSourceTerminals;
 use open_circuit_engine::{
     AdvanceRequest, CompileRequest, CompileResult, ComponentSpec, ComponentTypeId, DiagnosticCode,
     Engine, NumericDomain, ParameterId, ResultLayout, ResultSnapshot, SetParameterRequest,
@@ -206,6 +207,104 @@ fn close(actual: f64, expected: f64, tolerance: f64, description: &str) {
         actual.is_finite() && (actual - expected).abs() <= tolerance,
         "{description}: {actual} differs from {expected} by more than {tolerance}"
     );
+}
+
+fn distribute(request: &mut CompileRequest) {
+    let pins = &request.geometry.components[0].pins;
+    let position = |id: &str| {
+        pins.iter()
+            .find(|pin| pin.pin_id == id)
+            .map(|pin| pin.position)
+    };
+    let terminals = Some(DistributedSourceTerminals {
+        l1: position("l1").unwrap(),
+        l2: position("l2").unwrap(),
+        l3: position("l3").unwrap(),
+        n: position("n"),
+    });
+    match &mut request.schematic.components[0] {
+        ComponentSpec::ThreePhaseSourceStar {
+            distributed_terminals,
+            ..
+        }
+        | ComponentSpec::ThreePhaseSourceDelta {
+            distributed_terminals,
+            ..
+        } => {
+            *distributed_terminals = terminals;
+        }
+        _ => panic!("expected a three-phase source"),
+    }
+}
+
+#[test]
+fn distributed_pin_geometry_solves_like_compact_stars_and_delta() {
+    for request in [
+        star_request([100.0; 3], true, 0.0, 1.0),
+        star_request([100.0, 120.0, 400.0], true, 1.0, 1.0),
+        delta_request(100.0),
+    ] {
+        let mut distributed = request.clone();
+        distribute(&mut distributed);
+        let mut compact = compile(request);
+        let mut distributed = compile(distributed);
+        advance(&mut compact, 25);
+        advance(&mut distributed, 25);
+        assert_eq!(compact.layout, distributed.layout);
+        assert_eq!(compact.snapshot.values, distributed.snapshot.values);
+    }
+}
+
+#[test]
+fn distributed_sources_require_matching_geometry_and_a_neutral_only_for_star() {
+    let mut request = star_request([100.0; 3], true, 0.0, 1.0);
+    distribute(&mut request);
+    request.geometry.components[0].pins[0].position.x += 1;
+    assert!(
+        request
+            .geometry
+            .validate_for(&request.schematic)
+            .iter()
+            .any(|d| d.code == DiagnosticCode::InvalidGeometry)
+    );
+    let ComponentSpec::ThreePhaseSourceStar {
+        distributed_terminals,
+        ..
+    } = &mut request.schematic.components[0]
+    else {
+        panic!("expected star source")
+    };
+    distributed_terminals.as_mut().unwrap().n = None;
+    assert!(
+        request
+            .schematic
+            .validate()
+            .iter()
+            .any(|d| d.code == DiagnosticCode::InvalidGeometry)
+    );
+}
+
+#[test]
+fn distributed_terminals_require_project_v4_and_an_exact_pin_shape() {
+    let mut request = star_request([100.0; 3], true, 0.0, 1.0);
+    distribute(&mut request);
+    let drawing = serde_json::to_value(&request.schematic).unwrap();
+    let decode = |value: &serde_json::Value| {
+        open_circuit_engine::decode_project_json(&serde_json::to_vec(value).unwrap())
+    };
+    assert_eq!(decode(&drawing).unwrap(), request.schematic);
+
+    let mut v3 = drawing.clone();
+    v3["schemaVersion"] = serde_json::json!(3);
+    assert!(decode(&v3).is_err());
+
+    let mut unknown = drawing.clone();
+    unknown["components"][0]["distributedTerminals"]["pe"] = serde_json::json!({"x": 5, "y": 5});
+    assert!(decode(&unknown).is_err());
+
+    let mut missing = drawing;
+    missing["components"][0]["distributedTerminals"]["n"] = serde_json::Value::Null;
+    assert!(decode(&missing).is_err());
 }
 
 fn star_phase_sample(phase_degrees: f64, load_resistance_ohms: f64) -> f64 {

@@ -32,6 +32,12 @@ current pin positions. Returning to the compact drawing must preserve all
 attachments or use a validated atomic wire edit. A failed edit leaves the
 document and history intact.
 
+In project v4, `distributedTerminals` is an optional field on the existing
+`three_phase_source_star` and `three_phase_source_delta` component specs. Its
+`l1`, `l2`, and `l3` fields contain absolute grid points with signed 32-bit
+integer coordinates. The star source also requires `n`. The delta form has
+only the three phase fields. Omit `distributedTerminals` for compact placement.
+
 ## Coils and contacts
 
 Add a separate two-terminal coil and three driven contact types (NO, NC and

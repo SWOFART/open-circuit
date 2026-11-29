@@ -29,6 +29,7 @@ impl LegacySchematicV2 {
                 DiagnosticCode::InvalidSchemaVersion,
             ]));
         }
+        reject_distributed_sources(&self.components)?;
         let schematic = Schematic {
             schema_version: SCHEMA_VERSION,
             components: self.components,
@@ -96,6 +97,7 @@ impl LegacySchematicV1 {
 
     pub(crate) fn from_current(schematic: &Schematic) -> Result<Self, ProjectDocumentError> {
         validate_project_schematic(schematic)?;
+        reject_distributed_sources(&schematic.components)?;
         if !schematic.rails.is_empty() {
             return Err(ProjectDocumentError::Invalid(vec![
                 DiagnosticCode::UnsupportedAssignmentRails,
@@ -181,9 +183,24 @@ pub fn decode_project_json(bytes: &[u8]) -> Result<Schematic, ProjectDocumentErr
     }
     let mut schematic: Schematic =
         serde_json::from_slice(bytes).map_err(ProjectDocumentError::Malformed)?;
+    if version.schema_version == 3 {
+        reject_distributed_sources(&schematic.components)?;
+    }
     schematic.schema_version = SCHEMA_VERSION;
     validate_project_schematic(&schematic)?;
     Ok(schematic)
+}
+
+fn reject_distributed_sources(components: &[ComponentSpec]) -> Result<(), ProjectDocumentError> {
+    if components
+        .iter()
+        .any(|component| component.distributed_terminals().is_some())
+    {
+        return Err(ProjectDocumentError::Invalid(vec![
+            DiagnosticCode::InvalidGeometry,
+        ]));
+    }
+    Ok(())
 }
 
 /// Applies the current project format's Engine validation before persistence.

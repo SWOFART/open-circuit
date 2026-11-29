@@ -19,6 +19,51 @@ pub struct GridPoint {
     pub y: i32,
 }
 
+/// Absolute terminal positions for the distributed drawing of one three-phase source.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize, TS)]
+#[serde(deny_unknown_fields)]
+#[ts(export, export_to = "DistributedSourceTerminals.ts")]
+pub struct DistributedSourceTerminals {
+    pub l1: GridPoint,
+    pub l2: GridPoint,
+    pub l3: GridPoint,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_optional_terminal_field"
+    )]
+    #[ts(optional)]
+    pub n: Option<GridPoint>,
+}
+
+fn deserialize_optional_terminal_field<'de, D, T>(deserializer: D) -> Result<Option<T>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    T::deserialize(deserializer).map(Some)
+}
+
+impl DistributedSourceTerminals {
+    fn point(self, pin: &str) -> Option<GridPoint> {
+        match pin {
+            "l1" => Some(self.l1),
+            "l2" => Some(self.l2),
+            "l3" => Some(self.l3),
+            "n" => self.n,
+            _ => None,
+        }
+    }
+
+    fn distinct(self) -> bool {
+        let phases = [self.l1, self.l2, self.l3];
+        self.l1 != self.l2
+            && self.l1 != self.l3
+            && self.l2 != self.l3
+            && self.n.is_none_or(|neutral| !phases.contains(&neutral))
+    }
+}
+
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[ts(export, export_to = "BjtParameters.ts")]
@@ -682,6 +727,10 @@ pub enum ComponentSpec {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[ts(optional)]
         mirrored: Option<bool>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        #[serde(deserialize_with = "deserialize_optional_terminal_field")]
+        distributed_terminals: Option<DistributedSourceTerminals>,
         parameters: ThreePhaseSourceStarParameters,
     },
     ThreePhaseSourceDelta {
@@ -692,6 +741,10 @@ pub enum ComponentSpec {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[ts(optional)]
         mirrored: Option<bool>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        #[serde(deserialize_with = "deserialize_optional_terminal_field")]
+        distributed_terminals: Option<DistributedSourceTerminals>,
         parameters: ThreePhaseSourceDeltaParameters,
     },
     AcVoltmeter {
@@ -1119,6 +1172,19 @@ pub enum ComponentSpec {
 }
 
 impl ComponentSpec {
+    pub(crate) fn distributed_terminals(&self) -> Option<DistributedSourceTerminals> {
+        match self {
+            Self::ThreePhaseSourceStar {
+                distributed_terminals,
+                ..
+            }
+            | Self::ThreePhaseSourceDelta {
+                distributed_terminals,
+                ..
+            } => *distributed_terminals,
+            _ => None,
+        }
+    }
     pub fn id(&self) -> &StableId {
         match self {
             Self::BjtNpn { id, .. }
@@ -2075,6 +2141,18 @@ impl Schematic {
                 .component_types
                 .iter()
                 .find(|entry| entry.type_id == component.type_id());
+            if let Some(terminals) = component.distributed_terminals()
+                && (!terminals.distinct()
+                    || terminals.n.is_some()
+                        != matches!(component, ComponentSpec::ThreePhaseSourceStar { .. }))
+            {
+                diagnostics.push(Diagnostic::error(
+                    DiagnosticCode::InvalidGeometry,
+                    vec![DiagnosticReference::Component {
+                        component_id: component.id().clone(),
+                    }],
+                ));
+            }
             if let Some(ComponentCatalogEntry { parameters, .. }) = catalog_entry {
                 let values = component.parameter_values();
                 for parameter in parameters {
@@ -2298,6 +2376,16 @@ impl GeometryEnvelope {
                 {
                     diagnostics.push(Diagnostic::error(
                         DiagnosticCode::UnknownPin,
+                        vec![DiagnosticReference::Pin {
+                            component_id: geometry.component_id.clone(),
+                            pin_id: pin.pin_id.clone(),
+                        }],
+                    ));
+                } else if let Some(terminals) = component.distributed_terminals()
+                    && terminals.point(&pin.pin_id) != Some(pin.position)
+                {
+                    diagnostics.push(Diagnostic::error(
+                        DiagnosticCode::InvalidGeometry,
                         vec![DiagnosticReference::Pin {
                             component_id: geometry.component_id.clone(),
                             pin_id: pin.pin_id.clone(),

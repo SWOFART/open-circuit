@@ -50,6 +50,12 @@ measurement valid. Select instantaneous or measured AC signals in the
 oscilloscope and choose a time window that shows several periods. Invalid
 measurements leave gaps in the trace.
 
+Select a star or delta source to edit its terminal grid coordinates in
+**Three-phase supply drawing**. Set a different X coordinate for each terminal
+and choose **Save and create rails** to add the phase rails, neutral for a star
+source, and a separate PE rail in one undo step. Draw a connection between PE
+and an earth electrode. Distributed terminal placement is available in projects.
+
 ### Drawing a control circuit between DC rails
 
 The **DC rail** tool and the **DC rails** panel draw a cabinet-style direct-current circuit.
