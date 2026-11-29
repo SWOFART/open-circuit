@@ -4,8 +4,10 @@ import type { GridPoint } from "../generated/GridPoint";
 import type { Schematic } from "../generated/Schematic";
 import { symbols } from "../symbols";
 import { resolvePinPositions, type Rotation } from "./geometry";
+import { analyzeGeometry } from "./connectivity";
 import {
   applyComponentTransform,
+  dropSpurs,
   followingWireEdits,
   rotateClockwise,
   simplifyPath,
@@ -71,6 +73,172 @@ describe("path simplification", () => {
         { x: 3, y: 3 },
       ]),
     ).toEqual([{ x: 3, y: 3 }]);
+  });
+});
+
+describe("dead-end spurs", () => {
+  const never = () => false;
+
+  it("removes an excursion that comes back to the point it left, with its tip on the run before it", () => {
+    // The wire of a moved part: out to x = 10, back to x = 4, out to x = 10 again, then down.
+    expect(
+      dropSpurs(
+        [
+          { x: -4, y: -321 },
+          { x: 10, y: -321 },
+          { x: 4, y: -321 },
+          { x: 10, y: -321 },
+          { x: 10, y: -315 },
+        ],
+        never,
+      ),
+    ).toEqual([
+      { x: -4, y: -321 },
+      { x: 10, y: -321 },
+      { x: 10, y: -315 },
+    ]);
+  });
+
+  it("removes an excursion whose tip lies on the run after it", () => {
+    expect(
+      dropSpurs(
+        [
+          { x: 9, y: 0 },
+          { x: 9, y: 4 },
+          { x: 3, y: 4 },
+          { x: 9, y: 4 },
+          { x: -1, y: 4 },
+          { x: -1, y: 0 },
+        ],
+        never,
+      ),
+    ).toEqual([
+      { x: 9, y: 0 },
+      { x: 9, y: 4 },
+      { x: -1, y: 4 },
+      { x: -1, y: 0 },
+    ]);
+  });
+
+  it("removes a retrace of the whole run, and several excursions in a row", () => {
+    expect(
+      dropSpurs(
+        [
+          { x: 0, y: 0 },
+          { x: 8, y: 0 },
+          { x: 0, y: 0 },
+          { x: 8, y: 0 },
+          { x: 6, y: 0 },
+          { x: 8, y: 0 },
+          { x: 8, y: 3 },
+        ],
+        never,
+      ),
+    ).toEqual([
+      { x: 0, y: 0 },
+      { x: 8, y: 0 },
+      { x: 8, y: 3 },
+    ]);
+  });
+
+  it("keeps an excursion whose tip lies beyond the runs, or that starts the path", () => {
+    const beyond = [
+      { x: 0, y: 0 },
+      { x: 4, y: 0 },
+      { x: 9, y: 0 },
+      { x: 4, y: 0 },
+      { x: 4, y: 3 },
+    ];
+    const atStart = [
+      { x: 4, y: 0 },
+      { x: 9, y: 0 },
+      { x: 4, y: 0 },
+      { x: 4, y: 3 },
+    ];
+
+    expect(dropSpurs(beyond, never)).toEqual([
+      { x: 0, y: 0 },
+      { x: 9, y: 0 },
+      { x: 4, y: 0 },
+      { x: 4, y: 3 },
+    ]);
+    expect(dropSpurs(atStart, never)).toEqual(atStart);
+  });
+
+  it("keeps a spur whose tip something else meets, because that is a connection", () => {
+    const spur = [
+      { x: -4, y: 0 },
+      { x: 10, y: 0 },
+      { x: 4, y: 0 },
+      { x: 10, y: 0 },
+      { x: 10, y: 5 },
+    ];
+
+    expect(dropSpurs(spur, (tip) => tip.x === 4)).toEqual(spur);
+  });
+});
+
+describe("a spur tip on another wire", () => {
+  it("is kept when the geometry of the other wires meets the tip", () => {
+    const spur = [
+      { x: -4, y: 0 },
+      { x: 10, y: 0 },
+      { x: 4, y: 0 },
+      { x: 10, y: 0 },
+      { x: 10, y: 5 },
+    ];
+    // Another wire runs vertically through the tip (4, 0): a segment end on it is a connection.
+    const others = analyzeGeometry(
+      {
+        ...schematic,
+        components: [],
+        wires: [
+          {
+            id: "00000000-0000-4000-8000-0000000000e1",
+            points: [
+              { x: 4, y: -3 },
+              { x: 4, y: 3 },
+            ],
+          },
+        ],
+      },
+      symbols,
+    );
+
+    expect(dropSpurs(spur, (tip) => others.isAttachment(tip))).toEqual(spur);
+    expect(dropSpurs(spur, () => false)).toHaveLength(3);
+  });
+});
+
+describe("a part moved back and forth", () => {
+  it("leaves no spur and no extra connection dot, and keeps a contact at the tip of a spur", () => {
+    let current = schematic;
+
+    // Right, left, right, left, right: out to the far position and back must not keep a spur.
+    for (const dx of [6, -6, 6, -6, 6]) {
+      const part = current.components.find((item) => item.id === R1);
+      if (!part) throw new Error("R1 is missing");
+      const placement = {
+        position: { x: part.position.x + dx, y: part.position.y },
+        rotationDeg: part.rotationDeg as Rotation,
+      };
+      const edits = followingWireEdits(current, R1, placement, symbols);
+      current = applyComponentTransform(current, R1, placement, edits);
+
+      for (const wire of current.wires) {
+        for (let index = 2; index < wire.points.length; index += 1) {
+          const a = wire.points[index - 2];
+          const c = wire.points[index];
+          expect(a && c && a.x === c.x && a.y === c.y).toBe(false);
+        }
+      }
+      // The dots shown are the connections the drawing really has: every dot is a pin or the end
+      // of a wire (three arms), never a leftover at a place no wire ends at.
+      const geometry = analyzeGeometry(current, symbols);
+      for (const dot of geometry.connectionDots) {
+        expect(geometry.isAttachment(dot)).toBe(true);
+      }
+    }
   });
 });
 

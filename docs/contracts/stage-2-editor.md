@@ -131,7 +131,13 @@ UTF-8 JSON Schematic object, with no project wrapper:
   over its other pins fewer times is chosen; on a tie the endpoint leaves in
   the direction of the wire's old end segment. Around the new bend, repeated
   points and points inside a straight run are removed; the rest of the wire
-  keeps its drawn path. The component and its following wires change in one
+  keeps its drawn path, except that a dead-end spur is dropped: an excursion
+  that comes straight back to the point it left (A, tip, A) when its tip lies
+  on the run before it or after it and **nothing else meets the tip** (no pin,
+  no other wire, no rail), because then it draws nothing the run does not and
+  makes no connection. A spur whose tip meets another conductor is a contact
+  and stays. Without this, repeated moves of a part leave spurs, each with a
+  connection dot of its own. The component and its following wires change in one
   history transaction. A wire that would collapse to a single
   point is left unchanged. A pin that only touches the interior of a wire
   segment has no stored attachment; moving or rotating that component leaves

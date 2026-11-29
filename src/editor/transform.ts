@@ -3,6 +3,7 @@ import type { GridPoint } from "../generated/GridPoint";
 import type { Schematic } from "../generated/Schematic";
 import type { StableId } from "../generated/StableId";
 import { symbolFor, type SymbolRegistry } from "../symbols";
+import { analyzeGeometry } from "./connectivity";
 import { resolvePinPositions, toWorld, type Rotation } from "./geometry";
 import type { Bounds } from "./scene";
 
@@ -72,6 +73,85 @@ export function simplifyPath(points: readonly GridPoint[]): GridPoint[] {
   }
 
   return path;
+}
+
+/** True when `point` is `a`, `b` or lies on the straight run between them. */
+function onRun(a: GridPoint, point: GridPoint, b: GridPoint): boolean {
+  return (
+    samePoint(point, a) || samePoint(point, b) || passesThrough(a, point, b)
+  );
+}
+
+/** Whether a path has a point that comes back to the one two before it: a spur may be there. */
+function mayHaveSpur(points: readonly GridPoint[]): boolean {
+  return points.some((point, index) => {
+    const before = points[index - 2];
+    return before !== undefined && samePoint(before, point);
+  });
+}
+
+/**
+ * Removes the dead-end spurs of a path: an excursion that comes straight back to the point it left
+ * (B, tip, B) when its tip lies on the run before it or on the run after it. It draws nothing that
+ * run does not already draw. It is kept when `touchesOther(tip)` says something else meets the tip
+ * (a pin, another wire, a rail): a segment end on another conductor is a connection, and the tip
+ * is such an end only while the spur is there.
+ */
+export function dropSpurs(
+  points: readonly GridPoint[],
+  touchesOther: (tip: GridPoint) => boolean,
+): GridPoint[] {
+  let path = simplifyPath(points);
+
+  for (let index = 0; index + 2 < path.length;) {
+    const here = path[index];
+    const tip = path[index + 1];
+    const back = path[index + 2];
+    if (!here || !tip || !back || !samePoint(here, back)) {
+      index += 1;
+      continue;
+    }
+
+    const before = path[index - 1];
+    const after = path[index + 3];
+    const covered =
+      (before !== undefined && onRun(before, tip, here)) ||
+      (after !== undefined && onRun(here, tip, after));
+    if (covered && !touchesOther(tip)) {
+      path = simplifyPath([
+        ...path.slice(0, index + 1),
+        ...path.slice(index + 3),
+      ]);
+      index = Math.max(index - 1, 0);
+    } else {
+      index += 1;
+    }
+  }
+
+  return path;
+}
+
+/**
+ * The edits with their dead-end spurs removed. `after` is the drawing as the edits leave it; a
+ * tip is a spur's only if nothing but the wire itself meets it there.
+ */
+function withoutDeadSpurs<
+  T extends { id: StableId; points: readonly GridPoint[] },
+>(after: Schematic, registry: SymbolRegistry, edits: readonly T[]): T[] {
+  return edits.map((edit) => {
+    if (!mayHaveSpur(edit.points)) {
+      return edit;
+    }
+    let others: ReturnType<typeof analyzeGeometry> | null = null;
+    const touchesOther = (tip: GridPoint): boolean => {
+      others ??= analyzeGeometry(
+        { ...after, wires: after.wires.filter((wire) => wire.id !== edit.id) },
+        registry,
+      );
+      return others.isAttachment(tip);
+    };
+    return { ...edit, points: dropSpurs(edit.points, touchesOther) };
+  });
 }
 
 /** The extent of a placed component's symbol drawing, in grid units. */
@@ -246,7 +326,16 @@ export function followingWireEdits(
     }
   }
 
-  return rerouteEnds(schematic, (point) => targets.get(key(point)), obstacle);
+  const edits = rerouteEnds(
+    schematic,
+    (point) => targets.get(key(point)),
+    obstacle,
+  );
+  return withoutDeadSpurs(
+    applyComponentTransform(schematic, componentId, placement, edits),
+    registry,
+    edits,
+  );
 }
 
 /** A point that holds nothing: a rubber band that has no part to avoid. */
@@ -406,7 +495,24 @@ export function followingGroupWireEdits(
     }
   }
 
-  return edits;
+  const paths = new Map(edits.map((edit) => [edit.id, edit.points]));
+  const placements = new Map(
+    moves.map(({ componentId, placement }) => [componentId, placement]),
+  );
+  const after: Schematic = {
+    ...schematic,
+    components: schematic.components.map((component) => {
+      const placement = placements.get(component.id);
+      return placement
+        ? ({ ...component, ...placement } as ComponentSpec)
+        : component;
+    }),
+    wires: schematic.wires.map((wire) => {
+      const points = paths.get(wire.id);
+      return points ? { ...wire, points: [...points] } : wire;
+    }),
+  };
+  return withoutDeadSpurs(after, registry, edits);
 }
 
 /** The schematic as it would look after the transform; used for previews. */
