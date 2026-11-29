@@ -29,6 +29,18 @@ labels; `N` and `PE` create no earth/reference behavior. Assignment rail inputs
 are rejected. See [the project-format notes](docs/format/stage-8-projects.md) and
 [the connectivity verification](docs/solver/stage-8-connectivity.md).
 
+### Schematic symbol standards
+
+Use **Symbol standard** in the application header to switch between
+**IEC 60617** (the default) and **GOST ESKD**. The setting applies to the
+canvas, parts previews, and drawing exports. Both modes keep the same
+terminal positions and connections.
+
+Open Circuit renders the symbols from geometry defined in its source code,
+using IEC 60617:2025-06 and GOST ESKD as references. The
+[symbol reference table](docs/contracts/schematic-symbol-references.md)
+lists the source entries and identifies adaptations for teaching models.
+
 ### Drawing AC and three-phase circuits
 
 The Parts drawer offers a sinusoidal source, star and delta three-phase
