@@ -32,6 +32,7 @@ import { isTextEntryTarget } from "../editor/canvasInput";
 import { detectPlatform, matchShortcut } from "../editor/shortcuts";
 import { THEMES } from "../theme/tokens";
 import { tauriAnalysis, type AnalysisPort } from "../store/analysisPort";
+import { readClipboardText } from "../store/clipboardHost";
 import { saveCsv } from "../store/projectFiles";
 import { tauriRecoveryFiles, type RecoveryPort } from "../store/recoveryFiles";
 import { restoreRecovery } from "../store/recoveryFlow";
@@ -754,7 +755,7 @@ export function App({
         schematic: () => documentStore.getState().schematic,
         registry: symbols,
         catalog: () => state.catalog,
-        readText: () => navigator.clipboard.readText(),
+        readText: readClipboardText,
         writeText: (text) => navigator.clipboard.writeText(text),
         refusal: (command) => {
           const verdict = commandVerdict(command, restrictions);
