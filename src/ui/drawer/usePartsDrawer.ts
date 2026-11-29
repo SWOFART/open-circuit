@@ -146,9 +146,6 @@ export function usePartsDrawer({
 
   const chosen = (typeId: ComponentTypeId) => {
     setPreferences(recordRecent(latest.current.preferences, typeId));
-    if (!latest.current.preferences.docked) {
-      setOpen(false);
-    }
   };
 
   const place = (
