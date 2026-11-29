@@ -142,11 +142,12 @@ export const wattmeterSymbol: SymbolDefinition = {
     { id: "i2", local: { x: 2, y: 1 } },
   ],
   primitives: [
-    line([-1, -1.27], [1, -1.27], [1, 1.27], [-1, 1.27], [-1, -1.27]),
-    line([-2, -1], [-1, -1]),
-    line([1, -1], [2, -1]),
-    line([-2, 1], [-1, 1]),
-    line([1, 1], [2, 1]),
+    // IEC S00910 indicating instrument, adapted to carry both measuring pairs.
+    { kind: "circle", center: { x: 0, y: 0 }, radius: 1.26 },
+    line([-2, -1], [-0.767, -1]),
+    line([0.767, -1], [2, -1]),
+    line([-2, 1], [-0.767, 1]),
+    line([0.767, 1], [2, 1]),
     line(
       [-0.44, -0.53],
       [-0.25, 0.16],

@@ -35,11 +35,33 @@ export const pmdcMotorSymbol: SymbolDefinition = {
     {
       kind: "polyline",
       points: [
-        { x: -0.3, y: 0.3 },
+        { x: -0.3, y: 0.13 },
         { x: -0.3, y: -0.3 },
         { x: 0, y: 0.05 },
         { x: 0.3, y: -0.3 },
-        { x: 0.3, y: 0.3 },
+        { x: 0.3, y: 0.13 },
+      ],
+    },
+    // DC qualifier below the letter M.
+    {
+      kind: "polyline",
+      points: [
+        { x: -0.27, y: 0.26 },
+        { x: 0.27, y: 0.26 },
+      ],
+    },
+    {
+      kind: "polyline",
+      points: [
+        { x: -0.27, y: 0.39 },
+        { x: -0.06, y: 0.39 },
+      ],
+    },
+    {
+      kind: "polyline",
+      points: [
+        { x: 0.06, y: 0.39 },
+        { x: 0.27, y: 0.39 },
       ],
     },
     // The positive mark of pin1.

@@ -22,7 +22,7 @@ export const earthElectrodeSymbol: SymbolDefinition = {
 };
 
 /**
- * Exposed part: one pin `ep` on a lead to a housing, drawn as a box with a diagonal across it. The
+ * Exposed part: one pin `ep` on a lead to an envelope (IEC S00063). The
  * Engine reads the touch voltage of its net; whether it is hazardous is a result, not a drawing.
  */
 export const exposedPartSymbol: SymbolDefinition = {
@@ -32,7 +32,6 @@ export const exposedPartSymbol: SymbolDefinition = {
     line([0, -2], [0, -1]),
     dot(0, -1),
     line([-1.5, -1], [1.5, -1], [1.5, 1.5], [-1.5, 1.5], [-1.5, -1]),
-    line([-1.5, 1.5], [1.5, -1]),
   ],
 };
 
@@ -52,6 +51,17 @@ function rcdPrimitives(
       center: { x: middle, y: 0 },
       radius: xs.length * 0.7 + 0.5,
     },
+    // S00331, differential-current qualifier (I with a subscript d).
+    line([middle - 0.22, 0.95], [middle - 0.22, 1.41]),
+    line([middle - 0.33, 0.95], [middle - 0.11, 0.95]),
+    line([middle - 0.33, 1.41], [middle - 0.11, 1.41]),
+    line(
+      [middle + 0.23, 1.15],
+      [middle + 0.23, 1.53],
+      [middle + 0.02, 1.53],
+      [middle + 0.02, 1.35],
+      [middle + 0.23, 1.35],
+    ),
     ...dashedLink(0, xs[xs.length - 1]! + 0.2),
     ...xs.flatMap((x) => contact(x, conducting, { cross: true })),
   ];

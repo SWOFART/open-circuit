@@ -27,7 +27,9 @@ import type {
   EditorStatus,
   OperateAction,
 } from "../editor/interaction";
-import { symbols } from "../symbols";
+import { symbolRegistries } from "../symbols";
+import { motorDirections } from "../editor/motorRotation";
+import { useSymbolStandard } from "./useSymbolStandard";
 import { isTextEntryTarget } from "../editor/canvasInput";
 import { detectPlatform, matchShortcut } from "../editor/shortcuts";
 import { THEMES } from "../theme/tokens";
@@ -631,6 +633,8 @@ export function App({
   }, [documentStore]);
 
   const theme = useTheme();
+  const [symbolStandard, setSymbolStandard] = useSymbolStandard();
+  const registry = symbolRegistries[symbolStandard];
   const themeRef = useRef(theme.theme);
   themeRef.current = theme.theme;
   // The editor is created once; commands always use the latest catalog.
@@ -753,7 +757,7 @@ export function App({
         error instanceof Error ? error.message : String(error);
       void runClipboardAction(action, targets, {
         schematic: () => documentStore.getState().schematic,
-        registry: symbols,
+        registry,
         catalog: () => state.catalog,
         readText: readClipboardText,
         writeText: (text) => navigator.clipboard.writeText(text),
@@ -814,6 +818,10 @@ export function App({
   }, []);
 
   useEffect(() => {
+    editorRef.current?.setSymbolRegistry(registry);
+  }, [registry]);
+
+  useEffect(() => {
     editorRef.current?.setSchematic(document.schematic, labels);
   }, [document.schematic, labels]);
 
@@ -831,6 +839,22 @@ export function App({
       state.status === "ready" && state.run !== null,
     );
   }, [shownStates, state.status, state.run]);
+
+  const runningMotorSnapshot =
+    state.status === "ready" && !state.stopped ? state.snapshot : null;
+  useEffect(() => {
+    const run = state.run;
+    const snapshot = runningMotorSnapshot;
+    if (run && snapshot && run.runId === snapshot.metadata.runId) {
+      editorRef.current?.setMotorDirections(
+        run.runId,
+        motorDirections(run.layout, snapshot),
+        state.paused,
+      );
+    } else {
+      editorRef.current?.setMotorDirections(null, new Map(), true);
+    }
+  }, [state.run, runningMotorSnapshot, state.paused]);
 
   // The rails that the Engine's diagnostics name are drawn as warnings.
   const flaggedRails = useMemo(
@@ -1128,6 +1152,16 @@ export function App({
               {state.playbackError && <p role="alert">{state.playbackError}</p>}
             </div>
           )}
+          <label className="theme-switch">
+            <span>Symbol standard</span>
+            <select
+              value={symbolStandard}
+              onChange={(event) => setSymbolStandard(event.target.value)}
+            >
+              <option value="iec">IEC 60617</option>
+              <option value="gost">GOST ESKD</option>
+            </select>
+          </label>
           <ThemeSwitch mode={theme.mode} onChange={theme.setMode} />
           <p className="shell-status">Desktop shell ready</p>
         </div>
@@ -1292,6 +1326,7 @@ export function App({
           >
             {drawer.open && (
               <PartsDrawer
+                registry={registry}
                 catalog={allowedCatalog(state.catalog, restrictions)}
                 preferences={drawer.preferences}
                 onPreferencesChange={drawer.setPreferences}
@@ -1371,6 +1406,7 @@ export function App({
         <aside className="side">
           {documentationAvailable && (
             <DrawingDocumentationPanel
+              registry={registry}
               schematic={document.schematic}
               store={documentStore}
               disabled={projectOperationLocked}

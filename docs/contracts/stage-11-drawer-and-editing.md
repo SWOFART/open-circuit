@@ -66,7 +66,7 @@ The order of parts inside a category is the order of the catalog. The catalog's 
 The drawer is a panel on the left of the editor with a header, a search field, and a list. It has two states:
 
 - **Docked (pinned):** the drawer takes its width from the editor and the canvas shrinks. It stays open after a part is chosen.
-- **Floating (unpinned, the default):** the drawer covers the left edge of the canvas. It closes when a part is chosen and when Escape is pressed with nothing else to cancel (section 3.7).
+- **Floating (unpinned, the default):** the drawer covers the left edge of the canvas. Choosing or placing a part keeps it open. The Close button or Escape with nothing else to cancel closes it (section 3.7).
 
 A toolbar button **Parts** toggles it open and closed and reflects the state with `aria-expanded`. The width is adjustable between 240 and 480 pixels and defaults to 300. The drawer opens when the application starts, floating.
 

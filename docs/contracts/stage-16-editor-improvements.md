@@ -120,6 +120,19 @@ Rotating and mirroring are moves of a part's drawing, not edits of its parameter
 
 ## 8. Themes
 
+The workspace fills the desktop viewport. The header and editor toolbar stay
+visible while the side column, assignment panel, or oscilloscope scrolls
+inside its own region. At narrow widths the assignment panel shares the side
+column with the other panels. Scrolling those regions preserves the canvas
+size and the existing focus and shortcut rules.
+
+For #350, the desktop layout was checked in Chromium with the development
+circuit fixture and the playback controls rendered. At 900 × 600 and
+1280 × 800, in both themes, the side column and oscilloscope scrolled while
+the header, toolbar and canvas stayed in place. The canvas search shortcut
+and Escape were exercised after scrolling, and the authoring panel fit at
+both sizes.
+
 - Three modes: **System** (the default; follows `prefers-color-scheme` and changes with it), **Light** and **Dark**. The choice is a **preference**, stored as stage 11 stores the drawer's, in the web view's local storage under one key, never in a project, an assignment, the Engine or the history. A stored value that is unreadable or unknown falls back to System, and unavailable storage means the choice lives for the session.
 - The colors of the interface **and of the canvas** come from one set of named tokens (CSS custom properties for the interface; the same values handed to the canvas renderer). No component hard-codes a color. The tokens cover surfaces, text, borders, the selection highlight, wires, symbols, the grid, results, warnings, errors and the preview of section 4.
 - **Contrast.** In both themes: text against its surface is at least **4.5:1**, and wires, symbols, borders and focus outlines against the canvas surface at least **3:1** (the WCAG 2.2 AA rules for text and for non-text contrast). A test computes these ratios from the tokens, so a changed token that breaks one fails the build. A state shown by color (lit, picked, tripped, hazard) is also shown by a word or a shape, so no meaning rests on color alone.

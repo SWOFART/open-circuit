@@ -41,7 +41,11 @@ const body = (): SymbolPrimitive[] => [
     [1, 2.6],
     [1, 3],
   ]),
-  // The DC side: two bars (a solid and a dashed one).
+  // Converter partition, with a DC qualifier on the input side.
+  line([
+    [-2, -2.6],
+    [2, 2.6],
+  ]),
   line([
     [-1.6, -0.6],
     [-0.6, -0.6],
@@ -70,7 +74,16 @@ const wave: SymbolPrimitive = line([
 
 const drawn: NonNullable<SymbolDefinition["drawn"]> = (state) => [
   ...body(),
-  ...(state?.kind === "frequencyConverter" && state.enabled ? [wave] : []),
+  // The AC qualifier identifies the output even when no simulation is running.
+  wave,
+  ...(state?.kind === "frequencyConverter" && state.enabled
+    ? [
+        line([
+          [0.2, 0.65],
+          [1.2, 0.65],
+        ]),
+      ]
+    : []),
 ];
 
 export const frequencyConverterSymbol: SymbolDefinition = {

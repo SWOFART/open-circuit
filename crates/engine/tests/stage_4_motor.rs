@@ -224,6 +224,34 @@ fn coupled_trapezoidal_step_balances_electrical_and_mechanical_energy() {
 }
 
 #[test]
+fn reversing_the_supply_reverses_the_reported_shaft_velocity() {
+    for reverse in [false, true] {
+        let mut request = compile_request(0.0, Some(0.0), None);
+        if reverse {
+            let pins = &mut request.geometry.components[0].pins;
+            let first_position = pins[0].position;
+            pins[0].position = pins[1].position;
+            pins[1].position = first_position;
+        }
+        let mut engine = Engine::default();
+        let CompileResult::Success { run_id, layout, .. } = engine.compile(request) else {
+            panic!("the motor fixture should compile for either supply polarity");
+        };
+        let snapshot = engine
+            .advance(AdvanceRequest {
+                run_id,
+                step_count: 100,
+            })
+            .unwrap();
+        let speed = value(&layout, &snapshot, MOTOR, ResultQuantity::AngularVelocity);
+        assert!(
+            if reverse { speed < 0.0 } else { speed > 0.0 },
+            "speed: {speed}"
+        );
+    }
+}
+
+#[test]
 fn constant_opposing_shaft_torque_reaches_the_expected_loaded_equilibrium() {
     let mut engine = Engine::default();
     let CompileResult::Success { run_id, layout, .. } =

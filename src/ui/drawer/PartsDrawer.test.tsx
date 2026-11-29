@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import catalogFixture from "../../../tests/golden/stage-1-catalog.json";
 import type { ComponentCatalog } from "../../generated/ComponentCatalog";
+import { symbolRegistries } from "../../symbols";
 import { DEFAULT_DRAWER_PREFERENCES } from "./drawerPreferences";
 import { PartsDrawer, type PartsDrawerProps } from "./PartsDrawer";
 
@@ -24,6 +25,19 @@ function render(props: Partial<PartsDrawerProps> = {}) {
 }
 
 describe("the parts drawer", () => {
+  it("draws the preview for the selected notation", () => {
+    const initialQuery = "motor";
+    const iec = render({ initialQuery, registry: symbolRegistries.iec });
+    const gost = render({ initialQuery, registry: symbolRegistries.gost });
+
+    expect(iec).toContain("<svg");
+    expect(gost).toContain("<svg");
+    expect(gost).not.toEqual(iec);
+    expect(gost.match(/role="option"/g)).toHaveLength(
+      iec.match(/role="option"/g)?.length ?? 0,
+    );
+  });
+
   it("is a labelled region with a labelled search field and a listbox", () => {
     const markup = render();
 

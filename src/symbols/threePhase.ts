@@ -131,7 +131,11 @@ function contactorPrimitives(
     line([-1.55, -1.95], [-1.55, -1.65]),
     // The dashed link from the coil to every contact.
     ...dashedLink(-1, 10.2),
-    ...POLE_XS.flatMap((x) => contact(x, picked)),
+    ...POLE_XS.flatMap((x) => [
+      ...contact(x, picked),
+      // IEC S00284 / GOST 2.755-87 Table 1: contactor function on the fixed lead.
+      line([x - 0.24, 1.48], [x, 1.27], [x + 0.24, 1.48]),
+    ]),
     ...contact(8, picked),
     ...contact(10, !picked, { normallyClosed: true }),
   ];
@@ -245,7 +249,7 @@ export const thermalOverloadThreePoleSymbol: SymbolDefinition = {
 };
 
 /**
- * Three-phase induction motor: a circle with an "M" and a "~", the six winding terminals as on
+ * IEC 60617 S00836 motor, marked "M" and "3~", with six winding terminals as on
  * a terminal board: `u1`, `v1`, `w1` above and `w2`, `u2`, `v2` below. How the windings are
  * joined (star or delta) is drawn with wires, as on the real machine.
  */
@@ -272,12 +276,20 @@ export const inductionMotorThreePhaseSymbol: SymbolDefinition = {
     line([-0.7, 0.2], [-0.7, -0.8], [0, -0.15], [0.7, -0.8], [0.7, 0.2]),
     // The sign for alternating current.
     line(
-      [-0.7, 0.85],
-      [-0.5, 0.7],
-      [-0.3, 0.7],
-      [0.3, 1.05],
-      [0.5, 1.05],
-      [0.7, 0.85],
+      [-1.05, 0.67],
+      [-0.74, 0.67],
+      [-0.89, 0.87],
+      [-0.72, 0.94],
+      [-0.76, 1.13],
+      [-1.05, 1.13],
+    ),
+    line(
+      [-0.55, 0.9],
+      [-0.32, 0.74],
+      [-0.12, 0.74],
+      [0.43, 1.06],
+      [0.63, 1.06],
+      [0.85, 0.9],
     ),
   ],
 };
