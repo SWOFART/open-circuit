@@ -2071,7 +2071,7 @@ pub fn component_catalog() -> ComponentCatalog {
         display_name_key: "component.controlCoil.name".to_owned(),
         category: CategoryId::Switching,
         search_keyword_keys: vec!["component.controlCoil.keywords".to_owned()],
-        designator_prefix: "K".to_owned(),
+        designator_prefix: "Q".to_owned(),
         pins: vec![
             PinDefinition {
                 id: PinId::A1,

@@ -192,3 +192,22 @@ describe.each(sets)("the blade of the %s contacts", (_name, registry) => {
     });
   });
 });
+
+describe.each(sets)(
+  "the energized coil of the %s control symbols",
+  (_name, registry) => {
+    it("shows a second box inside when it is picked up, and keeps its texts", () => {
+      const coil = registry.control_coil!;
+      const resting = coil.drawn!({
+        kind: "relay",
+        state: "released",
+      } as never);
+      const picked = coil.drawn!({ kind: "relay", state: "picked" } as never);
+
+      expect(picked.length).toBe(resting.length + 1);
+      expect(texts(picked)).toEqual(texts(resting));
+      // Nothing without a state: the coil is drawn at rest.
+      expect(coil.drawn!(undefined)).toEqual(resting);
+    });
+  },
+);

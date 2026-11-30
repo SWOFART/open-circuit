@@ -196,6 +196,11 @@ const STATE_KIND_OF_TYPE: Readonly<
   push_button_no: "pushButton",
   push_button_nc: "pushButton",
   contactor: "contactor",
+  // The standalone coil and the contacts it drives each report a relay record.
+  control_coil: "relay",
+  driven_contact_no: "relay",
+  driven_contact_nc: "relay",
+  driven_contact_changeover: "relay",
   contactor_three_pole: "contactor",
   breaker_three_pole: "switch",
   // The Stage 13 residual-current devices report a switch record, like the breaker. The earth

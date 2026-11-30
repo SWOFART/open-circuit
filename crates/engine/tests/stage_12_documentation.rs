@@ -447,7 +447,7 @@ fn every_catalog_part_has_a_valid_default_designator_prefix() {
         ("thermal_overload_three_pole", "F"),
         ("relay_spdt", "K"),
         ("contactor", "Q"),
-        ("control_coil", "K"),
+        ("control_coil", "Q"),
         ("driven_contact_no", "K"),
         ("driven_contact_nc", "K"),
         ("driven_contact_changeover", "K"),
