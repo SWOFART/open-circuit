@@ -57,3 +57,77 @@ describe.each(sets)("the %s control symbols", (_name, registry) => {
     }
   });
 });
+
+const texts = (symbol: SymbolDefinition) =>
+  symbol.primitives.flatMap((primitive) =>
+    primitive.kind === "text" ? [primitive] : [],
+  );
+
+describe.each(sets)(
+  "the terminal names of the %s control symbols",
+  (_name, registry) => {
+    it("name the coil A1 and A2, each beside its own stub", () => {
+      const coil = registry.control_coil!;
+      const byText = new Map(
+        texts(coil).map((text) => [text.text, text.position]),
+      );
+
+      expect([...byText.keys()].sort()).toEqual(["A1", "A2"]);
+      for (const [name, pinId] of [
+        ["A1", "a1"],
+        ["A2", "a2"],
+      ] as const) {
+        const pin = coil.pins.find((item) => item.id === pinId)!.local;
+        const label = byText.get(name)!;
+        expect(Math.abs(label.x - pin.x), name).toBeLessThanOrEqual(0.6);
+        expect(Math.abs(label.y - pin.y), name).toBeLessThanOrEqual(0.6);
+      }
+    });
+
+    it("number the contacts 13-14, 21-22 and 11-12-14, each beside its own pin", () => {
+      const expected = {
+        driven_contact_no: { common: "13", normally_open: "14" },
+        driven_contact_nc: { common: "21", normally_closed: "22" },
+        driven_contact_changeover: {
+          common: "11",
+          normally_closed: "12",
+          normally_open: "14",
+        },
+      } as const;
+
+      for (const [type, numbers] of Object.entries(expected)) {
+        const contact = registry[type as keyof typeof expected]!;
+        expect(
+          texts(contact)
+            .map((text) => text.text)
+            .sort(),
+          type,
+        ).toEqual(Object.values(numbers).sort());
+        for (const [pinId, number] of Object.entries(numbers)) {
+          const pin = contact.pins.find((item) => item.id === pinId)!.local;
+          const label = texts(contact).find(
+            (text) => text.text === number,
+          )!.position;
+          expect(
+            Math.abs(label.x - pin.x),
+            `${type} ${number}`,
+          ).toBeLessThanOrEqual(0.6);
+          expect(
+            Math.abs(label.y - pin.y),
+            `${type} ${number}`,
+          ).toBeLessThanOrEqual(0.6);
+        }
+      }
+    });
+
+    it("keep every number in the picture of the picked contact too", () => {
+      const contact = registry.driven_contact_changeover!;
+      const picked = contact.drawn!({
+        kind: "relay",
+        state: "picked",
+      } as never);
+
+      expect(picked.filter((item) => item.kind === "text")).toHaveLength(3);
+    });
+  },
+);
