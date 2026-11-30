@@ -109,7 +109,13 @@ it("labels a contact with no coil as not linked, and a linked one with its coil"
       return rest as typeof part;
     }),
   };
-  const labels = new Map(unlinked.components.map((part) => [part.id, "Q9"]));
+  // The contact is named K7 on its own; it shows the designator of its coil, Q1, when linked.
+  const labels = new Map(
+    unlinked.components.map((part) => [
+      part.id,
+      part.typeId === "control_coil" ? "Q1" : "K7",
+    ]),
+  );
   const textsOf = (drawing: typeof schematic) =>
     buildScene(drawing, symbols, { labels }).shapes.flatMap((shape) =>
       shape.kind === "label" && shape.owner.id === contact.id
@@ -117,8 +123,8 @@ it("labels a contact with no coil as not linked, and a linked one with its coil"
         : [],
     );
 
-  expect(textsOf(unlinked)).toContain("Q9 (no coil)");
-  expect(textsOf(schematic)).toContain("Q9 (Q9)");
+  expect(textsOf(unlinked)).toContain("(no coil)");
+  expect(textsOf(schematic)).toContain("Q1");
 });
 
 it("copies and pastes a contact with no coil through the system clipboard, unlinked", () => {

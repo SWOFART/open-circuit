@@ -9,7 +9,7 @@ import type { DeviceState } from "../generated/DeviceState";
 import type { Schematic } from "../generated/Schematic";
 import { sheetBounds } from "./sheetRules";
 import type { StableId } from "../generated/StableId";
-import { symbols, type SymbolRegistry } from "../symbols";
+import { symbolTextPixels, symbols, type SymbolRegistry } from "../symbols";
 import { colorNumber, THEMES, type ThemeTokens } from "../theme/tokens";
 import { bindCanvasInput, type CanvasInputBinding } from "./canvasInput";
 import {
@@ -1031,11 +1031,12 @@ export class EditorCore {
         style: {
           fill: selected ? this.colors.selectedLabel : this.colors.label,
           fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif",
-          // A label of a symbol scales with the drawing; the other labels keep their size.
+          // The text of a symbol follows the drawing between a readable minimum and about the size
+          // of a designator; the other labels keep their size.
           fontSize:
             shape.height === undefined
               ? 13
-              : Math.max(6, shape.height * view.scale),
+              : symbolTextPixels(shape.height, view.scale),
         },
       });
       label.anchor.set(0.5);

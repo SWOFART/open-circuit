@@ -1406,6 +1406,22 @@ export function App({
                 onSetDesignator={
                   documentationAvailable ? setDesignator : undefined
                 }
+                coils={coils.map((coil) => ({
+                  id: coil.id,
+                  label: labels.get(coil.id) ?? coil.typeId,
+                }))}
+                onSetDriver={(contactId, coilId) => {
+                  try {
+                    documentStore.setContactDriver(contactId, coilId);
+                    setEditError(null);
+                    return null;
+                  } catch (error) {
+                    const reason =
+                      error instanceof Error ? error.message : String(error);
+                    setEditError(reason);
+                    return reason;
+                  }
+                }}
                 onClose={() => closeEditor(true)}
               />
             )}

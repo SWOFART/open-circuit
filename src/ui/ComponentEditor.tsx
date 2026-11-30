@@ -3,6 +3,7 @@ import type { ParameterId } from "../generated/ParameterId";
 import type { Schematic } from "../generated/Schematic";
 import type { StableId } from "../generated/StableId";
 import type { SimulationState } from "../store/simulation";
+import { isDrivenContact } from "../editor/linkedControls";
 import { ComponentParameterFields } from "./ComponentParameterFields";
 import { DesignatorField } from "./DesignatorField";
 
@@ -31,6 +32,16 @@ export interface ComponentEditorProps {
     componentId: StableId,
     text: string,
   ) => string | null;
+  /** The coils of the drawing, with their designators, for the choice of a contact's coil. */
+  readonly coils?: readonly { readonly id: StableId; readonly label: string }[];
+  /**
+   * Links a driven contact to a coil, or to none (`undefined`), and returns why it was refused,
+   * or null. Left out where contacts cannot be linked (an assignment is open).
+   */
+  readonly onSetDriver?: (
+    contactId: StableId,
+    coilId: StableId | undefined,
+  ) => string | null;
   /** Escape or the close button: the host returns the focus to the canvas. */
   readonly onClose: () => void;
 }
@@ -54,13 +65,25 @@ export function ComponentEditor({
   onCommit,
   onClear,
   onSetDesignator,
+  coils = [],
+  onSetDriver,
   onClose,
 }: ComponentEditorProps) {
   const body = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const component = schematic.components.find(({ id }) => id === componentId);
   const { catalog } = state;
-  const label = component ? (labels.get(component.id) ?? component.typeId) : "";
+  const driven = component !== undefined && isDrivenContact(component.typeId);
+  const driverId =
+    component && "driverCoilId" in component
+      ? component.driverCoilId
+      : undefined;
+  // A driven contact is named by its coil (Q1 on the coil, Q1 on its contacts).
+  const label = component
+    ? driven
+      ? `${driverId ? (labels.get(driverId) ?? "coil") : "Unlinked"} contact`
+      : (labels.get(component.id) ?? component.typeId)
+    : "";
   const designators = new Map(
     schematic.documentation.designators.map((entry) => [
       entry.componentId,
@@ -126,7 +149,29 @@ export function ComponentEditor({
         </p>
       )}
       <div ref={body}>
-        {onSetDesignator !== undefined && (
+        {driven && component && onSetDriver !== undefined && (
+          <label className="parameter-field">
+            Coil
+            <select
+              value={driverId ?? ""}
+              disabled={!enabled || locked}
+              onChange={(event) =>
+                onSetDriver(
+                  component.id,
+                  event.currentTarget.value || undefined,
+                )
+              }
+            >
+              <option value="">No coil (stays at rest)</option>
+              {coils.map((coil) => (
+                <option key={coil.id} value={coil.id}>
+                  {coil.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {onSetDesignator !== undefined && !driven && (
           <DesignatorField
             label={label}
             committed={designators.get(component.id)}

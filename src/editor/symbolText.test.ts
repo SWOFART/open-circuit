@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Schematic } from "../generated/Schematic";
 import { dividerSchematic } from "../store/fixtures";
-import { symbols, type SymbolRegistry } from "../symbols";
+import { symbolTextPixels, symbols, type SymbolRegistry } from "../symbols";
 import { drawingPage } from "./drawingPage";
 import { toWorld } from "./geometry";
 import { buildScene, type SceneShape } from "./scene";
@@ -112,5 +112,13 @@ describe("a text primitive in a scene", () => {
     );
 
     expect(mark).toMatchObject({ kind: "text", size: 0.6 * 5 });
+  });
+});
+
+describe("the size of symbol text on screen", () => {
+  it("follows the drawing scale but stays readable and never grows huge", () => {
+    expect(symbolTextPixels(0.3, 10)).toBe(8);
+    expect(symbolTextPixels(0.3, 40)).toBe(12);
+    expect(symbolTextPixels(0.3, 400)).toBe(14);
   });
 });

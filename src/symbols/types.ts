@@ -72,3 +72,19 @@ export interface SymbolDefinition {
   /** Present on a symbol that the user operates while a simulation runs. */
   readonly operatingArea?: OperatingArea;
 }
+
+/** The smallest and the largest the text of a symbol is drawn on the canvas, in pixels. */
+export const SYMBOL_TEXT_MIN_PX = 8;
+export const SYMBOL_TEXT_MAX_PX = 14;
+
+/**
+ * The size, in pixels, of a symbol's text of `height` grid units at `scale` pixels per grid unit:
+ * it follows the drawing but stays between a readable minimum and about the size of the
+ * designators, so a terminal number never towers over the name of the part when zoomed in.
+ */
+export function symbolTextPixels(height: number, scale: number): number {
+  return Math.min(
+    SYMBOL_TEXT_MAX_PX,
+    Math.max(SYMBOL_TEXT_MIN_PX, height * scale),
+  );
+}

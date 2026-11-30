@@ -42,7 +42,7 @@ const PREFIXES: Readonly<Record<ComponentTypeId, string>> = {
   push_button_no: "S",
   push_button_nc: "S",
   contactor: "Q",
-  control_coil: "K",
+  control_coil: "Q",
   driven_contact_no: "K",
   driven_contact_nc: "K",
   driven_contact_changeover: "K",

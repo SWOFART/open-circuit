@@ -276,14 +276,11 @@ export function buildScene(
     const driverId =
       "driverCoilId" in component ? component.driverCoilId : undefined;
     const driverLabel = driverId ? options.labels?.get(driverId) : undefined;
-    // A driven contact with no coil says so: it is not linked yet and stays at rest.
+    // A driven contact is written with the designator of its coil (Q1 on the coil, Q1 on its
+    // contacts), as in the schematics; with no coil it says so: it is not linked yet and rests.
     const unlinked =
       component.typeId.startsWith("driven_contact_") && driverId === undefined;
-    const label = unlinked
-      ? `${ownLabel ?? ""} (no coil)`.trim()
-      : driverLabel
-        ? `${ownLabel ?? ""} (${driverLabel})`.trim()
-        : ownLabel;
+    const label = unlinked ? "(no coil)" : (driverLabel ?? ownLabel);
     if (isDistributedSource(component)) {
       for (const { pinId, position } of resolvePinPositions(
         component,
