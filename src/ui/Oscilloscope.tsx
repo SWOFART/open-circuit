@@ -2,6 +2,7 @@ import { useId } from "react";
 import type { StableId } from "../generated/StableId";
 import type { Unit } from "../generated/Unit";
 import { measurementValidityKey } from "../store/measurementValidity";
+import { readableSlots } from "../store/resultSlots";
 import type { SimulationState } from "../store/simulation";
 import { traceVariable } from "../theme/tokens";
 import {
@@ -217,7 +218,7 @@ function ScopeDisplay({
   readonly labels: ReadonlyMap<StableId, string>;
   readonly simulation: SimulationState;
 }) {
-  const slots = simulation.run?.layout.slots ?? [];
+  const slots = simulation.run ? readableSlots(simulation.run.layout) : [];
   const window = timeWindow(data.latestTimeSeconds, scope.windowSeconds);
   const envelope = data.samplesPerPoint > 1;
   // Only signals still selected are drawn, in selection order, each with its own colour.
@@ -306,7 +307,7 @@ export function Oscilloscope({
 }: OscilloscopeProps) {
   const windowId = useId();
   const { run, status } = simulation;
-  const slots = status === "ready" && run ? run.layout.slots : [];
+  const slots = status === "ready" && run ? readableSlots(run.layout) : [];
   const requested = new Set(
     run ? scopeRequestKeys(run.layout, scope.selectedKeys) : [],
   );

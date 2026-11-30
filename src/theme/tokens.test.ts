@@ -63,6 +63,7 @@ const LINES: readonly TokenName[] = [
 ];
 const CANVAS_GRAPHICS: readonly TokenName[] = [
   "canvas-wire",
+  "canvas-wire-energized",
   "canvas-rail",
   "canvas-symbol",
   "canvas-reference",
@@ -153,6 +154,16 @@ describe.each(THEME_NAMES)("the %s theme", (name) => {
   it("keeps the selection highlight apart from the wire", () => {
     expect(tokens["canvas-selected"]).not.toBe(tokens["canvas-wire"]);
     expect(tokens["canvas-detached"]).not.toBe(tokens["canvas-wire"]);
+  });
+
+  it("keeps the energized wire apart from the wire, the selection and the warning", () => {
+    for (const other of [
+      "canvas-wire",
+      "canvas-selected",
+      "canvas-detached",
+    ] as const) {
+      expect(tokens["canvas-wire-energized"]).not.toBe(tokens[other]);
+    }
   });
 });
 

@@ -30,6 +30,8 @@ pub enum ResultQuantity {
     PhaseAngle,
     Valid,
     ElapsedTime,
+    /// The smoothed RMS potential of a wire's net against its island reference.
+    RmsPotential,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize, TS)]

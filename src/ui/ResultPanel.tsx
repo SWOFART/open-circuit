@@ -2,6 +2,7 @@ import type { Diagnostic } from "../generated/Diagnostic";
 import type { DiagnosticReference } from "../generated/DiagnosticReference";
 import type { StableId } from "../generated/StableId";
 import { measurementValidityKey } from "../store/measurementValidity";
+import { readableSlots } from "../store/resultSlots";
 import { readSlot, type SimulationState } from "../store/simulation";
 import { describeDiagnostic } from "./messages";
 import { slotLabel } from "./slotLabels";
@@ -173,7 +174,7 @@ export function ResultPanel({
               : "readings"
           }
         >
-          {run.layout.slots.map((slot) => {
+          {readableSlots(run.layout).map((slot) => {
             const value = snapshot.values[slot.offset];
             const flag = measurementValidityKey(slot);
             const validityOffset =

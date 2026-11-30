@@ -142,8 +142,11 @@ fn check_starter(name: &str) {
     else {
         panic!("{name}: {result:?}");
     };
+    // The wire potentials come last, and the compact drawing has no wires: the component
+    // slots are the same.
     assert_eq!(
-        drawn.values, initial_snapshot.values,
+        drawn.values[..initial_snapshot.values.len()],
+        initial_snapshot.values,
         "{name}: compact topology"
     );
     assert_eq!(

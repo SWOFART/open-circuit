@@ -57,6 +57,8 @@ export type SceneShape =
       readonly detached?: boolean;
       /** A rail that a diagnostic names; drawn as a warning, like a detached marker. */
       readonly flagged?: boolean;
+      /** A wire the Engine reports as energized; drawn in the state colour and thicker. */
+      readonly energized?: boolean;
     }
   | {
       readonly kind: "circle";
@@ -99,6 +101,8 @@ export interface SceneOptions {
   readonly geometry?: EditorGeometry;
   /** Rails that diagnostics name, drawn as warnings. */
   readonly flaggedRails?: ReadonlySet<StableId>;
+  /** The wires the Engine reports as energized (src/editor/wireEnergy.ts). */
+  readonly energizedWires?: ReadonlySet<StableId>;
 }
 
 export const JUNCTION_RADIUS = 0.12;
@@ -226,6 +230,7 @@ export function buildScene(
       role: "wire",
       owner: { kind: "wire", id: wire.id },
       points: wire.points.map((point) => ({ x: point.x, y: point.y })),
+      ...(options.energizedWires?.has(wire.id) ? { energized: true } : {}),
     });
     const number = numbers.get(wire.id);
     if (number !== undefined) {
