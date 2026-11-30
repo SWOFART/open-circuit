@@ -66,10 +66,15 @@ OCT1 keep their existing envelopes and bounds.
 
 ## 3. Switching models
 
-A closed path follows i = v/Rclosed. An open path contributes no
-conductance. Existing island/reference, solve and diagnostic rules
-apply, including when an ideal inductive path cannot be interrupted
-with the available circuit. Every device has one linked state.
+A closed path follows i = v/Rclosed. An open power pole of a three-pole
+contactor, or a separately drawn normally-open contact assigned to a control
+coil, uses a fixed 100 kΩ resistance. This teaching model gives inductive
+current a dissipative path at interruption. Pole voltage and current include
+this path, while the contact state still reports open. The model approximates
+interruption and does not resolve contact arcs. Auxiliary poles and other
+ideal open contacts contribute no conductance. Existing island/reference,
+solve and diagnostic rules apply when the available circuit cannot interrupt
+an ideal inductive path. Every device has one linked state.
 Derive all of its contact stamps together. Collect simultaneous
 transitions in stable component-ID order and settle through the
 existing event loop. Same-time solves never advance continuous state
@@ -234,11 +239,15 @@ where needed. See the [ngspice documentation](https://ngspice.sourceforge.io/doc
 | Transformer no-load and unbalanced load, star and delta R–L loads | RMS voltage/current within 0.5%, phase within 0.3° at 50/60 Hz. Verify terminal KCL and compare linked and floating neutral |
 | Direct-on-line and star–delta starters | Draw from blank. Check exact interlocks, overload NC, break-before-make and compare current/speed to motor tolerances. Include missing interlock or swapped-phase variants with distinct diagnostics or readings |
 
-Specify a finite winding-current return path in each starter fixture
-that opens an inductive branch. For example, draw and document a
-resistive shunt across each winding and include it in both independent
+Starter fixtures using modeled power contacts can interrupt an inductive branch
+without external shunts. For fixtures using ideal open contacts, specify a
+finite winding-current return path when interruption should succeed. For
+example, draw a resistive shunt across each winding and include it in both independent
 oracles. A variant with an incompatible ideal interruption exercises
-the existing failure diagnostic.
+the existing failure diagnostic. The original Stage 10 ideal-open motor
+oracles are still compared at their published winding-current, speed and
+torque tolerances. The Engine is checked separately for small open-pole
+leakage in those shunted fixtures, and against Ohm’s law on a resistive load.
 
 Earlier regression tolerances apply. The stage record will distinguish
 three-platform automation from native desktop observations. Deferred

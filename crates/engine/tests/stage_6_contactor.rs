@@ -737,7 +737,7 @@ fn standalone_coil_changes_contacts_in_other_islands_at_one_event() {
     run.advance_to(4);
     run.set_parameter(SOURCE, ParameterId::VoltageVolts, 0.0);
     run.advance_to(8);
-    assert_eq!(run.value(&format!("{NO}/normally_open/current")), 0.0);
+    assert!((run.value(&format!("{NO}/normally_open/current")) - 12.0 / 100_100.0).abs() < 1e-12);
     assert!((run.value(&format!("{NC}/normally_closed/current")) - 9.0 / 100.1).abs() < 1e-9);
     assert_eq!(
         run.value(&format!("{CHANGEOVER}/normally_open/current")),

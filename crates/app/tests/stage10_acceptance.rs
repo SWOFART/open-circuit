@@ -292,10 +292,9 @@ fn a_saved_and_reopened_drawn_starter_recomputes_the_same_run_from_step_zero() {
 }
 
 #[test]
-fn a_drawn_starter_whose_motor_current_has_no_return_path_stops_the_run_with_its_last_good_frame() {
-    // The shunts across the motor windings give the interrupted inductive current somewhere to
-    // go (stage-10 contract section 8). Without them, opening the control circuit is an
-    // incompatible ideal interruption: the Engine must say so and leave the run as it was.
+fn a_drawn_starter_interrupts_motor_current_without_external_shunts() {
+    // Remove the reference drawing’s winding shunts to exercise interruption
+    // through the modeled open poles of its three-pole contactor.
     let fixture = starter("direct-on-line");
     let mut request = drawn("direct-on-line");
     let shunts = [8, 9, 10].map(|number| format!("00000000-0000-4000-8000-{number:012}"));
@@ -326,19 +325,23 @@ fn a_drawn_starter_whose_motor_current_has_no_return_path_stops_the_run_with_its
         "the open itself is a valid operator command: {opened:?}"
     );
 
-    // The coil drops out a few milliseconds later and interrupts the motor current. The shunts
-    // are gone, so the Engine cannot continue: the run stops instead of inventing a result.
+    let winding = offset_of(&run.layout, &fixture.motor, "u/current");
+    let speed = offset_of(&run.layout, &fixture.motor, "angular_velocity");
     run.advance(300);
     assert!(
-        !run.core.is_streaming(),
-        "an interruption with no return path stops the run"
+        run.core.is_streaming(),
+        "the motor should coast after interruption"
     );
-    let last = run.delivered.last().unwrap().0.clone();
-    assert!(last.metadata.simulation_step >= before.metadata.simulation_step);
-    assert!(
-        last.metadata.simulation_step < before.metadata.simulation_step + 300,
-        "the run stopped when the contactor released, not at the end of the wait"
+    let last = &run.delivered.last().unwrap().0;
+    assert_eq!(
+        last.metadata.simulation_step,
+        before.metadata.simulation_step + 300
     );
+    assert!(matches!(last.states.iter().find(|state| matches!(
+        state, DeviceState::Contactor { component_id, .. } if component_id == &fixture.states["main"]
+    )), Some(DeviceState::Contactor { state: RelayContactState::Released, .. })));
+    assert!(last.values[winding].abs() < 0.02);
+    assert!(last.values[speed] > 0.0 && last.values[speed] < before.values[speed]);
     assert!(
         last.values.iter().all(|value| value.is_finite()),
         "the last frame is a real result"

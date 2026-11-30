@@ -115,3 +115,14 @@ Not done on the desktop and not claimed: pressing the star-delta start sequence 
 - The designator letters of these parts (`QF`, `FR`, `Q`, `M`, `T`) will change with the Stage 12 contract; the tests that name parts follow the editor's names of today.
 - Issue [#272](https://github.com/SWOFART/open-circuit/issues/272) (a rail service test that can stop before the final revision frame) is open and is not a Stage 10 item.
 - No protective earth, fault-current, frequency converter, harmonic, saturation or detailed thermal behavior is advertised; the interface says nothing of them.
+
+## Motor interruption without external shunts
+
+[#387](https://github.com/SWOFART/open-circuit/issues/387) adds a shared Engine
+and bridge regression for a distributed 230 V, 50 Hz supply, a switch in the
+L1 control wire, a separate coil with a lamp, three linked normally-open
+contacts, and a three-terminal motor. The switch closes on an active run,
+the motor draws current, and after the switch opens the run advances and
+winding current decays. The original Stage 10 ideal-breaker test still
+checks rejection and rollback with no winding-current return path and
+successful interruption with explicit winding shunts.

@@ -454,7 +454,7 @@ const messages: Readonly<Record<string, string>> = {
   "diagnostic.inconsistentIdealConstraint":
     "Ideal voltage sources in a loop conflict with each other.",
   "diagnostic.inconsistentState":
-    "The specified initial capacitor voltages or inductor currents conflict with ideal circuit constraints.",
+    "The circuit cannot preserve a stored current or voltage. Check for an interrupted motor or inductor current path, or conflicting capacitor voltages.",
   "diagnostic.singularSystem": "The circuit cannot be solved as drawn.",
   "diagnostic.eventChatter":
     "A relay or fuse changes state again and again at the same instant, so the circuit cannot settle.",

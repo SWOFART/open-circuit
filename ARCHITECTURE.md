@@ -617,7 +617,9 @@ Stages 6 to 18 each need a contract (a `docs/contracts/` document) before implem
   defines ordered pin groups and atomic Engine-owned contact states using the
   existing frame and trace envelopes. The equipment uses time-domain coil and
   protection detectors, coupled transformer banks and a three-winding induction
-  motor with an implicit rotor and shaft solve. The numerical and parameter
+  motor with an implicit rotor and shaft solve. For #387, ordinary motor
+  starters use the contact model’s finite open resistance for inductive
+  interruption, as specified in the Stage 10 contract. The numerical and parameter
   decisions in the proposal require owner acceptance before implementation.
 - **Stage 11, drawer and double-click editing.** The contract is [`docs/contracts/stage-11-drawer-and-editing.md`](docs/contracts/stage-11-drawer-and-editing.md) (issue #182). The categories, search keywords and display names of the drawer come from the Rust catalog (no hand-kept parts list in the interface). Symbol pictures are supplied by the project owner and are placeholders until then; adding a picture changes no model. A double-click on a part opens a parameter editor that uses the same catalog metadata, units, ranges and validation as the inspector and sends the same commands, so a load such as a motor torque or a lamp can be changed live without a second code path. Renaming a part by double-click waits for the names contract of Stage 12.
 - **Stage 12, cabinet drawing exports.** One static drawing page description feeds SVG, PNG, and the native vector PDF writer. On a project without sheets, automatic sizing tries A4, then A3. A size must fit the drawing at 5 mm per grid unit and keep the title block clear. If neither size fits, the user needs sheets. See [Stage 12 contract §§7.4 and 9](docs/contracts/stage-12-cabinet-documentation.md).

@@ -104,7 +104,9 @@ only how the editor fills and draws that field.
 Add a separate two-terminal coil and three driven contact types (NO, NC and
 changeover). The coil has the Stage 6 contactor resistance, inductance,
 pickup/dropout thresholds and timing. Contacts inherit the existing closed
-resistance domain and open-circuit behavior. Changeover uses a common
+resistance domain. A linked normally-open contact uses the finite open
+resistance defined by [Stage 10 §3](stage-10-three-phase-equipment.md#3-switching-models).
+Unlinked and other open branches are ideal. Changeover uses a common
 terminal and mutually exclusive NO and NC branches. Preserve the existing
 combined relay and contactor types, their faults and their saved behavior.
 Combined parts cannot drive the new contacts.
@@ -128,8 +130,9 @@ parameter is the closed contact resistance.
 The coil reports voltage and current from `a1` to `a2`, plus pickup
 state and last transition time. A contact reports the driver state and
 transition time alongside its own voltage and current for each applicable
-branch, measured from `common` to that branch's other pin. An open branch
-reports zero current. These states use the existing released/picked relay
+branch, measured from `common` to that branch's other pin. A modeled open
+branch reports its resistive current. An ideal open branch reports zero. These
+states use the existing released/picked relay
 frame record, keyed to the component whose result is being reported.
 
 The symbols are original adaptations of the coil and basic contact forms

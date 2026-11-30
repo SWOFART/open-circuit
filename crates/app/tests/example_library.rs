@@ -185,7 +185,13 @@ fn every_bundled_example_opens_and_reaches_a_known_result() {
                         .offset;
                     snapshot.values[offset as usize]
                 };
-                assert!(!picked(&snapshot, 5) && speed(&snapshot).abs() < 1e-9);
+                assert!(!picked(&snapshot, 5));
+                // The open power poles pass a small current through their modeled resistance.
+                assert!(
+                    speed(&snapshot).abs() < 0.001,
+                    "idle speed: {}",
+                    speed(&snapshot)
+                );
                 operate(&mut engine, &mut snapshot, 6, OperatorPosition::Closed);
                 advance(&mut engine, &mut snapshot, 100);
                 assert!(picked(&snapshot, 5) && speed(&snapshot) > 5.0);

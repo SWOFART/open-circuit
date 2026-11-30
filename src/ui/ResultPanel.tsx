@@ -158,6 +158,12 @@ export function ResultPanel({
         </p>
       )}
 
+      <DiagnosticsList
+        diagnostics={state.diagnostics}
+        labels={labels}
+        railNames={railNames}
+      />
+
       {state.status === "ready" && outputComponentId !== undefined && (
         <OutputReading
           state={state}
@@ -226,12 +232,6 @@ export function ResultPanel({
           Update failed: {state.error}
         </p>
       )}
-
-      <DiagnosticsList
-        diagnostics={state.diagnostics}
-        labels={labels}
-        railNames={railNames}
-      />
     </section>
   );
 }

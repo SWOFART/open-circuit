@@ -189,19 +189,16 @@ fn check_ac_coil(frequency: f64) {
         ),
     ]));
     let assert_poles = |run: &Run, engaged: bool| {
-        let expected = 12.0 / 10.01;
-        for path in [
-            "pole1/current",
-            "pole2/current",
-            "pole3/current",
-            "no/current",
-        ] {
+        let closed = 12.0 / 10.01;
+        let open = 12.0 / 100_010.0;
+        for path in ["pole1/current", "pole2/current", "pole3/current"] {
             assert!(
-                (run.value(0, path) - if engaged { expected } else { 0.0 }).abs() < 1e-10,
+                (run.value(0, path) - if engaged { closed } else { open }).abs() < 1e-10,
                 "{path}"
             );
         }
-        assert!((run.value(0, "nc/current") - if engaged { 0.0 } else { expected }).abs() < 1e-10);
+        assert!((run.value(0, "no/current") - if engaged { closed } else { 0.0 }).abs() < 1e-10);
+        assert!((run.value(0, "nc/current") - if engaged { 0.0 } else { closed }).abs() < 1e-10);
     };
     assert_poles(&run, false);
     let mut detector = 0.0;
@@ -237,7 +234,13 @@ fn check_ac_coil(frequency: f64) {
             }
         }
         run.advance(1);
-        let picked = run.value(0, "pole1/current") > 0.0;
+        let picked = matches!(
+            run.snapshot.states.as_slice(),
+            [open_circuit_engine::DeviceState::Contactor {
+                state: open_circuit_engine::RelayContactState::Picked,
+                ..
+            }]
+        );
         let time = f64::from(step) * 0.001;
         if picked != dropping {
             actual_transition[transition].get_or_insert(time);

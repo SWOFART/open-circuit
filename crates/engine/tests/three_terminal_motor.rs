@@ -5,8 +5,9 @@
 use open_circuit_engine::netlist::derive_netlist;
 use open_circuit_engine::{
     AdvanceRequest, CompileRequest, CompileResult, ComponentTypeId, Diagnostic, DiagnosticCode,
-    DiagnosticReference, Engine, ParameterId, PinId, ResultLayout, ResultSnapshot,
-    SetParameterRequest, SetParameterResult, StableId, component_catalog,
+    DiagnosticReference, Engine, OperatorPosition, ParameterId, PinId, ResultLayout,
+    ResultSnapshot, SetOperatorStateRequest, SetOperatorStateResult, SetParameterRequest,
+    SetParameterResult, StableId, component_catalog,
 };
 use serde_json::{Value, json};
 
@@ -111,6 +112,60 @@ fn three_terminal_request(delta: bool, phase_volts: f64, pe: i32) -> CompileRequ
         ),
         source(phase_volts),
     ])
+}
+
+#[test]
+fn a_live_switch_operates_a_three_phase_starter_with_a_separate_coil() {
+    let request = serde_json::from_str(include_str!(
+        "../../../tests/golden/stage-10-linked-motor-starter.request.json"
+    ))
+    .unwrap();
+    let mut run = Run::compile(request);
+    run.advance(5);
+    let result = run.engine.set_operator_state(SetOperatorStateRequest {
+        run_id: run.snapshot.metadata.run_id.clone(),
+        expected_document_revision: run.snapshot.metadata.document_revision.clone(),
+        document_revision: "switch-closed".into(),
+        component_id: StableId::parse(id(4)).unwrap(),
+        position: OperatorPosition::Closed,
+    });
+    let SetOperatorStateResult::Success { snapshot, .. } = result else {
+        panic!("{result:?}");
+    };
+    run.snapshot = snapshot;
+    let mut peak_motor_current: f64 = 0.0;
+    for _ in 0..12 {
+        let step = run.snapshot.metadata.simulation_step;
+        run.snapshot = run
+            .engine
+            .advance(AdvanceRequest {
+                run_id: run.snapshot.metadata.run_id.clone(),
+                step_count: 1,
+            })
+            .unwrap_or_else(|diagnostics| panic!("advance after step {step}: {diagnostics:?}"));
+        peak_motor_current = peak_motor_current.max(run.value(1, "u/current").abs());
+    }
+    assert!(
+        peak_motor_current > 1.0,
+        "the switch should power the motor"
+    );
+
+    let result = run.engine.set_operator_state(SetOperatorStateRequest {
+        run_id: run.snapshot.metadata.run_id.clone(),
+        expected_document_revision: "switch-closed".into(),
+        document_revision: "switch-open".into(),
+        component_id: StableId::parse(id(4)).unwrap(),
+        position: OperatorPosition::Open,
+    });
+    let SetOperatorStateResult::Success { snapshot, .. } = result else {
+        panic!("{result:?}");
+    };
+    run.snapshot = snapshot;
+    assert!(run.value(1, "angular_velocity").abs() > 0.0);
+    run.advance(40);
+    for winding in ["u/current", "v/current", "w/current"] {
+        assert!(run.value(1, winding).abs() < 0.01, "{winding}");
+    }
 }
 
 struct Run {

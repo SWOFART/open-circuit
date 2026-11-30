@@ -317,20 +317,39 @@ describe("the result panel on a nonlinear failure", () => {
   });
 
   it("says a refused live edit was not applied and the earlier result stands", () => {
+    const {
+      store,
+      ids: [motor],
+    } = drawn(["induction_motor_three_terminal"]);
     const html = renderToStaticMarkup(
       <ResultPanel
         state={stateWith(
           store,
           {},
-          { refusedUpdate: true, diagnostics: [nonConvergence] },
+          {
+            refusedUpdate: true,
+            diagnostics: [
+              {
+                code: "InconsistentState",
+                severity: "error",
+                localizationKey: "diagnostic.inconsistentState",
+                references: [{ kind: "component", componentId: motor! }],
+              },
+            ],
+          },
         )}
         labels={store.getState().labels}
       />,
     );
 
     expect(html).toContain("refused the last change and did not apply it");
-    expect(html).toContain("The nonlinear circuit did not converge.");
-    expect(html).toContain("Simulation time 0.007 s");
+    expect(html).toContain(
+      "Check for an interrupted motor or inductor current path",
+    );
+    expect(html).toContain("(M1)");
+    expect(
+      html.indexOf("Check for an interrupted motor or inductor current path"),
+    ).toBeLessThan(html.indexOf("Simulation time 0.007 s"));
     expect(html).not.toContain("stopped at step");
     expect(html).not.toContain("There is no result");
   });

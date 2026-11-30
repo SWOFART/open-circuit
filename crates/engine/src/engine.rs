@@ -31,9 +31,9 @@ use crate::{
         DrivenContactDevice, FrequencyConverterDevice, FuseDevice, IndicatorDevice, IndicatorRule,
         InductionMotorDevice, InductorDevice, InductorMode, LedDevice, LinkedContacts, LinkedPole,
         MosfetDevice, MotorInterval, MotorParameters, OpAmpDevice, OverloadDevice, OverloadState,
-        PmdcMotorDevice, PmdcMotorMode, RcdDevice, RcdState, RelayCoilMode, RelayDevice,
-        ResistorDevice, Terminals, ThreePhaseSourceDevice, WattmeterDevice, ZenerDevice,
-        component_diagnostic, motor_history,
+        POWER_CONTACT_OPEN_RESISTANCE_OHMS, PmdcMotorDevice, PmdcMotorMode, RcdDevice, RcdState,
+        RelayCoilMode, RelayDevice, ResistorDevice, Terminals, ThreePhaseSourceDevice,
+        WattmeterDevice, ZenerDevice, component_diagnostic, motor_history,
     },
     faults::FaultOverlay,
     mna::{MnaSystem, NodeVariables},
@@ -2028,11 +2028,9 @@ fn local_adjacency(
             }
             DeviceModel::DrivenContact { poles, .. } => {
                 let picked = control_state(spec, mode).0 == RelayContactState::Picked;
-                for pole in poles
-                    .iter()
-                    .flatten()
-                    .filter(|pole| pole.closed_when_active == picked)
-                {
+                for pole in poles.iter().flatten().filter(|pole| {
+                    pole.closed_when_active == picked || pole.open_resistance.is_some()
+                }) {
                     connect(pole.terminals.pin1, pole.terminals.pin2);
                 }
             }
@@ -2727,6 +2725,11 @@ fn build_device_specs(
                         group,
                         terminals,
                         closed_when_active,
+                        open_resistance: (matches!(
+                            component,
+                            ComponentSpec::DrivenContactNo { .. }
+                        ) && component.driver_coil_id().is_some())
+                        .then_some(POWER_CONTACT_OPEN_RESISTANCE_OHMS),
                     })
                 });
                 DeviceModel::DrivenContact {
@@ -2764,6 +2767,7 @@ fn build_device_specs(
                             group: *group,
                             terminals,
                             closed_when_active: true,
+                            open_resistance: None,
                         })
                     })
                     .collect::<Option<Vec<_>>>();
@@ -2850,13 +2854,17 @@ fn build_device_specs(
                     continue;
                 };
                 let poles = if matches!(component, ComponentSpec::ContactorThreePole { .. }) {
-                    let Some([p1, p2, p3]) = resolve_power_poles(node_for_pin) else {
+                    let Some(mut power_poles) = resolve_power_poles(node_for_pin) else {
                         diagnostics.push(component_diagnostic(
                             DiagnosticCode::InvalidGeometry,
                             component.id(),
                         ));
                         continue;
                     };
+                    for pole in &mut power_poles {
+                        pole.open_resistance = Some(POWER_CONTACT_OPEN_RESISTANCE_OHMS);
+                    }
+                    let [p1, p2, p3] = power_poles;
                     ContactorPoles::PowerAndAuxiliaries([
                         p1,
                         p2,
@@ -3122,6 +3130,7 @@ fn resolve_power_poles(node_for_pin: impl Fn(PinId) -> Option<usize>) -> Option<
             group,
             terminals,
             closed_when_active: true,
+            open_resistance: None,
         })
     });
     Some([p1?, p2?, p3?])
@@ -3194,11 +3203,13 @@ fn resolve_linked_auxiliaries(
             group: no,
             terminals: no.resolve(&node_for_pin)?,
             closed_when_active: true,
+            open_resistance: None,
         },
         LinkedPole {
             group: nc,
             terminals: nc.resolve(&node_for_pin)?,
             closed_when_active: false,
+            open_resistance: None,
         },
     ])
 }

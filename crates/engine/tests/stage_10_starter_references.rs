@@ -251,8 +251,17 @@ fn check_starter(name: &str) {
             for (phase, offset) in offsets[5..].iter().enumerate() {
                 let actual = initial_snapshot.values[*offset];
                 if !main || (fixture.states.contains_key("star") && !star && !delta) {
-                    for value in [actual, first[6 + phase], second[6 + phase]] {
-                        assert!(value.abs() < 1e-8, "{name} step {step}: open source phase");
+                    // The original oracles use ideal open poles with explicit
+                    // winding shunts. A modeled open power pole also leaks.
+                    assert!(
+                        actual.abs() < 0.02,
+                        "{name} step {step}: excessive open-state source current {actual}"
+                    );
+                    for value in [first[6 + phase], second[6 + phase]] {
+                        assert!(
+                            value.abs() < 1e-8,
+                            "{name} step {step}: open oracle source phase"
+                        );
                     }
                     continue;
                 }

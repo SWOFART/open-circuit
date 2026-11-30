@@ -39,7 +39,7 @@ pub(crate) use induction_motor::{
     motor_history,
 };
 pub(crate) use inductor::{InductorDevice, InductorMode};
-pub(crate) use linked_contacts::{LinkedContacts, LinkedPole};
+pub(crate) use linked_contacts::{LinkedContacts, LinkedPole, POWER_CONTACT_OPEN_RESISTANCE_OHMS};
 pub(crate) use motor::{PmdcMotorDevice, PmdcMotorMode};
 pub(crate) use relay::{RelayCoilMode, RelayDevice};
 pub(crate) use resistor::{ExposedPartDevice, ResistorDevice};
