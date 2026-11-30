@@ -524,7 +524,9 @@ pub(super) fn circuit_states_from_results(
         .components
         .iter()
         .filter_map(|component| {
-            component.driver_coil_id()?;
+            if !component.is_driven_contact() {
+                return None;
+            }
             by_component.get(component.id().as_str())?.state.clone()
         })
         .collect();

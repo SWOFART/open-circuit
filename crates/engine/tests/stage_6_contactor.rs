@@ -552,6 +552,67 @@ fn the_contacts_are_isolated_from_the_coil_and_from_each_other() {
 }
 
 #[test]
+fn contacts_with_no_coil_stay_at_rest() {
+    const NO: &str = "00000000-0000-4000-8000-000000000013";
+    const NC: &str = "00000000-0000-4000-8000-000000000014";
+    let (ground_b, ground_c) = (point(20, 10), point(40, 10));
+    let contact = |no: bool, x: i32| Part {
+        spec: if no {
+            ComponentSpec::DrivenContactNo {
+                id: id(NO),
+                position: point(x, 0),
+                rotation_deg: 0,
+                mirrored: None,
+                driver_coil_id: None,
+                parameters: DrivenContactParameters {
+                    closed_contact_resistance_ohms: 0.1,
+                },
+            }
+        } else {
+            ComponentSpec::DrivenContactNc {
+                id: id(NC),
+                position: point(x, 0),
+                rotation_deg: 0,
+                mirrored: None,
+                driver_coil_id: None,
+                parameters: DrivenContactParameters {
+                    closed_contact_resistance_ohms: 0.1,
+                },
+            }
+        },
+        pins: vec![
+            ("common", point(x, 0)),
+            (
+                if no {
+                    "normally_open"
+                } else {
+                    "normally_closed"
+                },
+                point(x, 4),
+            ),
+        ],
+    };
+    let circuit = request(
+        vec![
+            source(LOAD_SOURCE, 12.0, point(20, 0), ground_b),
+            contact(true, 20),
+            resistor(LOAD, 100.0, point(20, 4), ground_b),
+            source(START, 9.0, point(40, 0), ground_c),
+            contact(false, 40),
+            resistor(STOP, 100.0, point(40, 4), ground_c),
+        ],
+        &[ground_b, ground_c],
+        "unlinked",
+    );
+
+    // A contact that no coil drives is a valid drawing and rests: a make contact is open
+    // and a break contact is closed.
+    let run = Run::new(circuit);
+    assert_eq!(run.value(&format!("{NO}/normally_open/current")), 0.0);
+    assert!((run.value(&format!("{NC}/normally_closed/current")) - 9.0 / 100.1).abs() < 1e-9);
+}
+
+#[test]
 fn standalone_coil_changes_contacts_in_other_islands_at_one_event() {
     const NO: &str = "00000000-0000-4000-8000-000000000013";
     const NC: &str = "00000000-0000-4000-8000-000000000014";
@@ -578,7 +639,7 @@ fn standalone_coil_changes_contacts_in_other_islands_at_one_event() {
             position: point(20, 0),
             rotation_deg: 0,
             mirrored: None,
-            driver_coil_id: id(QA),
+            driver_coil_id: Some(id(QA)),
             parameters: DrivenContactParameters {
                 closed_contact_resistance_ohms: 0.1,
             },
@@ -591,7 +652,7 @@ fn standalone_coil_changes_contacts_in_other_islands_at_one_event() {
             position: point(40, 0),
             rotation_deg: 0,
             mirrored: None,
-            driver_coil_id: id(QA),
+            driver_coil_id: Some(id(QA)),
             parameters: DrivenContactParameters {
                 closed_contact_resistance_ohms: 0.1,
             },
@@ -604,7 +665,7 @@ fn standalone_coil_changes_contacts_in_other_islands_at_one_event() {
             position: point(60, 0),
             rotation_deg: 0,
             mirrored: None,
-            driver_coil_id: id(QA),
+            driver_coil_id: Some(id(QA)),
             parameters: DrivenContactParameters {
                 closed_contact_resistance_ohms: 0.1,
             },
@@ -659,7 +720,7 @@ fn standalone_coil_changes_contacts_in_other_islands_at_one_event() {
         else {
             panic!("normally open contact");
         };
-        *driver_coil_id = id(invalid_driver);
+        *driver_coil_id = Some(id(invalid_driver));
         assert!(matches!(
             Engine::default().compile(invalid),
             CompileResult::Failure { .. }

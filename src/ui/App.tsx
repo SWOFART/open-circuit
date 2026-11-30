@@ -362,7 +362,9 @@ export function App({
     (part) => part.id === selectionId,
   );
   const selectedContact =
-    selectedPart && "driverCoilId" in selectedPart ? selectedPart : undefined;
+    selectedPart && isDrivenContact(selectedPart.typeId)
+      ? (selectedPart as typeof selectedPart & { driverCoilId?: StableId })
+      : undefined;
   const placementDriver = coils.find((coil) => coil.id === placementCoilId)?.id;
 
   /** Applies a rail command and returns the reason it was refused, or null. */
@@ -1483,7 +1485,7 @@ export function App({
                     setPlacementCoilId(event.currentTarget.value || null)
                   }
                 >
-                  <option value="">Choose a coil</option>
+                  <option value="">No coil yet (link it later)</option>
                   {coils.map((coil) => (
                     <option key={coil.id} value={coil.id}>
                       {labels.get(coil.id)}
@@ -1495,13 +1497,13 @@ export function App({
                 <label>
                   Selected contact coil
                   <select
-                    value={selectedContact.driverCoilId}
+                    value={selectedContact.driverCoilId ?? ""}
                     disabled={projectOperationLocked}
                     onChange={(event) => {
                       try {
                         documentStore.setContactDriver(
                           selectedContact.id,
-                          event.currentTarget.value,
+                          event.currentTarget.value || undefined,
                         );
                         setEditError(null);
                       } catch (error) {
@@ -1513,6 +1515,7 @@ export function App({
                       }
                     }}
                   >
+                    <option value="">No coil (stays at rest)</option>
                     {coils.map((coil) => (
                       <option key={coil.id} value={coil.id}>
                         {labels.get(coil.id)}

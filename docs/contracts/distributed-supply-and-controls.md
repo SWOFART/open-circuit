@@ -112,8 +112,16 @@ Combined parts cannot drive the new contacts.
 The project v4 component IDs are `control_coil`, `driven_contact_no`,
 `driven_contact_nc` and `driven_contact_changeover`. A coil has `a1` and
 `a2` pins. A contact has a `common` pin and the applicable
-`normally_open` and `normally_closed` pins. A contact requires a
-`driverCoilId` at the component level. A coil exposes the Stage 6 coil
+`normally_open` and `normally_closed` pins. A contact has an **optional**
+`driverCoilId` at the component level (amended by [#378](https://github.com/SWOFART/open-circuit/issues/378)):
+a contact can be placed at any time, before its coil exists, and linked later in
+its settings. A contact with none is **not linked** and stays at rest (a make
+contact open, a break contact closed); the editor says so beside the contact
+("no coil"). A named coil must be a coil of the document. Deleting a coil
+**unlinks** its contacts (they stay, and the deletion and the unlinking are one
+history entry); pasting a contact whose coil is neither pasted, kept nor replaced
+pastes it unlinked. A project file written before the amendment (every contact
+named its coil) still reads. A coil exposes the Stage 6 coil
 resistance, inductance, pickup and dropout parameters. The only contact
 parameter is the closed contact resistance.
 

@@ -2156,7 +2156,7 @@ fn build_device_specs(
                 | ComponentSpec::RelayOffDelay { .. }
         ) {
             (PinId::A1, PinId::A2)
-        } else if component.driver_coil_id().is_some() {
+        } else if component.is_driven_contact() {
             let other = if matches!(component, ComponentSpec::DrivenContactNc { .. }) {
                 PinId::NormallyClosed
             } else {

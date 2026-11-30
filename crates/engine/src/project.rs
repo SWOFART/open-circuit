@@ -194,7 +194,7 @@ pub fn decode_project_json(bytes: &[u8]) -> Result<Schematic, ProjectDocumentErr
 fn reject_v4_components(components: &[ComponentSpec]) -> Result<(), ProjectDocumentError> {
     if components.iter().any(|component| {
         component.distributed_terminals().is_some()
-            || component.driver_coil_id().is_some()
+            || component.is_driven_contact()
             || matches!(component, ComponentSpec::ControlCoil { .. })
     }) {
         return Err(ProjectDocumentError::Invalid(vec![

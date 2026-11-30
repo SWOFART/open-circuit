@@ -263,10 +263,11 @@ function decodeSchematic(value: unknown, catalog: ComponentCatalog) {
     }
     const driver = item.driverCoilId;
     if (isDrivenContact(item.typeId as ComponentSpec["typeId"])) {
+      // A contact with no coil is not linked yet and is a valid part; a coil that is named
+      // must be an ID, and never the contact's own.
       if (
-        typeof driver !== "string" ||
-        !UUID.test(driver) ||
-        driver === item.id
+        driver !== undefined &&
+        (typeof driver !== "string" || !UUID.test(driver) || driver === item.id)
       )
         refuse("driven contact");
     } else if (driver !== undefined) {

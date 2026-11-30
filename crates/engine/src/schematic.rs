@@ -1084,7 +1084,11 @@ pub enum ComponentSpec {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[ts(optional)]
         mirrored: Option<bool>,
-        driver_coil_id: StableId,
+        // The coil that drives this contact; a contact with none is not linked yet and stays
+        // at rest (a make contact open, a break contact closed).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        driver_coil_id: Option<StableId>,
         parameters: DrivenContactParameters,
     },
     DrivenContactNc {
@@ -1095,7 +1099,11 @@ pub enum ComponentSpec {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[ts(optional)]
         mirrored: Option<bool>,
-        driver_coil_id: StableId,
+        // The coil that drives this contact; a contact with none is not linked yet and stays
+        // at rest (a make contact open, a break contact closed).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        driver_coil_id: Option<StableId>,
         parameters: DrivenContactParameters,
     },
     DrivenContactChangeover {
@@ -1106,7 +1114,11 @@ pub enum ComponentSpec {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[ts(optional)]
         mirrored: Option<bool>,
-        driver_coil_id: StableId,
+        // The coil that drives this contact; a contact with none is not linked yet and stays
+        // at rest (a make contact open, a break contact closed).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        driver_coil_id: Option<StableId>,
         parameters: DrivenContactParameters,
     },
     Contactor {
@@ -1246,11 +1258,21 @@ impl ComponentSpec {
         }
     }
 
+    /// Whether this is a contact driven by a coil, linked or not.
+    pub(crate) fn is_driven_contact(&self) -> bool {
+        matches!(
+            self,
+            Self::DrivenContactNo { .. }
+                | Self::DrivenContactNc { .. }
+                | Self::DrivenContactChangeover { .. }
+        )
+    }
+
     pub(crate) fn driver_coil_id(&self) -> Option<&StableId> {
         match self {
             Self::DrivenContactNo { driver_coil_id, .. }
             | Self::DrivenContactNc { driver_coil_id, .. }
-            | Self::DrivenContactChangeover { driver_coil_id, .. } => Some(driver_coil_id),
+            | Self::DrivenContactChangeover { driver_coil_id, .. } => driver_coil_id.as_ref(),
             _ => None,
         }
     }

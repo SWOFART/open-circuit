@@ -273,13 +273,17 @@ export function buildScene(
   for (const component of schematic.components) {
     const owner: SceneOwner = { kind: "component", id: component.id };
     const ownLabel = options.labels?.get(component.id);
-    const driverLabel =
-      "driverCoilId" in component
-        ? options.labels?.get(component.driverCoilId)
-        : undefined;
-    const label = driverLabel
-      ? `${ownLabel ?? ""} (${driverLabel})`.trim()
-      : ownLabel;
+    const driverId =
+      "driverCoilId" in component ? component.driverCoilId : undefined;
+    const driverLabel = driverId ? options.labels?.get(driverId) : undefined;
+    // A driven contact with no coil says so: it is not linked yet and stays at rest.
+    const unlinked =
+      component.typeId.startsWith("driven_contact_") && driverId === undefined;
+    const label = unlinked
+      ? `${ownLabel ?? ""} (no coil)`.trim()
+      : driverLabel
+        ? `${ownLabel ?? ""} (${driverLabel})`.trim()
+        : ownLabel;
     if (isDistributedSource(component)) {
       for (const { pinId, position } of resolvePinPositions(
         component,

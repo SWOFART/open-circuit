@@ -437,6 +437,7 @@ export class SchematicDocumentStore {
     assertComponentParameters(component, catalog);
     assertMirrorFlag(component);
     if (isDrivenContact(component.typeId)) {
+      // A contact may be placed with no coil and linked later; a coil that is named must exist.
       this.assertDriver(
         "driverCoilId" in component ? component.driverCoilId : undefined,
       );
@@ -714,20 +715,15 @@ export class SchematicDocumentStore {
   }
 
   removeComponent(id: StableId): void {
-    if (
-      !this.batch &&
-      this.schematic.components.some(
-        (component) =>
-          "driverCoilId" in component && component.driverCoilId === id,
-      )
-    )
-      throw new Error(
-        "Remove or rebind the coil's contacts before deleting it.",
-      );
     this.commitTopology((draft) => {
       const index = draft.components.findIndex((item) => item.id === id);
       if (index < 0) throw new Error(`Component ${id} does not exist.`);
       draft.components.splice(index, 1);
+      // The contacts of a deleted coil are not deleted: they are unlinked and rest.
+      for (const part of draft.components) {
+        const driven = part as { driverCoilId?: StableId };
+        if (driven.driverCoilId === id) delete driven.driverCoilId;
+      }
       // The name goes with the part, in the same history entry.
       const named = draft.documentation.designators.findIndex(
         (entry) => entry.componentId === id,
@@ -811,6 +807,8 @@ export class SchematicDocumentStore {
 
   /** Changes the drawing of one source without changing its electrical parameters. */
   private assertDriver(driverCoilId: StableId | undefined): void {
+    // No coil is a valid choice: the contact is not linked yet and stays at rest.
+    if (driverCoilId === undefined) return;
     if (
       !this.schematic.components.some(
         (part) => part.id === driverCoilId && part.typeId === "control_coil",
@@ -820,15 +818,21 @@ export class SchematicDocumentStore {
     }
   }
 
-  setContactDriver(contactId: StableId, driverCoilId: StableId): void {
+  /** Links a driven contact to a coil, or to none (`undefined`), as one history entry. */
+  setContactDriver(
+    contactId: StableId,
+    driverCoilId: StableId | undefined,
+  ): void {
     this.assertDriver(driverCoilId);
     this.commit((draft) => {
       const contact = draft.components.find(
         (component) => component.id === contactId,
       );
-      if (!contact || !("driverCoilId" in contact))
+      if (!contact || !isDrivenContact(contact.typeId))
         throw new Error("Choose a driven contact.");
-      contact.driverCoilId = driverCoilId;
+      const driven = contact as { driverCoilId?: StableId };
+      if (driverCoilId === undefined) delete driven.driverCoilId;
+      else driven.driverCoilId = driverCoilId;
     });
   }
 
@@ -1185,11 +1189,12 @@ export class SchematicDocumentStore {
             (part) =>
               part.typeId === "control_coil" && part.id === fresh.driverCoilId,
           );
-          fresh.driverCoilId =
+          // A contact whose coil is neither pasted, kept nor replaced is pasted unlinked.
+          const driver =
             coilMap.get(fresh.driverCoilId) ??
-            (retained
-              ? fresh.driverCoilId
-              : (options.replacementCoilId ?? fresh.driverCoilId));
+            (retained ? fresh.driverCoilId : options.replacementCoilId);
+          if (driver === undefined) delete fresh.driverCoilId;
+          else fresh.driverCoilId = driver;
         }
         const id = this.addComponent(
           {
