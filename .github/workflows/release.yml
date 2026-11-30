@@ -21,6 +21,8 @@ on:
       - .github/workflows/release.yml
       - crates/app/tauri.conf.json
       - crates/app/tauri.release.conf.json
+      - Cargo.toml
+      - scripts/check-types.mjs
       - scripts/check-version.mjs
       - scripts/release-notes.mjs
       - scripts/scan-for-secrets.mjs
