@@ -14,7 +14,27 @@ export type SymbolPrimitive =
       readonly kind: "circle";
       readonly center: LocalPoint;
       readonly radius: number;
+    }
+  | {
+      /**
+       * A label of the symbol (a terminal name or number, a letter): plain text centered on
+       * `position`, `height` grid units tall (0.5 when left out). It moves with the part but
+       * stays upright whatever the part's rotation, as the standards require. It is part of the
+       * picture only: it never names a connection.
+       */
+      readonly kind: "text";
+      readonly text: string;
+      readonly position: LocalPoint;
+      readonly height?: number;
     };
+
+/** The height of a symbol's text when it names none, in grid units. */
+export const DEFAULT_TEXT_HEIGHT = 0.5;
+
+/** Half the width of a symbol's text, in grid units; the glyphs are about 0.6 of the height wide. */
+export function symbolTextHalfWidth(text: string, height: number): number {
+  return (Array.from(text).length * height * 0.6) / 2;
+}
 
 export interface SymbolPin {
   readonly id: PinId;

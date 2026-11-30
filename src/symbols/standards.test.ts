@@ -37,6 +37,9 @@ describe("schematic notation", () => {
           expect(finitePoint(primitive.center)).toBe(true);
           expect(Number.isFinite(primitive.radius)).toBe(true);
           expect(primitive.radius).toBeGreaterThan(0);
+        } else if (primitive.kind === "text") {
+          expect(finitePoint(primitive.position)).toBe(true);
+          expect(primitive.text.length).toBeGreaterThan(0);
         } else {
           expect(primitive.points.length).toBeGreaterThanOrEqual(2);
           expect(primitive.points.every(finitePoint)).toBe(true);

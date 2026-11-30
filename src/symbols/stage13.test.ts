@@ -114,7 +114,9 @@ describe("the Stage 13 symbols", () => {
         const numbers =
           primitive.kind === "polyline"
             ? primitive.points.flatMap((point) => [point.x, point.y])
-            : [primitive.center.x, primitive.center.y, primitive.radius];
+            : primitive.kind === "text"
+              ? [primitive.position.x, primitive.position.y]
+              : [primitive.center.x, primitive.center.y, primitive.radius];
 
         expect(numbers.every(Number.isFinite), typeId).toBe(true);
       }

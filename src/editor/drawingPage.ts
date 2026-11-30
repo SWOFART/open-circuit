@@ -285,7 +285,7 @@ function formattedPage(
             y: position.y + (index - (lines.length - 1) / 2) * 3,
           },
           text,
-          size: 2.5,
+          size: shape.height === undefined ? 2.5 : shape.height * GRID_MM,
         });
       }
     }

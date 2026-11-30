@@ -1,4 +1,9 @@
-import type { SymbolDefinition, SymbolPrimitive } from "../../symbols";
+import {
+  DEFAULT_TEXT_HEIGHT,
+  symbolTextHalfWidth,
+  type SymbolDefinition,
+  type SymbolPrimitive,
+} from "../../symbols";
 
 /** The preview box, in CSS pixels. */
 export const PREVIEW_WIDTH = 44;
@@ -33,6 +38,11 @@ export function symbolBounds(
       for (const point of primitive.points) {
         include(point.x, point.y);
       }
+    } else if (primitive.kind === "text") {
+      const height = primitive.height ?? DEFAULT_TEXT_HEIGHT;
+      const half = symbolTextHalfWidth(primitive.text, height);
+      include(primitive.position.x - half, primitive.position.y - height / 2);
+      include(primitive.position.x + half, primitive.position.y + height / 2);
     } else {
       include(
         primitive.center.x - primitive.radius,
@@ -86,12 +96,31 @@ export function placeholderInitials(name: string): string {
 }
 
 function primitiveElement(primitive: SymbolPrimitive, index: number) {
-  return primitive.kind === "polyline" ? (
-    <polyline
-      key={index}
-      points={primitive.points.map(({ x, y }) => `${x},${y}`).join(" ")}
-    />
-  ) : (
+  if (primitive.kind === "polyline") {
+    return (
+      <polyline
+        key={index}
+        points={primitive.points.map(({ x, y }) => `${x},${y}`).join(" ")}
+      />
+    );
+  }
+  if (primitive.kind === "text") {
+    return (
+      <text
+        key={index}
+        x={primitive.position.x}
+        y={primitive.position.y}
+        fontSize={primitive.height ?? DEFAULT_TEXT_HEIGHT}
+        textAnchor="middle"
+        dominantBaseline="central"
+        fill="currentColor"
+        stroke="none"
+      >
+        {primitive.text}
+      </text>
+    );
+  }
+  return (
     <circle
       key={index}
       cx={primitive.center.x}

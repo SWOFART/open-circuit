@@ -169,16 +169,18 @@ export function bodyBounds(
     (primitive) =>
       primitive.kind === "polyline"
         ? primitive.points
-        : [
-            {
-              x: primitive.center.x - primitive.radius,
-              y: primitive.center.y - primitive.radius,
-            },
-            {
-              x: primitive.center.x + primitive.radius,
-              y: primitive.center.y + primitive.radius,
-            },
-          ],
+        : primitive.kind === "text"
+          ? [] // a label is not part of the body a wire has to go around
+          : [
+              {
+                x: primitive.center.x - primitive.radius,
+                y: primitive.center.y - primitive.radius,
+              },
+              {
+                x: primitive.center.x + primitive.radius,
+                y: primitive.center.y + primitive.radius,
+              },
+            ],
   );
   const world = isDistributedSource(component)
     ? resolvePinPositions(component, registry).flatMap(

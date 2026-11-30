@@ -2,7 +2,13 @@ import type { DeviceState } from "../generated/DeviceState";
 import type { GridPoint } from "../generated/GridPoint";
 import type { Schematic } from "../generated/Schematic";
 import type { StableId } from "../generated/StableId";
-import { symbolFor, type LocalPoint, type SymbolRegistry } from "../symbols";
+import {
+  DEFAULT_TEXT_HEIGHT,
+  symbolFor,
+  symbolTextHalfWidth,
+  type LocalPoint,
+  type SymbolRegistry,
+} from "../symbols";
 import type { EditorGeometry } from "./connectivity";
 import { isDistributedSource, resolvePinPositions, toWorld } from "./geometry";
 import { noteExtent } from "./noteRules";
@@ -63,6 +69,8 @@ export type SceneShape =
       readonly halfWidth?: number;
       /** Half the text's height in grid units; the default is `LABEL_HALF_HEIGHT`. */
       readonly halfHeight?: number;
+      /** The height of the text in grid units, for a label that is part of a symbol. */
+      readonly height?: number;
     };
 
 /** Everything the renderer draws, in logical grid units. No Pixi types. */
@@ -312,6 +320,18 @@ export function buildScene(
           role: "symbol",
           owner,
           points: primitive.points.map((point) => worldPoint(point, component)),
+        });
+      } else if (primitive.kind === "text") {
+        // The position turns with the part; the text itself stays upright.
+        const height = primitive.height ?? DEFAULT_TEXT_HEIGHT;
+        shapes.push({
+          kind: "label",
+          owner,
+          text: primitive.text,
+          position: worldPoint(primitive.position, component),
+          halfWidth: symbolTextHalfWidth(primitive.text, height),
+          halfHeight: height / 2,
+          height,
         });
       } else {
         shapes.push({

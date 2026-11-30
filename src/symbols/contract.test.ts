@@ -196,16 +196,18 @@ describe("symbol and catalog contract", () => {
           const points =
             primitive.kind === "polyline"
               ? primitive.points
-              : [
-                  {
-                    x: primitive.center.x - primitive.radius,
-                    y: primitive.center.y,
-                  },
-                  {
-                    x: primitive.center.x + primitive.radius,
-                    y: primitive.center.y,
-                  },
-                ];
+              : primitive.kind === "text"
+                ? [primitive.position]
+                : [
+                    {
+                      x: primitive.center.x - primitive.radius,
+                      y: primitive.center.y,
+                    },
+                    {
+                      x: primitive.center.x + primitive.radius,
+                      y: primitive.center.y,
+                    },
+                  ];
 
           for (const point of points) {
             expect(Math.abs(point.x)).toBeLessThanOrEqual(1);

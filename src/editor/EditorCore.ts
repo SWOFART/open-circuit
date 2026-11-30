@@ -1031,7 +1031,11 @@ export class EditorCore {
         style: {
           fill: selected ? this.colors.selectedLabel : this.colors.label,
           fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif",
-          fontSize: 13,
+          // A label of a symbol scales with the drawing; the other labels keep their size.
+          fontSize:
+            shape.height === undefined
+              ? 13
+              : Math.max(6, shape.height * view.scale),
         },
       });
       label.anchor.set(0.5);

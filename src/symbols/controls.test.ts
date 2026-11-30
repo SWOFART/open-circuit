@@ -7,7 +7,11 @@ import type { SymbolDefinition } from "./types";
 
 function extent(symbol: SymbolDefinition): { width: number; height: number } {
   const points = symbol.primitives.flatMap((primitive) =>
-    primitive.kind === "polyline" ? primitive.points : [primitive.center],
+    primitive.kind === "polyline"
+      ? primitive.points
+      : primitive.kind === "text"
+        ? [] // a label is not part of the body
+        : [primitive.center],
   );
   const xs = points.map((point) => point.x);
   const ys = points.map((point) => point.y);
