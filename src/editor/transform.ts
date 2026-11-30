@@ -1,3 +1,4 @@
+import { isParked } from "./supplyTerminals";
 import type { ComponentSpec } from "../generated/ComponentSpec";
 import type { GridPoint } from "../generated/GridPoint";
 import type { Schematic } from "../generated/Schematic";
@@ -182,14 +183,20 @@ export function bodyBounds(
               },
             ],
   );
-  const world = isDistributedSource(component)
-    ? resolvePinPositions(component, registry).flatMap(
-        ({ position: { x, y } }) => [
+  const placed = isDistributedSource(component)
+    ? resolvePinPositions(component, registry)
+        .filter(({ position }) => !isParked(position))
+        .flatMap(({ position: { x, y } }) => [
           { x: x - 0.18, y: y - 0.18 },
           { x: x + 0.18, y: y + 0.18 },
-        ],
-      )
+        ])
     : points.map((point) => toWorld(point, component));
+  // A source with no placed terminal has nothing drawn: a point box at its position keeps the
+  // bounds finite for the view, the sheet and the routing.
+  const world =
+    placed.length > 0
+      ? placed
+      : [{ x: component.position.x, y: component.position.y }];
 
   return {
     minX: Math.min(...world.map((point) => point.x)),

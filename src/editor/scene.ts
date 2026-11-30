@@ -1,3 +1,4 @@
+import { isParked } from "./supplyTerminals";
 import type { DeviceState } from "../generated/DeviceState";
 import type { GridPoint } from "../generated/GridPoint";
 import type { Schematic } from "../generated/Schematic";
@@ -288,6 +289,8 @@ export function buildScene(
         component,
         registry,
       )) {
+        // A terminal that has not been placed is parked far outside the sheet: not drawn.
+        if (isParked(position)) continue;
         const text = label
           ? `${label} ${pinId.toUpperCase()}`
           : pinId.toUpperCase();

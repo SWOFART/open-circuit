@@ -1,3 +1,4 @@
+import { isParked } from "./supplyTerminals";
 import type { ComponentCatalog } from "../generated/ComponentCatalog";
 import type { ComponentSpec } from "../generated/ComponentSpec";
 import type { GridPoint } from "../generated/GridPoint";
@@ -473,7 +474,9 @@ export function clipboardBounds(
       return [
         { x: body.minX, y: body.minY },
         { x: body.maxX, y: body.maxY },
-        ...resolvePinPositions(component, registry).map((pin) => pin.position),
+        ...resolvePinPositions(component, registry)
+          .map((pin) => pin.position)
+          .filter((position) => !isParked(position)),
       ];
     }),
     ...schematic.wires.flatMap((wire) => wire.points),
