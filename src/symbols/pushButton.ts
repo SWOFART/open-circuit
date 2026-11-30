@@ -28,14 +28,19 @@ function pushButtonPrimitives(
     { kind: "circle", center: { x: -0.5, y: 0 }, radius: 0.08 },
     { kind: "circle", center: { x: 0.5, y: 0 }, radius: 0.08 },
     line([-0.5, bridgeY], [0.5, bridgeY]),
-    // The actuator: a stem from the bridge to a cap.
-    line([0, bridgeY], [0, capY]),
-    line([-0.3, capY], [0.3, capY]),
+    // The actuator: a dashed stem from the bridge to the manual-operation mark (IEC 60617,
+    // push button: an E, the finger that presses).
+    line([0, bridgeY], [0, bridgeY + (capY - bridgeY) * 0.35]),
+    line([0, bridgeY + (capY - bridgeY) * 0.65], [0, capY]),
+    line([-0.25, capY], [-0.25, capY - 0.5]),
+    line([-0.25, capY], [0.25, capY]),
+    line([-0.25, capY - 0.25], [0.15, capY - 0.25]),
+    line([-0.25, capY - 0.5], [0.25, capY - 0.5]),
     ...(normallyClosed ? [line([-0.3, 0.35], [0.3, 0.35])] : []),
   ];
 }
 
-const operatingArea = { center: { x: 0, y: -0.7 }, radius: 0.6 };
+const operatingArea = { center: { x: 0, y: -0.95 }, radius: 0.7 };
 
 /** Normally open push button: it conducts only while it is pressed. */
 export const pushButtonNoSymbol: SymbolDefinition = {
