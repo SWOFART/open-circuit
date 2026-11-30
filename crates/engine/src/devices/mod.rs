@@ -35,7 +35,8 @@ pub(crate) use converter::FrequencyConverterDevice;
 pub(crate) use fuse::FuseDevice;
 pub(crate) use indicator::{IndicatorDevice, IndicatorRule};
 pub(crate) use induction_motor::{
-    InductionMotorDevice, MotorHistory, MotorInterval, MotorParameters, motor_history,
+    FramedMotorDevice, InductionMotorDevice, MotorHistory, MotorInterval, MotorParameters,
+    motor_history,
 };
 pub(crate) use inductor::{InductorDevice, InductorMode};
 pub(crate) use linked_contacts::{LinkedContacts, LinkedPole};

@@ -42,6 +42,12 @@
       "title": "Timed three-phase starter",
       "description": "Close the start switch and follow the timed change from star to delta.",
       "path": "three-phase-starter.ocircuit"
+    },
+    {
+      "id": "direct-on-line-start",
+      "title": "Direct-on-line motor start",
+      "description": "Close the switch to start a three-terminal motor through fuses and a contactor, with its frame bonded to PE.",
+      "path": "direct-on-line-start.ocircuit"
     }
   ]
 }

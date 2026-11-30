@@ -467,6 +467,32 @@ pub(crate) fn slot_definitions(type_id: ComponentTypeId) -> Vec<SlotDefinition> 
                 ),
             ])
             .collect(),
+        ComponentTypeId::InductionMotorThreeTerminal => crate::pin_groups::INDUCTION_WINDINGS
+            .into_iter()
+            .flat_map(group_slots)
+            .chain([
+                slot(
+                    ResultQuantity::AngularVelocity,
+                    Unit::RadianPerSecond,
+                    '/',
+                    "angular_velocity",
+                    ResultSignConvention::PositivePhaseSequence,
+                ),
+                slot(
+                    ResultQuantity::ElectromagneticTorque,
+                    Unit::NewtonMeter,
+                    '/',
+                    "electromagnetic_torque",
+                    ResultSignConvention::PositivePhaseSequence,
+                ),
+            ])
+            .chain([
+                slot(RmsVoltage, Unit::Volt, '/', "touch_voltage_rms", Unsigned),
+                slot(PeakVoltage, Unit::Volt, '/', "touch_voltage_peak", Unsigned),
+                slot(Valid, Unit::Dimensionless, '/', "hazard", Flag),
+                slot(Valid, Unit::Dimensionless, '/', "valid", Flag),
+            ])
+            .collect(),
         ComponentTypeId::TransformerThreePhase => crate::pin_groups::TRANSFORMER_WINDINGS
             .into_iter()
             .flat_map(group_slots)

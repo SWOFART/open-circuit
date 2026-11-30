@@ -217,6 +217,26 @@ const messages: Readonly<Record<string, string>> = {
   "component.inductionMotorThreePhase.inertia": "Rotor inertia",
   "component.inductionMotorThreePhase.friction": "Viscous friction",
   "component.inductionMotorThreePhase.loadTorque": "Load torque",
+  "component.inductionMotorThreeTerminal.name":
+    "Three-phase induction motor (T1, T2, T3, PE)",
+  "component.inductionMotorThreeTerminal.keywords":
+    "asynchronous squirrel cage three terminal star delta frame protective earth",
+  "component.inductionMotorThreeTerminal.statorResistance": "Stator resistance",
+  "component.inductionMotorThreeTerminal.rotorResistance": "Rotor resistance",
+  "component.inductionMotorThreeTerminal.statorLeakage":
+    "Stator leakage inductance",
+  "component.inductionMotorThreeTerminal.rotorLeakage":
+    "Rotor leakage inductance",
+  "component.inductionMotorThreeTerminal.magnetizing": "Magnetizing inductance",
+  "component.inductionMotorThreeTerminal.polePairs": "Pole pairs",
+  "component.inductionMotorThreeTerminal.inertia": "Rotor inertia",
+  "component.inductionMotorThreeTerminal.friction": "Viscous friction",
+  "component.inductionMotorThreeTerminal.loadTorque": "Load torque",
+  "component.inductionMotorThreeTerminal.windingConnection":
+    "Winding connection",
+  "component.inductionMotorThreeTerminal.frequency": "Measurement frequency",
+  "component.inductionMotorThreeTerminal.touchVoltageLimit":
+    "Touch voltage limit",
   "component.transformerThreePhase.name": "Three-phase transformer",
   "component.transformerThreePhase.keywords": "coupled winding turns ratio",
   "component.transformerThreePhase.turnsRatio":

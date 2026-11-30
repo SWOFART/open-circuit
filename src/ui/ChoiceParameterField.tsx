@@ -59,6 +59,25 @@ export function ChoiceParameterField({
     );
   }
 
+  if (definition.id === "windingConnection") {
+    // The connection made inside a three-terminal motor (docs/contracts/
+    // three-terminal-induction-motor.md section 1.1): not optional, star is the default.
+    return (
+      <div className="parameter-field">
+        <label htmlFor={id}>{name}</label>
+        <select
+          id={id}
+          value={committedValue ?? definition.defaultValue}
+          disabled={disabled}
+          onChange={(event) => onCommit(Number(event.currentTarget.value))}
+        >
+          <option value={0}>Star</option>
+          <option value={1}>Delta</option>
+        </select>
+      </div>
+    );
+  }
+
   const isPhaseSequence = definition.id === "reversedSequence";
   const off = isPhaseSequence ? "standard" : "open";
   const on = isPhaseSequence ? "reversed" : "closed";

@@ -109,6 +109,7 @@ pub fn supported_fault_kinds(type_id: ComponentTypeId) -> &'static [FaultKind] {
         | ComponentTypeId::BjtPnp
         | ComponentTypeId::EarthElectrode
         | ComponentTypeId::ExposedPart
+        | ComponentTypeId::InductionMotorThreeTerminal
         | ComponentTypeId::RcdTwoPole
         | ComponentTypeId::RcdFourPole
         | ComponentTypeId::RelayOnDelay

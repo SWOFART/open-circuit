@@ -130,6 +130,8 @@ fn parts_are_assigned_to_the_categories_of_the_stage_11_contract() {
         (ZenerDiode, CategoryId::Semiconductors),
         (MosfetN, CategoryId::Semiconductors),
         (OperationalAmplifier, CategoryId::Semiconductors),
+        // The three-terminal motor (docs/contracts/three-terminal-induction-motor.md).
+        (InductionMotorThreeTerminal, CategoryId::MotorsAndLoads),
     ];
     let catalog = component_catalog();
     assert_eq!(catalog.component_types.len(), expected.len());
