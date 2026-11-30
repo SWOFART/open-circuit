@@ -543,6 +543,74 @@ fn bundled_linked_start_stop_reports_coil_and_contact_through_live_frames() {
     );
 }
 
+/// Issue #379: the wires behind the contact carry the supply only while the contactor holds.
+/// The Engine reports each wire's potential; the interface only compares it with a threshold.
+#[test]
+fn bundled_linked_start_stop_lights_the_branch_behind_the_contact_only_while_it_runs() {
+    // The wire from the contact's output to the coil, the wire from the STOP button to the
+    // contact's input, and the return wire to the supply's reference.
+    const BEHIND_CONTACT: &str = "00000000-0000-4000-8000-00000000000a";
+    const BEFORE_CONTACT: &str = "00000000-0000-4000-8000-000000000009";
+    const RETURN: &str = "00000000-0000-4000-8000-000000000008";
+    const LINKED_START: &str = "00000000-0000-4000-8000-000000000003";
+    const THRESHOLD_VOLTS: f64 = 0.5;
+    let request: CompileRequest = serde_json::from_str(include_str!(
+        "../../../tests/golden/stage-352-linked-start-stop.request.json"
+    ))
+    .unwrap();
+    let schematic =
+        open_circuit_app_lib::examples::read_example("linked-start-stop", false).unwrap();
+    let mut run = Run::start_every_step(CompileRequest {
+        schematic,
+        ..request
+    });
+    let potential = |run: &Run, wire: &str| {
+        let key = format!("{wire}/potential");
+        let slot = run
+            .layout
+            .slots
+            .iter()
+            .find(|slot| slot.key == key)
+            .unwrap_or_else(|| panic!("no potential slot for {wire}"));
+        assert_eq!(slot.quantity, ResultQuantity::RmsPotential);
+        run.delivered.last().map_or_else(
+            || run.initial_snapshot.values[slot.offset as usize],
+            |(snapshot, _)| snapshot.values[slot.offset as usize],
+        )
+    };
+
+    // Before Start: the supply reaches the contact, the branch behind it is not energized.
+    run.advance(5);
+    assert!(potential(&run, BEFORE_CONTACT) > THRESHOLD_VOLTS);
+    assert!(potential(&run, BEHIND_CONTACT) <= THRESHOLD_VOLTS);
+    assert!(potential(&run, RETURN) <= THRESHOLD_VOLTS);
+
+    // Start pressed and released: the contactor holds itself and lights the branch.
+    success(
+        run.set_operator_state(LINKED_START, OperatorPosition::Pressed)
+            .1,
+    );
+    run.advance(5);
+    success(
+        run.set_operator_state(LINKED_START, OperatorPosition::Released)
+            .1,
+    );
+    run.advance(5);
+    assert_close(potential(&run, BEHIND_CONTACT), 5.0, 0.1, "the held branch");
+    assert!(potential(&run, RETURN) <= THRESHOLD_VOLTS);
+
+    // Stop pressed: the branch clears again.
+    success(
+        run.set_operator_state(
+            "00000000-0000-4000-8000-000000000002",
+            OperatorPosition::Pressed,
+        )
+        .1,
+    );
+    run.advance(200);
+    assert!(potential(&run, BEHIND_CONTACT) <= THRESHOLD_VOLTS);
+}
+
 #[test]
 fn the_project_file_keeps_only_the_initial_position() {
     let directory = tempfile::tempdir().expect("a temporary directory");

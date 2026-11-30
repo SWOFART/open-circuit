@@ -1740,6 +1740,16 @@ fn compute_circuit_with_sweep(
         return Err(diagnostics);
     }
     results.extend(open_results(&netlist, open, &solved_nodes));
+    results.extend(wire_potential_results(
+        &netlist,
+        &solved_nodes,
+        previous_memory,
+        &mut memory,
+        match mode {
+            SolveMode::Transient { step_seconds, .. } => Some(step_seconds),
+            SolveMode::OperatingPoint | SolveMode::InitialState(_) => None,
+        },
+    ));
     memory.probe_netlist = Some(std::sync::Arc::new(netlist));
     results.sort_by(|left, right| left.component_id.as_str().cmp(right.component_id.as_str()));
     Ok((results, diagnostics, memory))
@@ -1796,6 +1806,52 @@ fn add_source_rail_references(
             .collect::<Vec<_>>();
         diagnostic.references.extend(rails);
     }
+}
+
+/// Time constant of the smoothed mean square behind the wire potential. It is long enough that
+/// the double-frequency ripple of a 50 Hz or 60 Hz sine stays within a few percent, and short
+/// enough that a contact that opens clears the colour within about a tenth of a second
+/// (docs/contracts/wire-energized.md section 4).
+pub(crate) const WIRE_POTENTIAL_TIME_CONSTANT_SECONDS: f64 = 0.01;
+
+/// One result per wire: the RMS potential of its net against the island reference, with the
+/// exponentially weighted mean square kept in the solver memory. Wires of a node in an island
+/// that was not solved (a wire-only island) report 0 V.
+fn wire_potential_results(
+    netlist: &Netlist,
+    solved_nodes: &HashMap<usize, (usize, f64)>,
+    previous: Option<&crate::newton::SolverMemory>,
+    memory: &mut crate::newton::SolverMemory,
+    step_seconds: Option<f64>,
+) -> Vec<DeviceResult> {
+    let weight =
+        step_seconds.map(|step| 1.0 - (-step / WIRE_POTENTIAL_TIME_CONSTANT_SECONDS).exp());
+    let mut results = Vec::new();
+    for node in &netlist.nodes {
+        if node.wire_ids.is_empty() {
+            continue;
+        }
+        let potential = solved_nodes.get(&node.index).map_or(0.0, |(_, v)| *v);
+        let instant = potential * potential;
+        let mean_square = match (
+            weight,
+            previous.and_then(|m| m.node_mean_squares.get(&node.index)),
+        ) {
+            (Some(weight), Some(before)) => before + weight * (instant - before),
+            _ => instant,
+        };
+        memory.node_mean_squares.insert(node.index, mean_square);
+        for wire_id in &node.wire_ids {
+            results.push(DeviceResult {
+                component_id: wire_id.clone(),
+                voltage_volts: 0.0,
+                current_amps: 0.0,
+                extra_values: vec![(format!("{wire_id}/potential"), mean_square.sqrt())],
+                state: None,
+            });
+        }
+    }
+    results
 }
 
 /// The results of the open components: no current, and the voltage between the nodes their
@@ -4253,6 +4309,9 @@ fn diagnostic_for_island(code: DiagnosticCode, island: &ElectricalIsland) -> Dia
     )
 }
 
+/// The most numeric values one frame can carry; the application's frame codec has the same limit.
+pub(crate) const MAX_RESULT_VALUES: usize = 65_536;
+
 fn build_result_layout(schematic: &Schematic) -> Result<ResultLayout, Vec<Diagnostic>> {
     let mut components = schematic.components.iter().collect::<Vec<_>>();
     components.sort_by(|left, right| left.id().as_str().cmp(right.id().as_str()));
@@ -4268,6 +4327,31 @@ fn build_result_layout(schematic: &Schematic) -> Result<ResultLayout, Vec<Diagno
                 offset: slots.len() as u32,
             });
         }
+    }
+    // The wires follow the components, ordered by ID: one smoothed RMS potential each.
+    let mut wires = schematic
+        .wires
+        .iter()
+        .map(|wire| &wire.id)
+        .collect::<Vec<_>>();
+    wires.sort_by(|left, right| left.as_str().cmp(right.as_str()));
+    for wire_id in wires {
+        slots.push(ResultSlot {
+            key: format!("{wire_id}/potential"),
+            component_id: wire_id.clone(),
+            quantity: ResultQuantity::RmsPotential,
+            unit: crate::Unit::Volt,
+            sign_convention: crate::ResultSignConvention::Unsigned,
+            offset: slots.len() as u32,
+        });
+    }
+    // A frame carries at most this many values (crates/app/src/frame.rs `MAX_VALUE_COUNT`);
+    // a layout that cannot fit is refused here, not at the first frame.
+    if slots.len() > MAX_RESULT_VALUES {
+        return Err(vec![Diagnostic::error(
+            DiagnosticCode::InvalidGeometry,
+            Vec::new(),
+        )]);
     }
     let Some(value_count) = u32::try_from(slots.len()).ok() else {
         return Err(vec![Diagnostic::error(
@@ -4408,7 +4492,8 @@ fn values_for_layout(
                 | ResultQuantity::ThermalDose
                 | ResultQuantity::ElectromagneticTorque
                 | ResultQuantity::Valid
-                | ResultQuantity::ElapsedTime => f64::NAN,
+                | ResultQuantity::ElapsedTime
+                | ResultQuantity::RmsPotential => f64::NAN,
             });
         if value.is_finite() {
             values[slot.offset as usize] = value;
@@ -4689,6 +4774,35 @@ mod nonlinear_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_layout_that_cannot_fit_one_frame_is_refused_at_build_time() {
+        let mut schematic = test_compile_request().schematic;
+        let wire = schematic.wires[0].clone();
+        let component_slots = {
+            let mut bare = schematic.clone();
+            bare.wires.clear();
+            build_result_layout(&bare).unwrap().slots.len()
+        };
+        schematic.wires = (0..MAX_RESULT_VALUES)
+            .map(|index| crate::WireSpec {
+                id: StableId::parse(format!("00000000-0000-4000-9000-{index:012x}")).unwrap(),
+                points: wire.points.clone(),
+            })
+            .collect();
+        let diagnostics = build_result_layout(&schematic).unwrap_err();
+        assert!(
+            diagnostics
+                .iter()
+                .any(|item| item.code == DiagnosticCode::InvalidGeometry)
+        );
+
+        // Exactly at the limit is accepted.
+        schematic
+            .wires
+            .truncate(MAX_RESULT_VALUES - component_slots);
+        assert!(build_result_layout(&schematic).is_ok());
+    }
 
     #[test]
     fn parameter_updates_are_atomic_and_revision_checked() {

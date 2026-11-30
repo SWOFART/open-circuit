@@ -564,7 +564,21 @@ fn all_six_rail_runs_match_wire_physics_states_timing_and_traces_repeated_and_pe
         let mut previous: Option<Replay> = None;
         for permuted in [false, true, false] {
             let rail = replay(pair, "railSchematic", permuted);
-            assert_eq!(rail.layout, wire.layout); // No rail slots, values, states or quantities.
+            // No rail slots, values, states or quantities. The per-wire potentials come last and
+            // exist for the wires each drawing has (docs/contracts/wire-energized.md), so the
+            // two drawings are compared on the component slots that precede them.
+            let component_slots = |layout: &open_circuit_engine::ResultLayout| {
+                layout
+                    .slots
+                    .iter()
+                    .take_while(|slot| {
+                        slot.quantity != open_circuit_engine::ResultQuantity::RmsPotential
+                    })
+                    .cloned()
+                    .collect::<Vec<_>>()
+            };
+            let count = component_slots(&wire.layout).len();
+            assert_eq!(component_slots(&rail.layout), component_slots(&wire.layout));
             assert_eq!(rail.snapshots.len(), wire.snapshots.len());
             for (a, b) in rail.snapshots.iter().zip(&wire.snapshots) {
                 assert_eq!(a.metadata.simulation_step, b.metadata.simulation_step);
@@ -574,7 +588,7 @@ fn all_six_rail_runs_match_wire_physics_states_timing_and_traces_repeated_and_pe
                 );
                 assert_eq!(a.metadata.document_revision, b.metadata.document_revision);
                 assert_eq!(a.metadata.frame_sequence, b.metadata.frame_sequence);
-                for (a, b) in a.values.iter().zip(&b.values) {
+                for (a, b) in a.values[..count].iter().zip(&b.values[..count]) {
                     close(*a, *b, 1e-9, 1e-9);
                 }
                 assert_eq!(a.states.len(), b.states.len());

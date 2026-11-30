@@ -27,6 +27,22 @@ const CIRCUITS: &str = include_str!("../../../tests/golden/stage-8-circuits.json
 const MANIFEST: &str = include_str!("../../../tests/golden/stage-8-manifest.json");
 const LEGACY: &str = include_str!("../../../tests/golden/stage-8-legacy-divider.ocircuit");
 
+/// The layout without the per-wire potential slots (docs/contracts/wire-energized.md): they
+/// come last and exist only for drawn wires, so a rail drawing has none of them.
+fn without_wire_potentials(layout: &ResultLayout) -> ResultLayout {
+    let slots = layout
+        .slots
+        .iter()
+        .filter(|slot| slot.quantity != open_circuit_engine::ResultQuantity::RmsPotential)
+        .cloned()
+        .collect::<Vec<_>>();
+    ResultLayout {
+        layout_version: layout.layout_version,
+        value_count: slots.len() as u32,
+        slots,
+    }
+}
+
 fn pairs() -> Vec<Value> {
     let all: Value = serde_json::from_str(CIRCUITS).unwrap();
     all["circuits"].as_array().unwrap().clone()
@@ -189,7 +205,12 @@ fn every_rail_drawing_runs_through_the_bridge_to_its_independent_answers() {
         let rails = replay(pair, rail_request(pair));
         let wires = replay(pair, wire_request(pair));
 
-        assert_eq!(rails.layout, wires.layout, "{}: one layout", pair["id"]);
+        assert_eq!(
+            without_wire_potentials(&rails.layout),
+            without_wire_potentials(&wires.layout),
+            "{}: one layout",
+            pair["id"]
+        );
         assert_eq!(rails.snapshots.len(), wires.snapshots.len());
         let equivalence = serde_json::from_str::<Value>(MANIFEST).unwrap()["equivalence"].clone();
         let (abs, rel) = (
@@ -219,7 +240,10 @@ fn rails_add_no_slot_state_trace_signal_or_frame_field() {
 
         // The layout, and so the OCF2 frame and the OCT1 envelope that follow it, are those of
         // the wire drawing: a rail is not a component, a slot, a state, or a signal.
-        assert_eq!(rails.layout, wires.layout);
+        assert_eq!(
+            without_wire_potentials(&rails.layout),
+            without_wire_potentials(&wires.layout)
+        );
         let ids = pair["railSchematic"]["rails"]
             .as_array()
             .unwrap()
@@ -990,7 +1014,11 @@ fn every_circuit_drawn_between_rails_matches_its_answers_its_wired_twin_and_itse
 
         // The explicitly wired reference of the same circuit, within the contract's tolerance.
         let wired = replay(&pair, wire_request(&pair));
-        assert_eq!(first.layout, wired.layout, "{id}: one layout");
+        assert_eq!(
+            without_wire_potentials(&first.layout),
+            without_wire_potentials(&wired.layout),
+            "{id}: one layout"
+        );
         for (rail, wire) in first.snapshots.iter().zip(&wired.snapshots) {
             assert_eq!(rail.states, wire.states, "{id}: discrete states");
             for (a, b) in rail.values.iter().zip(&wire.values) {

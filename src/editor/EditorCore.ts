@@ -58,6 +58,7 @@ interface CanvasColors {
   readonly background: string;
   readonly grid: number;
   readonly wire: number;
+  readonly wireEnergized: number;
   readonly rail: number;
   readonly symbol: number;
   readonly reference: number;
@@ -77,6 +78,7 @@ function canvasColors(tokens: ThemeTokens): CanvasColors {
     background: tokens["canvas-background"],
     grid: colorNumber(tokens["canvas-grid"]),
     wire: colorNumber(tokens["canvas-wire"]),
+    wireEnergized: colorNumber(tokens["canvas-wire-energized"]),
     rail: colorNumber(tokens["canvas-rail"]),
     symbol: colorNumber(tokens["canvas-symbol"]),
     reference: colorNumber(tokens["canvas-reference"]),
@@ -94,6 +96,8 @@ function canvasColors(tokens: ThemeTokens): CanvasColors {
 
 const STROKE_WIDTH_PX = 2;
 const SELECTED_STROKE_WIDTH_PX = 3;
+// An energized wire is thicker as well as coloured, so the state never rests on colour alone.
+const ENERGIZED_STROKE_WIDTH_PX = 3.5;
 const GRID_MIN_SPACING_PX = 10;
 const CURSOR_ARM_PX = 5;
 const PREVIEW_ALPHA = 0.6;
@@ -153,6 +157,8 @@ export class EditorCore {
   // The device states of the run on screen; an empty map draws every part at rest.
   private deviceStates: ReadonlyMap<StableId, DeviceState> = new Map();
   private deviceStatesKey = "";
+  /** The wires the Engine reports as energized; empty draws every wire normally. */
+  private energizedWires: ReadonlySet<StableId> = new Set();
   private operable = false;
   private probeMarkers: readonly (GridPoint | null)[] = [];
   private readonly motorRings = new Map<
@@ -244,6 +250,7 @@ export class EditorCore {
       geometry: this.geometry,
       states: this.deviceStates,
       flaggedRails: this.flaggedRails,
+      energizedWires: this.energizedWires,
     });
     this.interaction.setScene(this.scene, this.geometry);
     if (this.pendingSelection) {
@@ -321,6 +328,32 @@ export class EditorCore {
         geometry: this.geometry,
         states: this.deviceStates,
         flaggedRails: this.flaggedRails,
+        energizedWires: this.energizedWires,
+      });
+      this.interaction.setScene(this.scene, this.geometry);
+      this.contentStale = true;
+    }
+  }
+
+  /** Marks the wires the Engine reports as energized; an empty set draws every wire normally. */
+  setEnergizedWires(ids: ReadonlySet<StableId>): void {
+    const same =
+      ids.size === this.energizedWires.size &&
+      [...ids].every((id) => this.energizedWires.has(id));
+
+    if (same) {
+      return;
+    }
+
+    this.energizedWires = ids;
+
+    if (this.schematic) {
+      this.scene = buildScene(this.schematic, this.registry, {
+        labels: this.labels,
+        geometry: this.geometry,
+        states: this.deviceStates,
+        flaggedRails: this.flaggedRails,
+        energizedWires: this.energizedWires,
       });
       this.interaction.setScene(this.scene, this.geometry);
       this.contentStale = true;
@@ -348,6 +381,7 @@ export class EditorCore {
           geometry: this.geometry,
           states: this.deviceStates,
           flaggedRails: this.flaggedRails,
+          energizedWires: this.energizedWires,
         });
         this.interaction.setScene(this.scene, this.geometry);
         this.contentStale = true;
@@ -655,6 +689,7 @@ export class EditorCore {
         geometry,
         states: this.deviceStates,
         flaggedRails: this.flaggedRails,
+        energizedWires: this.energizedWires,
       });
     }
 
@@ -1023,7 +1058,12 @@ export class EditorCore {
     view: ViewTransform,
     selected: boolean,
   ): Graphics | Text {
-    const strokeWidth = selected ? SELECTED_STROKE_WIDTH_PX : STROKE_WIDTH_PX;
+    const energized = shape.kind === "polyline" && shape.energized === true;
+    const strokeWidth = selected
+      ? SELECTED_STROKE_WIDTH_PX
+      : energized
+        ? ENERGIZED_STROKE_WIDTH_PX
+        : STROKE_WIDTH_PX;
 
     if (shape.kind === "label") {
       const position = toScreen(shape.position, view);
@@ -1052,7 +1092,9 @@ export class EditorCore {
       ? this.colors.selected
       : shape.detached || shape.flagged
         ? this.colors.detached
-        : null;
+        : energized
+          ? this.colors.wireEnergized
+          : null;
 
     if (shape.kind === "polyline") {
       const [first, ...rest] = shape.points.map((point) =>

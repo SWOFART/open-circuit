@@ -315,11 +315,20 @@ fn mixed_motor_island_preserves_the_implicitly_coupled_known_answer() {
     .unwrap();
     let mut baseline = Engine::default();
     let CompileResult::Success {
-        run_id: base_id, ..
+        run_id: base_id,
+        layout: base_layout,
+        ..
     } = baseline.compile(request.clone())
     else {
         panic!("motor fixture");
     };
+    // The wire potentials follow every component slot, so the added resistor shifts them; the
+    // component slots keep their offsets and are what this known answer compares.
+    let component_slots = base_layout
+        .slots
+        .iter()
+        .take_while(|slot| slot.quantity != crate::ResultQuantity::RmsPotential)
+        .count();
     let _injection = Injection::start();
     TARGET.set("00000000000f");
     let id = "00000000-0000-4000-8000-00000000000f";
@@ -343,7 +352,10 @@ fn mixed_motor_island_preserves_the_implicitly_coupled_known_answer() {
                 step_count: 1,
             })
             .unwrap();
-        for (a, b) in actual.values.iter().zip(&expected.values) {
+        for (a, b) in actual.values[..component_slots]
+            .iter()
+            .zip(&expected.values[..component_slots])
+        {
             assert!((a - b).abs() < 1e-9, "{a} != {b}");
         }
     }

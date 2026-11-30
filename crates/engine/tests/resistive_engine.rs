@@ -144,7 +144,10 @@ fn divider_matches_golden_values_signs_kcl_and_power_balance() {
         ResultQuantity::Current => slot.unit == Unit::Amp,
         ResultQuantity::AccumulatedI2t => slot.unit == Unit::AmpereSquaredSecond,
         ResultQuantity::AngularVelocity => slot.unit == Unit::RadianPerSecond,
-        ResultQuantity::RmsVoltage | ResultQuantity::MeanVoltage | ResultQuantity::PeakVoltage => {
+        ResultQuantity::RmsVoltage
+        | ResultQuantity::MeanVoltage
+        | ResultQuantity::PeakVoltage
+        | ResultQuantity::RmsPotential => {
             slot.unit == Unit::Volt
         }
         ResultQuantity::RmsCurrent | ResultQuantity::MeanCurrent | ResultQuantity::PeakCurrent => {

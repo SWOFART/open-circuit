@@ -31,6 +31,8 @@ import type {
 import { symbolRegistries } from "../symbols";
 import { motorDirections } from "../editor/motorRotation";
 import { useSymbolStandard } from "./useSymbolStandard";
+import { useShowEnergizedWires } from "./useShowEnergizedWires";
+import { energizedWireIds } from "../editor/wireEnergy";
 import { isTextEntryTarget } from "../editor/canvasInput";
 import { detectPlatform, matchShortcut } from "../editor/shortcuts";
 import { THEMES } from "../theme/tokens";
@@ -667,6 +669,7 @@ export function App({
 
   const theme = useTheme();
   const [symbolStandard, setSymbolStandard] = useSymbolStandard();
+  const [showEnergizedWires, setShowEnergizedWires] = useShowEnergizedWires();
   const registry = symbolRegistries[symbolStandard];
   const themeRef = useRef(theme.theme);
   themeRef.current = theme.theme;
@@ -901,6 +904,24 @@ export function App({
       state.status === "ready" && state.run !== null,
     );
   }, [shownStates, state.status, state.run]);
+
+  // The wires the Engine reports as energized are drawn in the state colour while a run is on
+  // screen and the preference is on; a stopped or failed run, or no run, draws them normally.
+  const energizedWires = useMemo(
+    () =>
+      showEnergizedWires &&
+      state.status === "ready" &&
+      !state.stopped &&
+      state.run !== null &&
+      state.snapshot !== null &&
+      state.run.runId === state.snapshot.metadata.runId
+        ? energizedWireIds(state.run.layout, state.snapshot.values)
+        : new Set<StableId>(),
+    [showEnergizedWires, state],
+  );
+  useEffect(() => {
+    editorRef.current?.setEnergizedWires(energizedWires);
+  }, [energizedWires]);
 
   const runningMotorSnapshot =
     state.status === "ready" && !state.stopped ? state.snapshot : null;
@@ -1223,6 +1244,14 @@ export function App({
               <option value="iec">IEC 60617</option>
               <option value="gost">GOST ESKD</option>
             </select>
+          </label>
+          <label className="theme-switch">
+            <input
+              type="checkbox"
+              checked={showEnergizedWires}
+              onChange={(event) => setShowEnergizedWires(event.target.checked)}
+            />
+            <span>Show energized wires</span>
           </label>
           <ThemeSwitch mode={theme.mode} onChange={theme.setMode} />
           <p className="shell-status">Desktop shell ready</p>

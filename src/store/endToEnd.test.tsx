@@ -318,9 +318,18 @@ describe.skipIf(!recorded)("the real Engine session, end to end", () => {
     const layout = controller.getState().run?.layout;
     const componentIds = new Set(dividerSchematic.components.map((c) => c.id));
 
-    expect(layout?.slots.length).toBe(6);
+    const wireIds = new Set(dividerSchematic.wires.map((w) => w.id));
+    const slots = layout?.slots ?? [];
+    const componentSlots = slots.filter(
+      (slot) => slot.quantity !== "rmsPotential",
+    );
+    const wireSlots = slots.filter((slot) => slot.quantity === "rmsPotential");
 
-    for (const slot of layout?.slots ?? []) {
+    // Two slots per component, then one smoothed RMS potential per wire.
+    expect(componentSlots.length).toBe(6);
+    expect(wireSlots.length).toBe(3);
+
+    for (const slot of componentSlots) {
       expect(componentIds.has(slot.componentId)).toBe(true);
       expect(slot.unit).toBe(slot.quantity === "voltage" ? "volt" : "amp");
       expect(slot.signConvention).toBe(
@@ -328,6 +337,12 @@ describe.skipIf(!recorded)("the real Engine session, end to end", () => {
           ? "voltagePin1MinusPin2"
           : "currentIntoPin1",
       );
+    }
+
+    for (const slot of wireSlots) {
+      expect(wireIds.has(slot.componentId)).toBe(true);
+      expect(slot.unit).toBe("volt");
+      expect(slot.signConvention).toBe("unsigned");
     }
   });
 
