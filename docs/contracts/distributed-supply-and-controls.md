@@ -38,6 +38,67 @@ In project v4, `distributedTerminals` is an optional field on the existing
 integer coordinates. The star source also requires `n`. The delta form has
 only the three phase fields. Omit `distributedTerminals` for compact placement.
 
+## Separate supply terminals
+
+**Decision of the project owner, 2026-11-30** ([#372](https://github.com/SWOFART/open-circuit/issues/372)).
+The parts drawer offers **L1, L2, L3 and N as separate parts**, each placed on its
+own, because many schematics need only some of them (a single-phase drawing needs
+L1 and N). The compact three-phase block stays as a part of its own. In the owner's
+reference drawings a supply line starts with a small open circle and its name,
+runs across the sheet, and the loads hang from it with filled junction dots; there
+is no source block.
+
+A placed terminal is **not a new Engine device and not a new component type**. It
+is the individually placed pin of the document's supply source, and the rules above
+stay: names alone never join conductors or set a voltage, and the Engine, its
+validation of `distributedTerminals` (every terminal present, distinct points, exact
+pin shape) and the project format are **unchanged by this section**. What changes is
+only how the editor fills and draws that field.
+
+- **Placed and parked terminals.** A distributed source always stores a point for
+  every one of its terminals. A terminal that the student has not placed is
+  **parked**: its point lies in the **parking region** (`x <= -1_000_000`, far
+  outside any sheet) and is **distinct** from every other point of the document,
+  parked or placed. The editor allocates a free parking point when it parks a
+  terminal and never draws a parked terminal. A parked pin sits alone on its own
+  node, which is exactly the state of an unwired pin of a compact source, so a
+  parked terminal joins nothing and the Engine reports the same diagnostics for it
+  as for an open pin of a compact source. The editor refuses to place any part,
+  wire point, rail, marker or terminal in the parking region. A `distributedTerminals`
+  value in a saved file is read as it is; a point in the parking region means
+  "not placed" to the editor and nothing else to the Engine.
+- **The source behind a terminal.** Placing a terminal attaches it to the supply source
+  that is selected; with nothing selected, to the document's only supply source;
+  with none, it creates a **distributed star source** with the Stage 9 default
+  parameters and every other terminal parked; with several sources and none selected
+  the editor refuses with a message that says to select one. This choice is editor
+  logic: the Engine receives only the final document. A terminal part for a delta
+  source has no N. The source's amplitude, frequency, phase offset, sequence and series
+  resistance are edited in the Inspector on any of its placed terminals.
+- **Single phase.** L1 and N alone are a single-phase supply of the phase voltage of the
+  star source; L2 and L3 stay parked and open.
+- **Placing, moving and deleting.** Each placement and each drag of a terminal is one
+  history entry. Wires attached to a terminal follow it by the rules of the Stage 2
+  contract. A drag that would put a terminal on a point of another terminal is
+  refused with a message (the terminals of one source must stay distinct). Deleting a
+  terminal parks its pin; a wire that ended on it is left as drawn, with a free end,
+  as for any deleted part. Deleting the **last placed** terminal of a source removes
+  the source in the same history entry, with its Inspector parameters.
+- **Drawing.** A placed terminal is drawn as in the references (a small open circle and
+  its name beside it, in both notations); the compact block keeps its drawing. The
+  names need the text primitive of [#374](https://github.com/SWOFART/open-circuit/issues/374),
+  which comes first or together.
+- **PE is not part of this section.** PE is not a pin of the source. It stays what the
+  first part of this contract says: a separate conductor that the student bonds to an
+  earth electrode of Stage 13, and nothing bonds it silently or joins it to N. Its
+  look in the references (a line that starts with a terminal circle and the name PE) is
+  the terminal marker and the labels of [#375](https://github.com/SWOFART/open-circuit/issues/375);
+  whether PE also gets a part of its own is decided there, together with the
+  Stage 12 rules for a terminal marker.
+- **Assignments.** Distributed presentations stay refused in assignment authoring, as in
+  the first part of this contract, so the source that a terminal creates is a project
+  object only.
+
 ## Coils and contacts
 
 Add a separate two-terminal coil and three driven contact types (NO, NC and
@@ -125,7 +186,13 @@ for teacher restrictions, grading and migration.
    document sources and adaptations.
 4. Implement placement, coil selection, highlighting, rename, deletion,
    clipboard operations and assignment refusals. Test save/reopen and undo.
-5. Add a standalone start-stop example alongside the existing bundled
+5. For the separate terminals, test: the editor allocates distinct parking points and
+   refuses objects in the region; one terminal, two and four placed give the solution
+   of the compact equivalent (L1 with N against a compact source with L2 and L3 open);
+   a parked terminal and an open pin of a compact source give the same Engine
+   diagnostics; drag onto another terminal, delete, undo and redo; save and reopen
+   with parked terminals; the refusal with several sources.
+6. Add a standalone start-stop example alongside the existing bundled
    combined-part examples. From a blank document, wire Stop NC, Start NO,
    one NO seal-in contact in parallel with Start, and a second NO contact
    on an electrically separate load. Start picks up the coil, release
