@@ -87,6 +87,17 @@ function strictlyInside(point: GridPoint, segment: Segment): boolean {
   return onSegment(point, segment) && !isEnd(point, segment);
 }
 
+/** The direction an axis-aligned segment leaves `from` in, towards `to`. */
+function directionOf(from: GridPoint, to: GridPoint): string {
+  return from.x === to.x
+    ? to.y < from.y
+      ? "up"
+      : "down"
+    : to.x < from.x
+      ? "left"
+      : "right";
+}
+
 function isHorizontal(segment: Segment): boolean {
   return segment.a.y === segment.b.y && segment.a.x !== segment.b.x;
 }
@@ -205,14 +216,30 @@ export function analyzeGeometry(
   // is one arm, one that passes through is two, and a pin is one. Two arms are
   // a plain corner or a lead-in. A bare crossing never has an end, pin, or
   // marker, so it is not a candidate; an explicit junction draws its own dot.
-  const arms = (point: GridPoint): number =>
-    (pinCounts.get(keyOf(point)) ?? 0) +
-    segments.reduce(
-      (total, segment) =>
-        total +
-        (isEnd(point, segment) ? 1 : strictlyInside(point, segment) ? 2 : 0),
-      0,
-    );
+  // Arms are counted by the direction they leave in, so conductors that run over each other
+  // (a path that doubles back on itself, wires laid along one another) are one arm, not several:
+  // a dot says where wires branch, not how many segments were drawn.
+  const arms = (point: GridPoint): number => {
+    const directions = new Set<string>();
+    for (const segment of segments) {
+      if (!onSegment(point, segment)) {
+        continue;
+      }
+      const other = isEnd(point, segment)
+        ? samePoint(point, segment.a)
+          ? segment.b
+          : segment.a
+        : null;
+      if (other) {
+        directions.add(directionOf(point, other));
+      } else if (isHorizontal(segment)) {
+        directions.add("left").add("right");
+      } else {
+        directions.add("up").add("down");
+      }
+    }
+    return (pinCounts.get(keyOf(point)) ?? 0) + directions.size;
+  };
   const candidates = new Map<string, GridPoint>();
   for (const point of [
     ...pins,
