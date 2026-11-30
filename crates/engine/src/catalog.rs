@@ -1522,7 +1522,7 @@ pub fn component_catalog() -> ComponentCatalog {
             load_entry(
                 ComponentTypeId::Lamp,
                 "lamp",
-                "H",
+                "P",
                 vec![load_parameter(
                     ParameterId::ResistanceOhms,
                     Unit::Ohm,
@@ -1535,7 +1535,7 @@ pub fn component_catalog() -> ComponentCatalog {
             load_entry(
                 ComponentTypeId::Indicator,
                 "indicator",
-                "H",
+                "P",
                 threshold_load_parameters(2400.0, 12.0),
             ),
             load_entry(

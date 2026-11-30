@@ -297,9 +297,8 @@ export function buildScene(
       )) {
         // A terminal that has not been placed is parked far outside the sheet: not drawn.
         if (isParked(position)) continue;
-        const text = label
-          ? `${label} ${pinId.toUpperCase()}`
-          : pinId.toUpperCase();
+        // The name stands to the left of the line, as in the owner's references: L1, L2, L3, N.
+        const text = pinId.toUpperCase();
         // Each placed terminal is an object of its own: it is selected, moved and deleted alone.
         const owner: SceneOwner = {
           kind: "supplyTerminal",
@@ -317,7 +316,10 @@ export function buildScene(
             kind: "label",
             owner,
             text,
-            position: { x: position.x, y: position.y - 0.65 },
+            position: {
+              x: position.x - 0.35 - railLabelHalfWidth(text),
+              y: position.y,
+            },
             halfWidth: railLabelHalfWidth(text),
           },
         );

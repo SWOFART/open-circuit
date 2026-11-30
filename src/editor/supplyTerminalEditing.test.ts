@@ -194,3 +194,32 @@ describe("the supply terminal tool", () => {
     });
   });
 });
+
+describe("a terminal as the owner draws it", () => {
+  it("is placed with a two-unit wire to the right and its name to the left of the circle", () => {
+    const store = new SchematicDocumentStore(blankSchematic);
+    applyEditorCommand(
+      store,
+      { kind: "placeSupplyTerminal", terminal: "l2", position: { x: 4, y: 6 } },
+      catalog,
+    );
+    const schematic = store.getState().schematic;
+
+    expect(schematic.wires.map((wire) => wire.points)).toEqual([
+      [
+        { x: 4, y: 6 },
+        { x: 6, y: 6 },
+      ],
+    ]);
+    const labels = buildScene(schematic, symbols).shapes.flatMap((shape) =>
+      shape.kind === "label" ? [shape] : [],
+    );
+    expect(labels.map((label) => label.text)).toEqual(["L2"]);
+    expect(labels[0]!.position.x).toBeLessThan(4);
+    expect(labels[0]!.position.y).toBe(6);
+    // One undo removes the terminal and its wire together.
+    expect(store.undo()).toBe(true);
+    expect(store.getState().schematic.wires).toHaveLength(0);
+    expect(store.getState().schematic.components).toHaveLength(0);
+  });
+});

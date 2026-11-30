@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { contactorSymbol } from "./contactor";
 import { pushButtonNcSymbol, pushButtonNoSymbol } from "./pushButton";
+import { switchSpstSymbol } from "./switch";
+import { symbolRegistries } from "./index";
 import type { SymbolPrimitive } from "./types";
 
 // A resistor spans two grid units; the bodies of the older combined parts follow that scale
@@ -71,4 +73,52 @@ describe("the push buttons", () => {
       expect(top(true)).toBeGreaterThan(top(false));
     },
   );
+});
+
+describe("the manual-operation link", () => {
+  const verticalDashes = (marks: readonly SymbolPrimitive[]) =>
+    marks.filter(
+      (mark) =>
+        mark.kind === "polyline" &&
+        mark.points.length === 2 &&
+        mark.points[0]!.x === 0 &&
+        mark.points[1]!.x === 0 &&
+        Math.abs(mark.points[1]!.y - mark.points[0]!.y) <= 0.11,
+    );
+
+  it("is a run of dashes on a push button and on a latching switch", () => {
+    for (const symbol of [pushButtonNoSymbol, pushButtonNcSymbol]) {
+      expect(verticalDashes(symbol.primitives).length).toBeGreaterThanOrEqual(
+        3,
+      );
+    }
+    for (const state of ["open", "closed"] as const) {
+      const marks = switchSpstSymbol.drawn!({
+        kind: "switch",
+        position: state,
+      } as never);
+      expect(verticalDashes(marks).length, state).toBeGreaterThanOrEqual(3);
+    }
+  });
+});
+
+describe("the driven contacts", () => {
+  it("are drawn without a pivot circle, as in the reference pictures", () => {
+    for (const set of [symbolRegistries.iec, symbolRegistries.gost]) {
+      for (const type of [
+        "driven_contact_no",
+        "driven_contact_nc",
+        "driven_contact_changeover",
+      ] as const) {
+        const marks = set[type]!.drawn!({
+          kind: "relay",
+          state: "picked",
+        } as never);
+        expect(
+          marks.some((mark) => mark.kind === "circle"),
+          type,
+        ).toBe(false);
+      }
+    }
+  });
 });

@@ -160,12 +160,9 @@ export const symbolRegistries = {
     push_button_nc: gostPushButtonNc,
     relay_spdt: gostRelay,
     control_coil: gostControlCoilSymbol,
-    driven_contact_no: drivenContactSymbol("driven_contact_no", true),
-    driven_contact_nc: drivenContactSymbol("driven_contact_nc", true),
-    driven_contact_changeover: drivenContactSymbol(
-      "driven_contact_changeover",
-      true,
-    ),
+    driven_contact_no: drivenContactSymbol("driven_contact_no"),
+    driven_contact_nc: drivenContactSymbol("driven_contact_nc"),
+    driven_contact_changeover: drivenContactSymbol("driven_contact_changeover"),
     exposed_part: gostExposedPart,
   },
 } satisfies Record<string, SymbolRegistry>;

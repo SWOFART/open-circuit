@@ -29,7 +29,7 @@ it("draws only the placed terminal of a source, and the scene stays on the sheet
   const labels = scene.shapes.flatMap((shape) =>
     shape.kind === "label" ? [shape.text] : [],
   );
-  expect(labels).toEqual(["G1 L1"]);
+  expect(labels).toEqual(["L1"]);
   const circles = scene.shapes.filter((shape) => shape.kind === "circle");
   expect(circles).toHaveLength(1);
   expect(scene.bounds.minX).toBeGreaterThan(-100);

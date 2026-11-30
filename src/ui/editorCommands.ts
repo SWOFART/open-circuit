@@ -308,11 +308,26 @@ function applyLabelledCommand(
       if (!catalog) {
         throw new Error("The component catalog has not loaded yet.");
       }
-      store.placeSupplyTerminal(command.terminal, command.position, catalog, {
-        ...(command.sourceId === undefined
-          ? {}
-          : { sourceId: command.sourceId }),
-        designate,
+      store.transact(() => {
+        store.placeSupplyTerminal(command.terminal, command.position, catalog, {
+          ...(command.sourceId === undefined
+            ? {}
+            : { sourceId: command.sourceId }),
+          designate,
+        });
+        // The line the terminal starts: a wire two grid units to the right, to which the loads
+        // are connected (as in the references). It is a wire like any other; where it would not
+        // fit the terminal is still placed.
+        try {
+          store.addWire({
+            points: [
+              { x: command.position.x, y: command.position.y },
+              { x: command.position.x + 2, y: command.position.y },
+            ],
+          });
+        } catch {
+          // A wire that cannot be drawn there is left out.
+        }
       });
       return;
     case "moveSupplyTerminals":

@@ -576,7 +576,7 @@
       "searchKeywordKeys": [
         "component.lamp.keywords"
       ],
-      "designatorPrefix": "H",
+      "designatorPrefix": "P",
       "pins": [
         { "id": "p", "role": "unpolarized" },
         { "id": "n", "role": "unpolarized" }
@@ -603,7 +603,7 @@
       "searchKeywordKeys": [
         "component.indicator.keywords"
       ],
-      "designatorPrefix": "H",
+      "designatorPrefix": "P",
       "pins": [
         { "id": "p", "role": "unpolarized" },
         { "id": "n", "role": "unpolarized" }

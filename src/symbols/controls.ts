@@ -75,10 +75,7 @@ type ContactType =
  * The fixed contacts are at the top and the moving blade turns about its pivot at the bottom, as
  * in the IEC tables; the numbers are the terminals of EN 50005 (13-14, 21-22, 11-12-14).
  */
-export function drivenContactSymbol(
-  typeId: ContactType,
-  gost = false,
-): SymbolDefinition {
+export function drivenContactSymbol(typeId: ContactType): SymbolDefinition {
   const changeover = typeId === "driven_contact_changeover";
   const hasNo = typeId !== "driven_contact_nc";
   const hasNc = typeId !== "driven_contact_no";
@@ -95,9 +92,6 @@ export function drivenContactSymbol(
     const marks: SymbolPrimitive[] = [];
     // The lead and the pivot of the blade.
     marks.push(line([0, 1], [pivot.x, pivot.y]));
-    if (!gost) {
-      marks.push({ kind: "circle", center: pivot, radius: 0.06 });
-    }
     // The fixed stems.
     if (hasNo) {
       marks.push(line([noX, -1], [noX, contactY]));
