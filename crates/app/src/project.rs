@@ -11,7 +11,9 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use open_circuit_engine::{Schematic, decode_project_json, validate_project_schematic};
+use open_circuit_engine::{
+    ComponentSpec, Schematic, decode_project_json, validate_project_schematic,
+};
 use tempfile::NamedTempFile;
 
 const PROJECT_EXTENSION: &str = "ocircuit";
@@ -85,6 +87,20 @@ pub(crate) fn prepare_open_project(
     assignment_open: bool,
 ) -> Result<Schematic, String> {
     if assignment_open {
+        if schematic.components.iter().any(|component| {
+            matches!(
+                component,
+                ComponentSpec::ControlCoil { .. }
+                    | ComponentSpec::DrivenContactNo { .. }
+                    | ComponentSpec::DrivenContactNc { .. }
+                    | ComponentSpec::DrivenContactChangeover { .. }
+            )
+        }) {
+            return Err(
+                "This project contains linked controls. Leave assignment mode to open it."
+                    .to_owned(),
+            );
+        }
         if schematic.components.iter().any(|component| {
             matches!(
                 component,

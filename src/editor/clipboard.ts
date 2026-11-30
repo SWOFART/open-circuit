@@ -12,6 +12,7 @@ import type { SymbolRegistry } from "../symbols";
 import { emptyDocumentation } from "./documentation";
 import { placeComponent, resolvePinPositions } from "./geometry";
 import type { SelectionTarget } from "./hitTest";
+import { isDrivenContact } from "./linkedControls";
 import { bodyBounds } from "./transform";
 
 // Copy, cut, paste and duplicate (docs/contracts/stage-16-editor-improvements.md section 4).
@@ -240,7 +241,7 @@ function decodeSchematic(value: unknown, catalog: ComponentCatalog) {
     "components",
     ["typeId", "id", "position", "rotationDeg", "parameters"],
     "part",
-    ["mirrored", "distributedTerminals"],
+    ["mirrored", "distributedTerminals", "driverCoilId"],
   ).map((item): ComponentSpec => {
     unique(item.id);
     const position = gridPoint(item.position);
@@ -259,6 +260,17 @@ function decodeSchematic(value: unknown, catalog: ComponentCatalog) {
       )
     ) {
       refuse("part");
+    }
+    const driver = item.driverCoilId;
+    if (isDrivenContact(item.typeId as ComponentSpec["typeId"])) {
+      if (
+        typeof driver !== "string" ||
+        !UUID.test(driver) ||
+        driver === item.id
+      )
+        refuse("driven contact");
+    } else if (driver !== undefined) {
+      refuse("part with an unexpected coil binding");
     }
     let distributedTerminals;
     if (item.distributedTerminals !== undefined) {
@@ -291,6 +303,7 @@ function decodeSchematic(value: unknown, catalog: ComponentCatalog) {
       // An unmirrored part has no field, whichever way the text spelled it.
       ...(item.mirrored === true ? { mirrored: true } : {}),
       ...(distributedTerminals ? { distributedTerminals } : {}),
+      ...(typeof driver === "string" ? { driverCoilId: driver } : {}),
       parameters: { ...parameters },
     } as ComponentSpec;
   });

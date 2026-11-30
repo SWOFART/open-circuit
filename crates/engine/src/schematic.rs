@@ -312,6 +312,23 @@ pub struct RelayParameters {
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export, export_to = "ControlCoilParameters.ts")]
+pub struct ControlCoilParameters {
+    pub coil_resistance_ohms: f64,
+    pub coil_inductance_henries: f64,
+    pub pickup_current_amps: f64,
+    pub dropout_current_amps: f64,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export, export_to = "DrivenContactParameters.ts")]
+pub struct DrivenContactParameters {
+    pub closed_contact_resistance_ohms: f64,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[ts(export, export_to = "ContactorThreePoleParameters.ts")]
 pub struct ContactorThreePoleParameters {
     pub coil_resistance_ohms: f64,
@@ -1049,6 +1066,49 @@ pub enum ComponentSpec {
         mirrored: Option<bool>,
         parameters: PushButtonParameters,
     },
+    ControlCoil {
+        id: StableId,
+        position: GridPoint,
+        #[ts(type = "0 | 90 | 180 | 270")]
+        rotation_deg: u16,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        mirrored: Option<bool>,
+        parameters: ControlCoilParameters,
+    },
+    DrivenContactNo {
+        id: StableId,
+        position: GridPoint,
+        #[ts(type = "0 | 90 | 180 | 270")]
+        rotation_deg: u16,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        mirrored: Option<bool>,
+        driver_coil_id: StableId,
+        parameters: DrivenContactParameters,
+    },
+    DrivenContactNc {
+        id: StableId,
+        position: GridPoint,
+        #[ts(type = "0 | 90 | 180 | 270")]
+        rotation_deg: u16,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        mirrored: Option<bool>,
+        driver_coil_id: StableId,
+        parameters: DrivenContactParameters,
+    },
+    DrivenContactChangeover {
+        id: StableId,
+        position: GridPoint,
+        #[ts(type = "0 | 90 | 180 | 270")]
+        rotation_deg: u16,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        mirrored: Option<bool>,
+        driver_coil_id: StableId,
+        parameters: DrivenContactParameters,
+    },
     Contactor {
         id: StableId,
         position: GridPoint,
@@ -1185,6 +1245,16 @@ impl ComponentSpec {
             _ => None,
         }
     }
+
+    pub(crate) fn driver_coil_id(&self) -> Option<&StableId> {
+        match self {
+            Self::DrivenContactNo { driver_coil_id, .. }
+            | Self::DrivenContactNc { driver_coil_id, .. }
+            | Self::DrivenContactChangeover { driver_coil_id, .. } => Some(driver_coil_id),
+            _ => None,
+        }
+    }
+
     pub fn id(&self) -> &StableId {
         match self {
             Self::BjtNpn { id, .. }
@@ -1225,6 +1295,10 @@ impl ComponentSpec {
             | Self::PushButtonNo { id, .. }
             | Self::PushButtonNc { id, .. }
             | Self::Contactor { id, .. }
+            | Self::ControlCoil { id, .. }
+            | Self::DrivenContactNo { id, .. }
+            | Self::DrivenContactNc { id, .. }
+            | Self::DrivenContactChangeover { id, .. }
             | Self::ContactorThreePole { id, .. }
             | Self::BreakerThreePole { id, .. }
             | Self::ThermalOverloadThreePole { id, .. }
@@ -1279,6 +1353,10 @@ impl ComponentSpec {
             | Self::PushButtonNo { position, .. }
             | Self::PushButtonNc { position, .. }
             | Self::Contactor { position, .. }
+            | Self::ControlCoil { position, .. }
+            | Self::DrivenContactNo { position, .. }
+            | Self::DrivenContactNc { position, .. }
+            | Self::DrivenContactChangeover { position, .. }
             | Self::ContactorThreePole { position, .. }
             | Self::BreakerThreePole { position, .. }
             | Self::ThermalOverloadThreePole { position, .. }
@@ -1333,6 +1411,10 @@ impl ComponentSpec {
             | Self::PushButtonNo { rotation_deg, .. }
             | Self::PushButtonNc { rotation_deg, .. }
             | Self::Contactor { rotation_deg, .. }
+            | Self::ControlCoil { rotation_deg, .. }
+            | Self::DrivenContactNo { rotation_deg, .. }
+            | Self::DrivenContactNc { rotation_deg, .. }
+            | Self::DrivenContactChangeover { rotation_deg, .. }
             | Self::ContactorThreePole { rotation_deg, .. }
             | Self::BreakerThreePole { rotation_deg, .. }
             | Self::ThermalOverloadThreePole { rotation_deg, .. }
@@ -1390,6 +1472,10 @@ impl ComponentSpec {
             | Self::PushButtonNo { mirrored, .. }
             | Self::PushButtonNc { mirrored, .. }
             | Self::Contactor { mirrored, .. }
+            | Self::ControlCoil { mirrored, .. }
+            | Self::DrivenContactNo { mirrored, .. }
+            | Self::DrivenContactNc { mirrored, .. }
+            | Self::DrivenContactChangeover { mirrored, .. }
             | Self::ContactorThreePole { mirrored, .. }
             | Self::BreakerThreePole { mirrored, .. }
             | Self::ThermalOverloadThreePole { mirrored, .. }
@@ -1444,6 +1530,10 @@ impl ComponentSpec {
             Self::PushButtonNo { .. } => ComponentTypeId::PushButtonNo,
             Self::PushButtonNc { .. } => ComponentTypeId::PushButtonNc,
             Self::Contactor { .. } => ComponentTypeId::Contactor,
+            Self::ControlCoil { .. } => ComponentTypeId::ControlCoil,
+            Self::DrivenContactNo { .. } => ComponentTypeId::DrivenContactNo,
+            Self::DrivenContactNc { .. } => ComponentTypeId::DrivenContactNc,
+            Self::DrivenContactChangeover { .. } => ComponentTypeId::DrivenContactChangeover,
             Self::ContactorThreePole { .. } => ComponentTypeId::ContactorThreePole,
             Self::BreakerThreePole { .. } => ComponentTypeId::BreakerThreePole,
             Self::ThermalOverloadThreePole { .. } => ComponentTypeId::ThermalOverloadThreePole,
@@ -1886,6 +1976,30 @@ impl ComponentSpec {
                 ),
                 (ParameterId::DelaySeconds, parameters.delay_seconds),
             ],
+            Self::ControlCoil { parameters, .. } => vec![
+                (
+                    ParameterId::CoilResistanceOhms,
+                    parameters.coil_resistance_ohms,
+                ),
+                (
+                    ParameterId::CoilInductanceHenries,
+                    parameters.coil_inductance_henries,
+                ),
+                (
+                    ParameterId::PickupCurrentAmps,
+                    parameters.pickup_current_amps,
+                ),
+                (
+                    ParameterId::DropoutCurrentAmps,
+                    parameters.dropout_current_amps,
+                ),
+            ],
+            Self::DrivenContactNo { parameters, .. }
+            | Self::DrivenContactNc { parameters, .. }
+            | Self::DrivenContactChangeover { parameters, .. } => vec![(
+                ParameterId::ClosedContactResistanceOhms,
+                parameters.closed_contact_resistance_ohms,
+            )],
             Self::RelaySpdt { parameters, .. } | Self::Contactor { parameters, .. } => vec![
                 (
                     ParameterId::CoilResistanceOhms,
@@ -2069,7 +2183,25 @@ impl Schematic {
 
         let mut ids = HashMap::new();
         let catalog = component_catalog();
+        let coil_ids: HashSet<_> = self
+            .components
+            .iter()
+            .filter_map(|component| match component {
+                ComponentSpec::ControlCoil { id, .. } => Some(id),
+                _ => None,
+            })
+            .collect();
         for component in &self.components {
+            if let Some(driver) = component.driver_coil_id()
+                && (driver == component.id() || !coil_ids.contains(driver))
+            {
+                diagnostics.push(Diagnostic::error(
+                    DiagnosticCode::InvalidParameter,
+                    vec![DiagnosticReference::Component {
+                        component_id: component.id().clone(),
+                    }],
+                ));
+            }
             record_id(
                 &mut ids,
                 component.id(),
@@ -2117,6 +2249,10 @@ impl Schematic {
             | ComponentSpec::PushButtonNo { rotation_deg, .. }
             | ComponentSpec::PushButtonNc { rotation_deg, .. }
             | ComponentSpec::Contactor { rotation_deg, .. }
+            | ComponentSpec::ControlCoil { rotation_deg, .. }
+            | ComponentSpec::DrivenContactNo { rotation_deg, .. }
+            | ComponentSpec::DrivenContactNc { rotation_deg, .. }
+            | ComponentSpec::DrivenContactChangeover { rotation_deg, .. }
             | ComponentSpec::ContactorThreePole { rotation_deg, .. }
             | ComponentSpec::BreakerThreePole { rotation_deg, .. }
             | ComponentSpec::ThermalOverloadThreePole { rotation_deg, .. }
@@ -2201,6 +2337,10 @@ impl Schematic {
                 )),
                 ComponentSpec::RelaySpdt { parameters, .. }
                 | ComponentSpec::Contactor { parameters, .. } => Some((
+                    parameters.dropout_current_amps,
+                    parameters.pickup_current_amps,
+                )),
+                ComponentSpec::ControlCoil { parameters, .. } => Some((
                     parameters.dropout_current_amps,
                     parameters.pickup_current_amps,
                 )),

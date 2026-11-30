@@ -48,6 +48,31 @@ terminal and mutually exclusive NO and NC branches. Preserve the existing
 combined relay and contactor types, their faults and their saved behavior.
 Combined parts cannot drive the new contacts.
 
+The project v4 component IDs are `control_coil`, `driven_contact_no`,
+`driven_contact_nc` and `driven_contact_changeover`. A coil has `a1` and
+`a2` pins. A contact has a `common` pin and the applicable
+`normally_open` and `normally_closed` pins. A contact requires a
+`driverCoilId` at the component level. A coil exposes the Stage 6 coil
+resistance, inductance, pickup and dropout parameters. The only contact
+parameter is the closed contact resistance.
+
+The coil reports voltage and current from `a1` to `a2`, plus pickup
+state and last transition time. A contact reports the driver state and
+transition time alongside its own voltage and current for each applicable
+branch, measured from `common` to that branch's other pin. An open branch
+reports zero current. These states use the existing released/picked relay
+frame record, keyed to the component whose result is being reported.
+
+The symbols are original adaptations of the coil and basic contact forms
+listed in the [symbol references](schematic-symbol-references.md).
+
+| Catalog part | IEC reference | GOST ESKD reference |
+| --- | --- | --- |
+| Control coil | S00305 | 2.756-76, Table 1 item 1 |
+| Driven normally open contact | S00227 | 2.755-87 §1.3 item 1 |
+| Driven normally closed contact | S00229 | 2.755-87 §1.3 item 2 |
+| Driven changeover contact | S00230 | 2.755-87 §1.3 item 3 |
+
 Each separate coil has a unique saved designator. Choose it from a list
 when placing or rebinding a contact. Save the coil's stable component ID
 as the binding and derive the visible contact label from its current

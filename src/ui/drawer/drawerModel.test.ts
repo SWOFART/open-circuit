@@ -44,6 +44,10 @@ describe("the drawer list", () => {
       "relay_on_delay",
       "relay_off_delay",
       "contactor",
+      "control_coil",
+      "driven_contact_no",
+      "driven_contact_nc",
+      "driven_contact_changeover",
       "contactor_three_pole",
     ]);
   });

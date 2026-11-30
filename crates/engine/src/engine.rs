@@ -27,12 +27,13 @@ use crate::{
     devices::SelectorDevice,
     devices::{
         BreakerDevice, BreakerState, CapacitorDevice, CapacitorMode, ContactorDevice,
-        ContactorPoles, DcVoltageSourceDevice, Device, DeviceResult, FrequencyConverterDevice,
-        FuseDevice, IndicatorDevice, IndicatorRule, InductionMotorDevice, InductorDevice,
-        InductorMode, LedDevice, LinkedContacts, LinkedPole, MosfetDevice, MotorInterval,
-        MotorParameters, OpAmpDevice, OverloadDevice, OverloadState, PmdcMotorDevice,
-        PmdcMotorMode, RcdDevice, RcdState, RelayCoilMode, RelayDevice, ResistorDevice, Terminals,
-        ThreePhaseSourceDevice, WattmeterDevice, ZenerDevice, component_diagnostic, motor_history,
+        ContactorPoles, ControlCoilDevice, DcVoltageSourceDevice, Device, DeviceResult,
+        DrivenContactDevice, FrequencyConverterDevice, FuseDevice, IndicatorDevice, IndicatorRule,
+        InductionMotorDevice, InductorDevice, InductorMode, LedDevice, LinkedContacts, LinkedPole,
+        MosfetDevice, MotorInterval, MotorParameters, OpAmpDevice, OverloadDevice, OverloadState,
+        PmdcMotorDevice, PmdcMotorMode, RcdDevice, RcdState, RelayCoilMode, RelayDevice,
+        ResistorDevice, Terminals, ThreePhaseSourceDevice, WattmeterDevice, ZenerDevice,
+        component_diagnostic, motor_history,
     },
     faults::FaultOverlay,
     mna::{MnaSystem, NodeVariables},
@@ -153,6 +154,7 @@ pub(crate) const EXPOSED_PART_RESISTANCE_OHMS: f64 = 1.0e9;
 #[derive(Clone)]
 struct DeviceSpec {
     component_id: StableId,
+    driver_coil_id: Option<StableId>,
     terminals: Terminals,
     model: DeviceModel,
 }
@@ -242,6 +244,14 @@ enum DeviceModel {
         common_node: usize,
         normally_open_node: usize,
         normally_closed_node: usize,
+    },
+    ControlCoil {
+        coil_resistance_ohms: f64,
+        coil_inductance_henries: f64,
+    },
+    DrivenContact {
+        resistance: f64,
+        poles: [Option<LinkedPole>; 2],
     },
     Fuse {
         intact_resistance_ohms: f64,
@@ -1931,6 +1941,22 @@ fn local_adjacency(
                 };
                 connect(common_node, active);
             }
+            DeviceModel::ControlCoil { .. } => {
+                if !matches!(mode, SolveMode::InitialState(states) if states.relays.contains_key(&spec.component_id))
+                {
+                    connect(spec.terminals.pin1, spec.terminals.pin2);
+                }
+            }
+            DeviceModel::DrivenContact { poles, .. } => {
+                let picked = control_state(spec, mode).0 == RelayContactState::Picked;
+                for pole in poles
+                    .iter()
+                    .flatten()
+                    .filter(|pole| pole.closed_when_active == picked)
+                {
+                    connect(pole.terminals.pin1, pole.terminals.pin2);
+                }
+            }
             DeviceModel::Selector {
                 throws, selected, ..
             } => {
@@ -2123,12 +2149,20 @@ fn build_device_specs(
             (PinId::CoilPositive, PinId::CoilNegative)
         } else if matches!(
             component,
-            ComponentSpec::Contactor { .. }
+            ComponentSpec::ControlCoil { .. }
+                | ComponentSpec::Contactor { .. }
                 | ComponentSpec::ContactorThreePole { .. }
                 | ComponentSpec::RelayOnDelay { .. }
                 | ComponentSpec::RelayOffDelay { .. }
         ) {
             (PinId::A1, PinId::A2)
+        } else if component.driver_coil_id().is_some() {
+            let other = if matches!(component, ComponentSpec::DrivenContactNc { .. }) {
+                PinId::NormallyClosed
+            } else {
+                PinId::NormallyOpen
+            };
+            (PinId::Common, other)
         } else if matches!(
             component,
             ComponentSpec::BreakerThreePole { .. }
@@ -2585,6 +2619,33 @@ fn build_device_specs(
                     normally_closed_node,
                 }
             }
+            ComponentSpec::ControlCoil { parameters, .. } => DeviceModel::ControlCoil {
+                coil_resistance_ohms: parameters.coil_resistance_ohms,
+                coil_inductance_henries: parameters.coil_inductance_henries,
+            },
+            ComponentSpec::DrivenContactNo { parameters, .. }
+            | ComponentSpec::DrivenContactNc { parameters, .. }
+            | ComponentSpec::DrivenContactChangeover { parameters, .. } => {
+                let poles = [
+                    ("normally_open", PinId::NormallyOpen, true),
+                    ("normally_closed", PinId::NormallyClosed, false),
+                ]
+                .map(|(id, other, closed_when_active)| {
+                    let group = PinGroup {
+                        id,
+                        pins: [PinId::Common, other],
+                    };
+                    group.resolve(node_for_pin).map(|terminals| LinkedPole {
+                        group,
+                        terminals,
+                        closed_when_active,
+                    })
+                });
+                DeviceModel::DrivenContact {
+                    resistance: parameters.closed_contact_resistance_ohms,
+                    poles,
+                }
+            }
             ComponentSpec::BreakerThreePole { parameters, .. } => {
                 let Some(poles) = resolve_power_poles(node_for_pin) else {
                     diagnostics.push(component_diagnostic(
@@ -2885,6 +2946,7 @@ fn build_device_specs(
         };
         specs.push(DeviceSpec {
             component_id: component.id().clone(),
+            driver_coil_id: component.driver_coil_id().cloned(),
             terminals,
             model,
         });
@@ -2894,6 +2956,15 @@ fn build_device_specs(
     } else {
         Ok(specs)
     }
+}
+
+fn control_state(spec: &DeviceSpec, mode: SolveMode<'_>) -> (RelayContactState, Option<f64>) {
+    let id = spec.driver_coil_id.as_ref().unwrap_or(&spec.component_id);
+    mode.states()
+        .and_then(|states| states.relays.get(id))
+        .map_or((RelayContactState::Released, None), |state| {
+            (state.state, state.last_transition_time_seconds)
+        })
 }
 
 fn resolve_power_poles(node_for_pin: impl Fn(PinId) -> Option<usize>) -> Option<[LinkedPole; 3]> {
@@ -3262,6 +3333,54 @@ fn make_device(
                 inductance_henries,
                 inductor_mode,
             ))
+        }
+        DeviceModel::ControlCoil {
+            coil_resistance_ohms,
+            coil_inductance_henries,
+        } => {
+            let (state, last_transition_time_seconds) = control_state(spec, mode);
+            let prior = mode
+                .states()
+                .and_then(|states| states.relays.get(&spec.component_id));
+            let coil_mode = match mode {
+                SolveMode::OperatingPoint => RelayCoilMode::OperatingPoint,
+                SolveMode::InitialState(_) => {
+                    prior.map_or(RelayCoilMode::OperatingPoint, |history| {
+                        RelayCoilMode::Initial {
+                            current_amps: history.current_amps,
+                        }
+                    })
+                }
+                SolveMode::Transient {
+                    step_seconds,
+                    integration_method,
+                    ..
+                } => RelayCoilMode::Transient {
+                    step_seconds,
+                    integration_method,
+                    start_current_amps: prior.map_or(0.0, |history| history.current_amps),
+                    start_voltage_volts: prior.map_or(0.0, |history| history.voltage_volts),
+                },
+            };
+            Box::new(ControlCoilDevice {
+                component_id: spec.component_id.clone(),
+                terminals: spec.terminals,
+                resistance: coil_resistance_ohms,
+                inductance: coil_inductance_henries,
+                state,
+                last_transition_time_seconds,
+                mode: coil_mode,
+            })
+        }
+        DeviceModel::DrivenContact { resistance, poles } => {
+            let (state, last_transition_time_seconds) = control_state(spec, mode);
+            Box::new(DrivenContactDevice {
+                component_id: spec.component_id.clone(),
+                poles: poles.into_iter().flatten().collect(),
+                resistance,
+                state,
+                last_transition_time_seconds,
+            })
         }
         DeviceModel::RelaySpdt {
             coil_resistance_ohms,
@@ -3858,7 +3977,9 @@ fn check_initial_state_constraints(
                     .motors
                     .get(&spec.component_id)
                     .map(|state| state.armature_current_amps),
-                DeviceModel::RelaySpdt { .. } | DeviceModel::Contactor { .. }
+                DeviceModel::RelaySpdt { .. }
+                | DeviceModel::Contactor { .. }
+                | DeviceModel::ControlCoil { .. }
                     if has_grouped_fixed_currents =>
                 {
                     states
@@ -4364,6 +4485,21 @@ pub(crate) fn update_parameter(
         },
         ComponentSpec::Inductor { parameters, .. } => match parameter_id {
             ParameterId::InductanceHenries => parameters.inductance_henries = value,
+            _ => return false,
+        },
+        ComponentSpec::ControlCoil { parameters, .. } => match parameter_id {
+            ParameterId::CoilResistanceOhms => parameters.coil_resistance_ohms = value,
+            ParameterId::CoilInductanceHenries => parameters.coil_inductance_henries = value,
+            ParameterId::PickupCurrentAmps => parameters.pickup_current_amps = value,
+            ParameterId::DropoutCurrentAmps => parameters.dropout_current_amps = value,
+            _ => return false,
+        },
+        ComponentSpec::DrivenContactNo { parameters, .. }
+        | ComponentSpec::DrivenContactNc { parameters, .. }
+        | ComponentSpec::DrivenContactChangeover { parameters, .. } => match parameter_id {
+            ParameterId::ClosedContactResistanceOhms => {
+                parameters.closed_contact_resistance_ohms = value
+            }
             _ => return false,
         },
         ComponentSpec::RelaySpdt { parameters, .. }

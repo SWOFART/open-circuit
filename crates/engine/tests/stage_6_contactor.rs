@@ -1,5 +1,6 @@
 //! Stage 6 contactor (docs/contracts/stage-6-control-circuits.md sections 3.2, 5, and 8).
 
+use open_circuit_engine::schematic::{ControlCoilParameters, DrivenContactParameters};
 use open_circuit_engine::{
     AdvanceRequest, CompileRequest, CompileResult, ComponentGeometry, ComponentSpec,
     DcVoltageSourceParameters, DeviceState, DiagnosticCode, Engine, FaultKind, FaultSpec,
@@ -548,6 +549,164 @@ fn the_contacts_are_isolated_from_the_coil_and_from_each_other() {
         12.0 / 100.1,
         "load current",
     );
+}
+
+#[test]
+fn standalone_coil_changes_contacts_in_other_islands_at_one_event() {
+    const NO: &str = "00000000-0000-4000-8000-000000000013";
+    const NC: &str = "00000000-0000-4000-8000-000000000014";
+    const CHANGEOVER: &str = "00000000-0000-4000-8000-000000000015";
+    let (ground_a, ground_b, ground_c) = (point(0, 10), point(20, 10), point(40, 10));
+    let coil = Part {
+        spec: ComponentSpec::ControlCoil {
+            id: id(QA),
+            position: point(0, 0),
+            rotation_deg: 0,
+            mirrored: None,
+            parameters: ControlCoilParameters {
+                coil_resistance_ohms: 100.0,
+                coil_inductance_henries: 0.01,
+                pickup_current_amps: 0.04,
+                dropout_current_amps: 0.02,
+            },
+        },
+        pins: vec![("a1", point(0, 0)), ("a2", ground_a)],
+    };
+    let normally_open = Part {
+        spec: ComponentSpec::DrivenContactNo {
+            id: id(NO),
+            position: point(20, 0),
+            rotation_deg: 0,
+            mirrored: None,
+            driver_coil_id: id(QA),
+            parameters: DrivenContactParameters {
+                closed_contact_resistance_ohms: 0.1,
+            },
+        },
+        pins: vec![("common", point(20, 0)), ("normally_open", point(20, 4))],
+    };
+    let normally_closed = Part {
+        spec: ComponentSpec::DrivenContactNc {
+            id: id(NC),
+            position: point(40, 0),
+            rotation_deg: 0,
+            mirrored: None,
+            driver_coil_id: id(QA),
+            parameters: DrivenContactParameters {
+                closed_contact_resistance_ohms: 0.1,
+            },
+        },
+        pins: vec![("common", point(40, 0)), ("normally_closed", point(40, 4))],
+    };
+    let changeover = Part {
+        spec: ComponentSpec::DrivenContactChangeover {
+            id: id(CHANGEOVER),
+            position: point(60, 0),
+            rotation_deg: 0,
+            mirrored: None,
+            driver_coil_id: id(QA),
+            parameters: DrivenContactParameters {
+                closed_contact_resistance_ohms: 0.1,
+            },
+        },
+        pins: vec![
+            ("common", point(60, 0)),
+            ("normally_open", point(60, 4)),
+            ("normally_closed", point(63, 4)),
+        ],
+    };
+    let circuit = request(
+        vec![
+            source(SOURCE, 5.0, point(0, 0), ground_a),
+            coil,
+            source(LOAD_SOURCE, 12.0, point(20, 0), ground_b),
+            normally_open,
+            resistor(LOAD, 100.0, point(20, 4), ground_b),
+            source(START, 9.0, point(40, 0), ground_c),
+            normally_closed,
+            resistor(STOP, 100.0, point(40, 4), ground_c),
+            source(
+                "00000000-0000-4000-8000-000000000016",
+                6.0,
+                point(60, 0),
+                point(60, 10),
+            ),
+            changeover,
+            resistor(
+                "00000000-0000-4000-8000-000000000017",
+                100.0,
+                point(60, 4),
+                point(60, 10),
+            ),
+            resistor(
+                "00000000-0000-4000-8000-000000000018",
+                200.0,
+                point(63, 4),
+                point(60, 10),
+            ),
+        ],
+        &[ground_a],
+        "linked-islands",
+    );
+    let netlist =
+        open_circuit_engine::netlist::derive_netlist(&circuit.schematic, &circuit.geometry)
+            .unwrap();
+    assert_eq!(netlist.islands.len(), 4);
+    for invalid_driver in [NO, SOURCE, "00000000-0000-4000-8000-000000000099"] {
+        let mut invalid = circuit.clone();
+        let ComponentSpec::DrivenContactNo { driver_coil_id, .. } =
+            &mut invalid.schematic.components[3]
+        else {
+            panic!("normally open contact");
+        };
+        *driver_coil_id = id(invalid_driver);
+        assert!(matches!(
+            Engine::default().compile(invalid),
+            CompileResult::Failure { .. }
+        ));
+    }
+    let mut run = Run::new(circuit);
+    assert!((run.value(&format!("{NO}/normally_open/current")) - 12.0 / 100.1).abs() < 1e-9);
+    assert_eq!(run.value(&format!("{NC}/normally_closed/current")), 0.0);
+    assert!((run.value(&format!("{CHANGEOVER}/normally_open/current")) - 6.0 / 100.1).abs() < 1e-9);
+    assert_eq!(
+        run.value(&format!("{CHANGEOVER}/normally_closed/current")),
+        0.0
+    );
+    run.advance_to(4);
+    run.set_parameter(SOURCE, ParameterId::VoltageVolts, 0.0);
+    run.advance_to(8);
+    assert_eq!(run.value(&format!("{NO}/normally_open/current")), 0.0);
+    assert!((run.value(&format!("{NC}/normally_closed/current")) - 9.0 / 100.1).abs() < 1e-9);
+    assert_eq!(
+        run.value(&format!("{CHANGEOVER}/normally_open/current")),
+        0.0
+    );
+    assert!(
+        (run.value(&format!("{CHANGEOVER}/normally_closed/current")) - 6.0 / 200.1).abs() < 1e-9
+    );
+    let transition = |component: &str| {
+        run.snapshot
+            .states
+            .iter()
+            .find_map(|output| match output {
+                DeviceState::Relay {
+                    component_id,
+                    state: RelayContactState::Released,
+                    last_transition_time_seconds,
+                } if component_id.as_str() == component => *last_transition_time_seconds,
+                _ => None,
+            })
+            .unwrap_or_else(|| {
+                panic!(
+                    "{component} released with an event time: {:?}",
+                    run.snapshot.states
+                )
+            })
+    };
+    assert_eq!(transition(QA), transition(NO));
+    assert_eq!(transition(QA), transition(NC));
+    assert_eq!(transition(QA), transition(CHANGEOVER));
 }
 
 #[test]

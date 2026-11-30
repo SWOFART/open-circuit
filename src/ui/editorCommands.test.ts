@@ -4,6 +4,7 @@ import losslessLc from "../../tests/golden/stage-3-lossless-lc.schematic.json";
 import rcCharge from "../../tests/golden/stage-3-rc-charge.schematic.json";
 import { commandForIntent } from "../editor/commands";
 import { resolvePinPositions } from "../editor/geometry";
+import { isDrivenContact } from "../editor/linkedControls";
 import type { ComponentCatalog } from "../generated/ComponentCatalog";
 import type { ComponentTypeId } from "../generated/ComponentTypeId";
 import type { Schematic } from "../generated/Schematic";
@@ -59,13 +60,39 @@ describe("applying canvas commands to the document", () => {
   it.each(catalog.componentTypes.filter((entry) => symbols[entry.typeId]))(
     "places a $typeId the store accepts, with pins on the grid",
     (entry) => {
-      const store = createStore();
+      const binding = isDrivenContact(entry.typeId)
+        ? { driverCoilId: "00000000-0000-4000-8000-0000000000c0" }
+        : {};
+      const store = binding.driverCoilId
+        ? new SchematicDocumentStore(
+            {
+              ...dividerSchematic,
+              components: [
+                ...dividerSchematic.components,
+                {
+                  id: binding.driverCoilId,
+                  typeId: "control_coil",
+                  position: { x: 30, y: 0 },
+                  rotationDeg: 0,
+                  parameters: {
+                    coilResistanceOhms: 100,
+                    coilInductanceHenries: 0.01,
+                    pickupCurrentAmps: 0.04,
+                    dropoutCurrentAmps: 0.02,
+                  },
+                },
+              ],
+            },
+            () => NEW_ID,
+          )
+        : createStore();
 
       applyEditorCommand(
         store,
         {
           kind: "placeComponent",
           typeId: entry.typeId,
+          ...binding,
           position: { x: 20, y: -6 },
           rotationDeg: 90,
         },
@@ -78,6 +105,7 @@ describe("applying canvas commands to the document", () => {
       expect(placed).toMatchObject({
         id: NEW_ID,
         typeId: entry.typeId,
+        ...binding,
         position: { x: 20, y: -6 },
         rotationDeg: 90,
         parameters: defaultParameters(catalog, entry.typeId),

@@ -28,6 +28,7 @@ export type EditorCommand =
   | {
       readonly kind: "placeComponent";
       readonly typeId: ComponentTypeId;
+      readonly driverCoilId?: StableId;
       readonly position: GridPoint;
       readonly rotationDeg: Rotation;
     }
@@ -48,6 +49,7 @@ export type EditorCommand =
       readonly kind: "paste";
       readonly schematic: ClipboardSchematic;
       readonly delta: GridPoint;
+      readonly replacementCoilId?: StableId;
     }
   | { readonly kind: "addWire"; readonly points: readonly GridPoint[] }
   | {

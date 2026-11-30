@@ -17,6 +17,7 @@ import type { ReferenceMarkerSpec } from "../generated/ReferenceMarkerSpec";
 import type { Schematic } from "../generated/Schematic";
 import type { SheetSpec } from "../generated/SheetSpec";
 import type { StableId } from "../generated/StableId";
+import { isDrivenContact } from "../editor/linkedControls";
 import type { TitleBlock } from "../generated/TitleBlock";
 import { emptyDocumentation } from "../editor/documentation";
 import type { ClipboardSchematic } from "../editor/clipboard";
@@ -435,6 +436,11 @@ export class SchematicDocumentStore {
     }
     assertComponentParameters(component, catalog);
     assertMirrorFlag(component);
+    if (isDrivenContact(component.typeId)) {
+      this.assertDriver(
+        "driverCoilId" in component ? component.driverCoilId : undefined,
+      );
+    }
 
     const id = this.nextId();
     const created = {
@@ -450,16 +456,17 @@ export class SchematicDocumentStore {
       );
     }
     if (created.mirrored !== true) delete created.mirrored;
-    const designator = options.designate
-      ? nextDesignator(
-          catalog.componentTypes.find(
-            (entry) => entry.typeId === created.typeId,
-          )?.designatorPrefix ?? "",
-          this.schematic.documentation.designators.map(
-            (entry) => entry.designator,
-          ),
-        )
-      : null;
+    const designator =
+      options.designate || component.typeId === "control_coil"
+        ? nextDesignator(
+            catalog.componentTypes.find(
+              (entry) => entry.typeId === created.typeId,
+            )?.designatorPrefix ?? "",
+            this.schematic.documentation.designators.map(
+              (entry) => entry.designator,
+            ),
+          )
+        : null;
     this.commit((draft) => {
       draft.components.push(created);
       if (designator !== null) {
@@ -707,6 +714,16 @@ export class SchematicDocumentStore {
   }
 
   removeComponent(id: StableId): void {
+    if (
+      !this.batch &&
+      this.schematic.components.some(
+        (component) =>
+          "driverCoilId" in component && component.driverCoilId === id,
+      )
+    )
+      throw new Error(
+        "Remove or rebind the coil's contacts before deleting it.",
+      );
     this.commitTopology((draft) => {
       const index = draft.components.findIndex((item) => item.id === id);
       if (index < 0) throw new Error(`Component ${id} does not exist.`);
@@ -793,6 +810,28 @@ export class SchematicDocumentStore {
   }
 
   /** Changes the drawing of one source without changing its electrical parameters. */
+  private assertDriver(driverCoilId: StableId | undefined): void {
+    if (
+      !this.schematic.components.some(
+        (part) => part.id === driverCoilId && part.typeId === "control_coil",
+      )
+    ) {
+      throw new Error("Choose a control coil in this drawing.");
+    }
+  }
+
+  setContactDriver(contactId: StableId, driverCoilId: StableId): void {
+    this.assertDriver(driverCoilId);
+    this.commit((draft) => {
+      const contact = draft.components.find(
+        (component) => component.id === contactId,
+      );
+      if (!contact || !("driverCoilId" in contact))
+        throw new Error("Choose a driven contact.");
+      contact.driverCoilId = driverCoilId;
+    });
+  }
+
   setSourceTerminals(
     id: StableId,
     terminals: DistributedSourceTerminals | undefined,
@@ -1113,7 +1152,10 @@ export class SchematicDocumentStore {
     schematic: ClipboardSchematic,
     delta: GridPoint,
     catalog: ComponentCatalog,
-    options: { readonly designate?: boolean } = {},
+    options: {
+      readonly designate?: boolean;
+      readonly replacementCoilId?: StableId;
+    } = {},
   ): void {
     assertPoint(delta);
     const move = (point: GridPoint): GridPoint => ({
@@ -1122,20 +1164,41 @@ export class SchematicDocumentStore {
     });
 
     this.transact(() => {
-      for (const component of schematic.components) {
+      const coilMap = new Map<StableId, StableId>();
+      const ordered = [
+        ...schematic.components.filter(
+          (part) => part.typeId === "control_coil",
+        ),
+        ...schematic.components.filter(
+          (part) => part.typeId !== "control_coil",
+        ),
+      ];
+      for (const component of ordered) {
         // The source ID is dropped: the store issues a fresh one.
         const fresh = placeComponent(component, {
           position: move(component.position),
           rotationDeg: component.rotationDeg,
         }) as Partial<ComponentSpec>;
         delete fresh.id;
-        this.addComponent(
+        if ("driverCoilId" in fresh && fresh.driverCoilId) {
+          const retained = this.schematic.components.some(
+            (part) =>
+              part.typeId === "control_coil" && part.id === fresh.driverCoilId,
+          );
+          fresh.driverCoilId =
+            coilMap.get(fresh.driverCoilId) ??
+            (retained
+              ? fresh.driverCoilId
+              : (options.replacementCoilId ?? fresh.driverCoilId));
+        }
+        const id = this.addComponent(
           {
             ...fresh,
           } as NewComponentSpec,
           catalog,
           options,
         );
+        if (component.typeId === "control_coil") coilMap.set(component.id, id);
       }
       for (const wire of schematic.wires) {
         this.addWire({ points: wire.points.map(move) });
@@ -1339,6 +1402,10 @@ export class SchematicDocumentStore {
     try {
       result = edits();
       if (batch.topology) {
+        for (const component of this.schematic.components) {
+          if ("driverCoilId" in component)
+            this.assertDriver(component.driverCoilId);
+        }
         this.commit((draft) => this.followTerminals(draft, start));
       }
     } catch (error) {

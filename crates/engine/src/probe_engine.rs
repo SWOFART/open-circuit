@@ -354,6 +354,13 @@ impl CompiledRun {
                 number(&format!("{id}/{}/current", pin.pin_id.as_str()))
             }
             BjtNpn | BjtPnp => number(&format!("{id}/{}/current", pin.pin_id.as_str())),
+            ControlCoil => branches(&[("coil/current", A1, A2)]),
+            DrivenContactNo => branches(&[("normally_open/current", Common, NormallyOpen)]),
+            DrivenContactNc => branches(&[("normally_closed/current", Common, NormallyClosed)]),
+            DrivenContactChangeover => branches(&[
+                ("normally_open/current", Common, NormallyOpen),
+                ("normally_closed/current", Common, NormallyClosed),
+            ]),
             RelaySpdt => branches(&[
                 ("coil/current", CoilPositive, CoilNegative),
                 ("normally_open/current", Common, NormallyOpen),

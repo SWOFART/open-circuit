@@ -264,7 +264,14 @@ export function buildScene(
 
   for (const component of schematic.components) {
     const owner: SceneOwner = { kind: "component", id: component.id };
-    const label = options.labels?.get(component.id);
+    const ownLabel = options.labels?.get(component.id);
+    const driverLabel =
+      "driverCoilId" in component
+        ? options.labels?.get(component.driverCoilId)
+        : undefined;
+    const label = driverLabel
+      ? `${ownLabel ?? ""} (${driverLabel})`.trim()
+      : ownLabel;
     if (isDistributedSource(component)) {
       for (const { pinId, position } of resolvePinPositions(
         component,

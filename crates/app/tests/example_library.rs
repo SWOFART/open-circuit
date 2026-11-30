@@ -20,6 +20,10 @@ const FIXTURES: &[(&str, &str)] = &[
         include_str!("../../../tests/golden/stage-6-drawn-latching.request.json"),
     ),
     (
+        "linked-start-stop",
+        include_str!("../../../tests/golden/stage-352-linked-start-stop.request.json"),
+    ),
+    (
         "rail-circuit",
         include_str!("../../../tests/golden/stage-8-drawn-divider.request.json"),
     ),
@@ -142,15 +146,21 @@ fn every_bundled_example_opens_and_reaches_a_known_result() {
                     ..
                 }
             ))),
-            "start-stop" => {
+            "start-stop" | "linked-start-stop" => {
                 assert!(!picked(&snapshot, 4));
                 operate(&mut engine, &mut snapshot, 3, OperatorPosition::Pressed);
                 advance(&mut engine, &mut snapshot, 5);
                 operate(&mut engine, &mut snapshot, 3, OperatorPosition::Released);
                 assert!(picked(&snapshot, 4));
+                if id == "linked-start-stop" {
+                    assert!(picked(&snapshot, 12));
+                }
                 advance(&mut engine, &mut snapshot, 5);
                 operate(&mut engine, &mut snapshot, 2, OperatorPosition::Pressed);
                 assert!(!picked(&snapshot, 4));
+                if id == "linked-start-stop" {
+                    assert!(!picked(&snapshot, 12));
+                }
             }
             "three-phase-starter" => {
                 advance(&mut engine, &mut snapshot, 15);

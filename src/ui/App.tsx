@@ -11,6 +11,7 @@ import {
 import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { EditorCommand } from "../editor/commands";
+import { isDrivenContact } from "../editor/linkedControls";
 import type { GridPoint } from "../generated/GridPoint";
 import type { AssignmentError } from "../generated/AssignmentError";
 import type { ParameterId } from "../generated/ParameterId";
@@ -353,6 +354,16 @@ export function App({
       (part.typeId === "three_phase_source_star" ||
         part.typeId === "three_phase_source_delta"),
   );
+  const [placementCoilId, setPlacementCoilId] = useState<StableId | null>(null);
+  const coils = document.schematic.components.filter(
+    (part) => part.typeId === "control_coil",
+  );
+  const selectedPart = document.schematic.components.find(
+    (part) => part.id === selectionId,
+  );
+  const selectedContact =
+    selectedPart && "driverCoilId" in selectedPart ? selectedPart : undefined;
+  const placementDriver = coils.find((coil) => coil.id === placementCoilId)?.id;
 
   /** Applies a rail command and returns the reason it was refused, or null. */
   const applyRailCommand = (command: EditorCommand): string | null => {
@@ -717,9 +728,19 @@ export function App({
       );
       try {
         // The assignment's restrictions are checked before the document's own rules apply.
+        let boundCommand = command;
+        if (
+          placementDriver &&
+          command.kind === "placeComponent" &&
+          isDrivenContact(command.typeId)
+        ) {
+          boundCommand = { ...command, driverCoilId: placementDriver };
+        } else if (placementDriver && command.kind === "paste") {
+          boundCommand = { ...command, replacementCoilId: placementDriver };
+        }
         const verdict = applyRestrictedCommand(
           documentStore,
-          command,
+          boundCommand,
           state.catalog,
           restrictions,
           documentationAvailable,
@@ -1450,6 +1471,58 @@ export function App({
             onClear={clearParameter}
             onSetDesignator={documentationAvailable ? setDesignator : undefined}
           />
+          {documentationAvailable && coils.length > 0 && (
+            <section className="side-panel" aria-label="Linked controls">
+              <h2>Linked controls</h2>
+              <label>
+                Coil for new contacts
+                <select
+                  value={placementDriver ?? ""}
+                  disabled={projectOperationLocked}
+                  onChange={(event) =>
+                    setPlacementCoilId(event.currentTarget.value || null)
+                  }
+                >
+                  <option value="">Choose a coil</option>
+                  {coils.map((coil) => (
+                    <option key={coil.id} value={coil.id}>
+                      {labels.get(coil.id)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {selectedContact && (
+                <label>
+                  Selected contact coil
+                  <select
+                    value={selectedContact.driverCoilId}
+                    disabled={projectOperationLocked}
+                    onChange={(event) => {
+                      try {
+                        documentStore.setContactDriver(
+                          selectedContact.id,
+                          event.currentTarget.value,
+                        );
+                        setEditError(null);
+                      } catch (error) {
+                        setEditError(
+                          error instanceof Error
+                            ? error.message
+                            : String(error),
+                        );
+                      }
+                    }}
+                  >
+                    {coils.map((coil) => (
+                      <option key={coil.id} value={coil.id}>
+                        {labels.get(coil.id)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </section>
+          )}
           {documentationAvailable &&
             selectedSupply &&
             (selectedSupply.typeId === "three_phase_source_star" ||

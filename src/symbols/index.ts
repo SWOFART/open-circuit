@@ -11,6 +11,11 @@ import { ammeterSymbol } from "./ammeter";
 import { capacitorSymbol } from "./capacitor";
 import { bjtNpnSymbol, bjtPnpSymbol } from "./bjt";
 import { contactorSymbol } from "./contactor";
+import {
+  controlCoilSymbol,
+  drivenContactSymbol,
+  gostControlCoilSymbol,
+} from "./controls";
 import { dcVoltageSourceSymbol } from "./dcVoltageSource";
 import { diodeSymbol } from "./diode";
 import { fuseSymbol } from "./fuse";
@@ -130,6 +135,10 @@ export const symbols: SymbolRegistry = {
   push_button_no: pushButtonNoSymbol,
   push_button_nc: pushButtonNcSymbol,
   contactor: contactorSymbol,
+  control_coil: controlCoilSymbol,
+  driven_contact_no: drivenContactSymbol("driven_contact_no"),
+  driven_contact_nc: drivenContactSymbol("driven_contact_nc"),
+  driven_contact_changeover: drivenContactSymbol("driven_contact_changeover"),
   diode: diodeSymbol,
   bjt_npn: bjtNpnSymbol,
   bjt_pnp: bjtPnpSymbol,
@@ -145,6 +154,13 @@ export const symbolRegistries = {
     push_button_no: gostPushButtonNo,
     push_button_nc: gostPushButtonNc,
     relay_spdt: gostRelay,
+    control_coil: gostControlCoilSymbol,
+    driven_contact_no: drivenContactSymbol("driven_contact_no", true),
+    driven_contact_nc: drivenContactSymbol("driven_contact_nc", true),
+    driven_contact_changeover: drivenContactSymbol(
+      "driven_contact_changeover",
+      true,
+    ),
     exposed_part: gostExposedPart,
   },
 } satisfies Record<string, SymbolRegistry>;
