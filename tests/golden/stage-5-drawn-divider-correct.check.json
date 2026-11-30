@@ -38,7 +38,7 @@
     "00000000-0000-4000-8000-000000000002"
   ],
   "startingCircuit": {
-    "schemaVersion": 3,
+    "schemaVersion": 4,
     "components": [
       {
         "typeId": "dc_voltage_source",
@@ -117,7 +117,7 @@
     }
   },
   "schematic": {
-    "schemaVersion": 3,
+    "schemaVersion": 4,
     "components": [
       {
         "typeId": "dc_voltage_source",

@@ -215,6 +215,9 @@ function applyLabelledCommand(
           position: command.position,
           rotationDeg: command.rotationDeg,
           parameters: defaultParameters(catalog, command.typeId),
+          ...(command.driverCoilId
+            ? { driverCoilId: command.driverCoilId }
+            : {}),
         } as NewComponentSpec,
         catalog,
         { designate },
@@ -227,6 +230,7 @@ function applyLabelledCommand(
       }
       store.pasteClipboard(command.schematic, command.delta, catalog, {
         designate,
+        replacementCoilId: command.replacementCoilId,
       });
       return;
     }

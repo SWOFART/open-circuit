@@ -27,7 +27,7 @@ const transistor = {
 
 function schematic(): Schematic {
   return {
-    schemaVersion: 3,
+    schemaVersion: 4,
     components: [
       {
         typeId: "diode",

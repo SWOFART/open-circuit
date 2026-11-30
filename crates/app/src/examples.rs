@@ -31,6 +31,7 @@ fn resource(path: &str) -> Option<&'static [u8]> {
         "rc.ocircuit" => include_bytes!("../examples/rc.ocircuit"),
         "relay-latch.ocircuit" => include_bytes!("../examples/relay-latch.ocircuit"),
         "start-stop.ocircuit" => include_bytes!("../examples/start-stop.ocircuit"),
+        "linked-start-stop.ocircuit" => include_bytes!("../examples/linked-start-stop.ocircuit"),
         "rail-circuit.ocircuit" => include_bytes!("../examples/rail-circuit.ocircuit"),
         "three-phase-starter.ocircuit" => {
             include_bytes!("../examples/three-phase-starter.ocircuit")
@@ -71,8 +72,8 @@ fn decode(entry: &Example) -> Result<Schematic, String> {
     let schematic = decode_project_bytes(bytes)?;
     let original: serde_json::Value =
         serde_json::from_slice(bytes).map_err(|error| error.to_string())?;
-    if original["schemaVersion"] != 3 {
-        return Err("Example projects must use schema 3.".into());
+    if !matches!(original["schemaVersion"].as_u64(), Some(3 | 4)) {
+        return Err("Example projects must use schema 3 or 4.".into());
     }
     Ok(schematic)
 }

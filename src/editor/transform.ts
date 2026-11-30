@@ -4,7 +4,13 @@ import type { Schematic } from "../generated/Schematic";
 import type { StableId } from "../generated/StableId";
 import { symbolFor, type SymbolRegistry } from "../symbols";
 import { analyzeGeometry } from "./connectivity";
-import { resolvePinPositions, toWorld, type Rotation } from "./geometry";
+import {
+  isDistributedSource,
+  placeComponent,
+  resolvePinPositions,
+  toWorld,
+  type Rotation,
+} from "./geometry";
 import type { Bounds } from "./scene";
 
 /** Where a component sits on the grid and how it is turned. */
@@ -174,7 +180,14 @@ export function bodyBounds(
             },
           ],
   );
-  const world = points.map((point) => toWorld(point, component));
+  const world = isDistributedSource(component)
+    ? resolvePinPositions(component, registry).flatMap(
+        ({ position: { x, y } }) => [
+          { x: x - 0.18, y: y - 0.18 },
+          { x: x + 0.18, y: y + 0.18 },
+        ],
+      )
+    : points.map((point) => toWorld(point, component));
 
   return {
     minX: Math.min(...world.map((point) => point.x)),
@@ -310,7 +323,7 @@ export function followingWireEdits(
     return [];
   }
 
-  const moved = { ...component, ...placement } as ComponentSpec;
+  const moved = placeComponent(component, placement);
   const before = resolvePinPositions(component, registry);
   const movedPins = resolvePinPositions(moved, registry);
   const after = new Map(movedPins.map((pin) => [pin.pinId, pin.position]));
@@ -422,7 +435,7 @@ export function followingGroupWireEdits(
       continue;
     }
 
-    const moved = { ...component, ...placement } as ComponentSpec;
+    const moved = placeComponent(component, placement);
     const movedPins = resolvePinPositions(moved, registry);
     const after = new Map(movedPins.map((pin) => [pin.pinId, pin.position]));
     const obstacle: Obstacle = {
@@ -503,9 +516,7 @@ export function followingGroupWireEdits(
     ...schematic,
     components: schematic.components.map((component) => {
       const placement = placements.get(component.id);
-      return placement
-        ? ({ ...component, ...placement } as ComponentSpec)
-        : component;
+      return placement ? placeComponent(component, placement) : component;
     }),
     wires: schematic.wires.map((wire) => {
       const points = paths.get(wire.id);
@@ -528,7 +539,7 @@ export function applyComponentTransform(
     ...schematic,
     components: schematic.components.map((component) =>
       component.id === componentId
-        ? ({ ...component, ...placement } as ComponentSpec)
+        ? placeComponent(component, placement)
         : component,
     ),
     wires: schematic.wires.map((wire) => {

@@ -17,7 +17,7 @@ import {
 import { emptyDocumentation } from "../editor/documentation";
 
 export const emptySchematic: Schematic = {
-  schemaVersion: 3,
+  schemaVersion: 4,
   components: [],
   wires: [],
   junctions: [],

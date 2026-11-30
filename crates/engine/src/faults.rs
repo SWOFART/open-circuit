@@ -126,7 +126,11 @@ pub fn supported_fault_kinds(type_id: ComponentTypeId) -> &'static [FaultKind] {
         | ComponentTypeId::ZenerDiode
         | ComponentTypeId::MosfetN
         | ComponentTypeId::OperationalAmplifier
-        | ComponentTypeId::RelayOffDelay => &[],
+        | ComponentTypeId::RelayOffDelay
+        | ComponentTypeId::ControlCoil
+        | ComponentTypeId::DrivenContactNo
+        | ComponentTypeId::DrivenContactNc
+        | ComponentTypeId::DrivenContactChangeover => &[],
     }
 }
 

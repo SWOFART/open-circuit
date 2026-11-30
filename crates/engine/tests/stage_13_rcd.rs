@@ -84,7 +84,7 @@ fn circuit(
     ];
     let value = json!({
         "schematic": {
-            "schemaVersion": 3,
+            "schemaVersion": 4,
             "components": parts.iter().map(|(c, _)| c.clone()).collect::<Vec<_>>(),
             "wires": [], "junctions": [], "rails": [],
             "referenceMarkers": [{"id": "00000000-0000-4000-8000-0000000000f0",

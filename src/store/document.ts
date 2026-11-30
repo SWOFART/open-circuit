@@ -8,6 +8,7 @@ import {
 } from "immer";
 import type { ComponentCatalog } from "../generated/ComponentCatalog";
 import type { ComponentSpec } from "../generated/ComponentSpec";
+import type { DistributedSourceTerminals } from "../generated/DistributedSourceTerminals";
 import type { GridPoint } from "../generated/GridPoint";
 import type { JunctionSpec } from "../generated/JunctionSpec";
 import type { ParameterDefinition } from "../generated/ParameterDefinition";
@@ -16,6 +17,7 @@ import type { ReferenceMarkerSpec } from "../generated/ReferenceMarkerSpec";
 import type { Schematic } from "../generated/Schematic";
 import type { SheetSpec } from "../generated/SheetSpec";
 import type { StableId } from "../generated/StableId";
+import { isDrivenContact } from "../editor/linkedControls";
 import type { TitleBlock } from "../generated/TitleBlock";
 import { emptyDocumentation } from "../editor/documentation";
 import type { ClipboardSchematic } from "../editor/clipboard";
@@ -43,7 +45,11 @@ import {
   validWireNumber,
   wireOffset,
 } from "../editor/terminalRules";
-import { resolvePinPositions } from "../editor/geometry";
+import {
+  isDistributedSource,
+  placeComponent,
+  resolvePinPositions,
+} from "../editor/geometry";
 import { symbols } from "../symbols";
 import { ComponentLabels } from "./labels";
 
@@ -234,7 +240,7 @@ function assertUniqueIds(schematic: Schematic): void {
 
 function assertSchematicShape(schematic: Schematic): void {
   if (
-    schematic.schemaVersion !== 3 ||
+    schematic.schemaVersion !== 4 ||
     !Array.isArray(schematic.components) ||
     !Array.isArray(schematic.wires) ||
     !Array.isArray(schematic.junctions) ||
@@ -243,7 +249,7 @@ function assertSchematicShape(schematic: Schematic): void {
     typeof schematic.documentation !== "object" ||
     schematic.documentation === null
   ) {
-    throw new Error("The document is not a version 3 schematic.");
+    throw new Error("The document is not a version 4 schematic.");
   }
 
   assertUniqueIds(schematic);
@@ -251,6 +257,9 @@ function assertSchematicShape(schematic: Schematic): void {
   for (const component of schematic.components) {
     assertMirrorFlag(component);
     assertPoint(component.position);
+    if (isDistributedSource(component)) {
+      assertSourceTerminals(component.typeId, component.distributedTerminals);
+    }
     if (!VALID_ROTATIONS.has(component.rotationDeg)) {
       throw new Error(`Component ${component.id} has an invalid rotation.`);
     }
@@ -272,6 +281,23 @@ function assertSchematicShape(schematic: Schematic): void {
     ...schematic.referenceMarkers,
   ]) {
     assertPoint(marker.position);
+  }
+}
+
+function assertSourceTerminals(
+  typeId: "three_phase_source_star" | "three_phase_source_delta",
+  terminals: DistributedSourceTerminals,
+): void {
+  const points = [terminals.l1, terminals.l2, terminals.l3];
+  if ((terminals.n !== undefined) !== (typeId === "three_phase_source_star")) {
+    throw new Error(
+      "A star source requires N. A delta source has no N terminal.",
+    );
+  }
+  if (terminals.n !== undefined) points.push(terminals.n);
+  for (const point of points) assertPoint(point);
+  if (new Set(points.map(({ x, y }) => `${x},${y}`)).size !== points.length) {
+    throw new Error("Source terminals must be on distinct grid points.");
   }
 }
 
@@ -410,6 +436,11 @@ export class SchematicDocumentStore {
     }
     assertComponentParameters(component, catalog);
     assertMirrorFlag(component);
+    if (isDrivenContact(component.typeId)) {
+      this.assertDriver(
+        "driverCoilId" in component ? component.driverCoilId : undefined,
+      );
+    }
 
     const id = this.nextId();
     const created = {
@@ -418,17 +449,24 @@ export class SchematicDocumentStore {
       position: pointCopy(component.position),
       parameters: { ...component.parameters },
     } as ComponentSpec;
+    if (isDistributedSource(created)) {
+      assertSourceTerminals(created.typeId, created.distributedTerminals);
+      created.distributedTerminals = structuredClone(
+        created.distributedTerminals,
+      );
+    }
     if (created.mirrored !== true) delete created.mirrored;
-    const designator = options.designate
-      ? nextDesignator(
-          catalog.componentTypes.find(
-            (entry) => entry.typeId === created.typeId,
-          )?.designatorPrefix ?? "",
-          this.schematic.documentation.designators.map(
-            (entry) => entry.designator,
-          ),
-        )
-      : null;
+    const designator =
+      options.designate || component.typeId === "control_coil"
+        ? nextDesignator(
+            catalog.componentTypes.find(
+              (entry) => entry.typeId === created.typeId,
+            )?.designatorPrefix ?? "",
+            this.schematic.documentation.designators.map(
+              (entry) => entry.designator,
+            ),
+          )
+        : null;
     this.commit((draft) => {
       draft.components.push(created);
       if (designator !== null) {
@@ -676,6 +714,16 @@ export class SchematicDocumentStore {
   }
 
   removeComponent(id: StableId): void {
+    if (
+      !this.batch &&
+      this.schematic.components.some(
+        (component) =>
+          "driverCoilId" in component && component.driverCoilId === id,
+      )
+    )
+      throw new Error(
+        "Remove or rebind the coil's contacts before deleting it.",
+      );
     this.commitTopology((draft) => {
       const index = draft.components.findIndex((item) => item.id === id);
       if (index < 0) throw new Error(`Component ${id} does not exist.`);
@@ -689,12 +737,9 @@ export class SchematicDocumentStore {
   }
 
   moveComponent(id: StableId, position: GridPoint): void {
-    assertPoint(position);
-    this.commitTopology((draft) => {
-      const component = draft.components.find((item) => item.id === id);
-      if (!component) throw new Error(`Component ${id} does not exist.`);
-      component.position = pointCopy(position);
-    });
+    const component = this.schematic.components.find((item) => item.id === id);
+    if (!component) throw new Error(`Component ${id} does not exist.`);
+    this.transformComponent(id, position, component.rotationDeg, []);
   }
 
   rotateComponent(
@@ -706,11 +751,9 @@ export class SchematicDocumentStore {
         "A component rotation must be 0, 90, 180, or 270 degrees.",
       );
     }
-    this.commitTopology((draft) => {
-      const component = draft.components.find((item) => item.id === id);
-      if (!component) throw new Error(`Component ${id} does not exist.`);
-      component.rotationDeg = rotationDeg;
-    });
+    const component = this.schematic.components.find((item) => item.id === id);
+    if (!component) throw new Error(`Component ${id} does not exist.`);
+    this.transformComponent(id, component.position, rotationDeg, []);
   }
 
   /**
@@ -738,6 +781,17 @@ export class SchematicDocumentStore {
     this.commitTopology((draft) => {
       const component = draft.components.find((item) => item.id === id);
       if (!component) throw new Error(`Component ${id} does not exist.`);
+      if (isDistributedSource(component)) {
+        const placed = placeComponent(component, {
+          position,
+          rotationDeg,
+          ...(mirrored === undefined ? {} : { mirrored }),
+        });
+        if (isDistributedSource(placed)) {
+          assertSourceTerminals(placed.typeId, placed.distributedTerminals);
+          component.distributedTerminals = placed.distributedTerminals;
+        }
+      }
       component.position = pointCopy(position);
       component.rotationDeg = rotationDeg;
       if (mirrored === true) {
@@ -751,6 +805,66 @@ export class SchematicDocumentStore {
         const wire = draft.wires.find((item) => item.id === edit.id);
         if (!wire) throw new Error(`Wire ${edit.id} does not exist.`);
         wire.points = pointsCopy(edit.points);
+      }
+    });
+  }
+
+  /** Changes the drawing of one source without changing its electrical parameters. */
+  private assertDriver(driverCoilId: StableId | undefined): void {
+    if (
+      !this.schematic.components.some(
+        (part) => part.id === driverCoilId && part.typeId === "control_coil",
+      )
+    ) {
+      throw new Error("Choose a control coil in this drawing.");
+    }
+  }
+
+  setContactDriver(contactId: StableId, driverCoilId: StableId): void {
+    this.assertDriver(driverCoilId);
+    this.commit((draft) => {
+      const contact = draft.components.find(
+        (component) => component.id === contactId,
+      );
+      if (!contact || !("driverCoilId" in contact))
+        throw new Error("Choose a driven contact.");
+      contact.driverCoilId = driverCoilId;
+    });
+  }
+
+  setSourceTerminals(
+    id: StableId,
+    terminals: DistributedSourceTerminals | undefined,
+  ): void {
+    this.commitTopology((draft) => {
+      const source = draft.components.find((part) => part.id === id);
+      if (
+        !source ||
+        (source.typeId !== "three_phase_source_star" &&
+          source.typeId !== "three_phase_source_delta")
+      )
+        throw new Error("Choose a three-phase source.");
+      if (terminals === undefined) {
+        if (source.distributedTerminals === undefined) return;
+        const before = resolvePinPositions(source, symbols);
+        delete source.distributedTerminals;
+        const after = resolvePinPositions(source, symbols);
+        const moved = before.some(({ pinId, position }) => {
+          const match = after.find((pin) => pin.pinId === pinId);
+          return match === undefined || !samePoint(match.position, position);
+        });
+        if (moved)
+          throw new Error(
+            "Return the terminals to the compact pin positions before switching.",
+          );
+      } else {
+        assertSourceTerminals(source.typeId, terminals);
+        source.distributedTerminals = {
+          l1: pointCopy(terminals.l1),
+          l2: pointCopy(terminals.l2),
+          l3: pointCopy(terminals.l3),
+          ...(terminals.n === undefined ? {} : { n: pointCopy(terminals.n) }),
+        };
       }
     });
   }
@@ -1038,7 +1152,10 @@ export class SchematicDocumentStore {
     schematic: ClipboardSchematic,
     delta: GridPoint,
     catalog: ComponentCatalog,
-    options: { readonly designate?: boolean } = {},
+    options: {
+      readonly designate?: boolean;
+      readonly replacementCoilId?: StableId;
+    } = {},
   ): void {
     assertPoint(delta);
     const move = (point: GridPoint): GridPoint => ({
@@ -1047,18 +1164,41 @@ export class SchematicDocumentStore {
     });
 
     this.transact(() => {
-      for (const component of schematic.components) {
+      const coilMap = new Map<StableId, StableId>();
+      const ordered = [
+        ...schematic.components.filter(
+          (part) => part.typeId === "control_coil",
+        ),
+        ...schematic.components.filter(
+          (part) => part.typeId !== "control_coil",
+        ),
+      ];
+      for (const component of ordered) {
         // The source ID is dropped: the store issues a fresh one.
-        const fresh = { ...component } as Partial<ComponentSpec>;
+        const fresh = placeComponent(component, {
+          position: move(component.position),
+          rotationDeg: component.rotationDeg,
+        }) as Partial<ComponentSpec>;
         delete fresh.id;
-        this.addComponent(
+        if ("driverCoilId" in fresh && fresh.driverCoilId) {
+          const retained = this.schematic.components.some(
+            (part) =>
+              part.typeId === "control_coil" && part.id === fresh.driverCoilId,
+          );
+          fresh.driverCoilId =
+            coilMap.get(fresh.driverCoilId) ??
+            (retained
+              ? fresh.driverCoilId
+              : (options.replacementCoilId ?? fresh.driverCoilId));
+        }
+        const id = this.addComponent(
           {
             ...fresh,
-            position: move(component.position),
           } as NewComponentSpec,
           catalog,
           options,
         );
+        if (component.typeId === "control_coil") coilMap.set(component.id, id);
       }
       for (const wire of schematic.wires) {
         this.addWire({ points: wire.points.map(move) });
@@ -1169,7 +1309,7 @@ export class SchematicDocumentStore {
     this.savedSchematic = options.unsaved
       ? (freeze(
           {
-            schemaVersion: 3,
+            schemaVersion: 4,
             components: [],
             wires: [],
             junctions: [],
@@ -1262,6 +1402,10 @@ export class SchematicDocumentStore {
     try {
       result = edits();
       if (batch.topology) {
+        for (const component of this.schematic.components) {
+          if ("driverCoilId" in component)
+            this.assertDriver(component.driverCoilId);
+        }
         this.commit((draft) => this.followTerminals(draft, start));
       }
     } catch (error) {

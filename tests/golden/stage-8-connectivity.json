@@ -3,7 +3,7 @@
     {
       "id": "interior-crossing",
       "railSchematic": {
-        "schemaVersion": 3,
+        "schemaVersion": 4,
         "components": [
           {
             "id": "00000000-0000-4000-8000-000000000001",
@@ -207,7 +207,7 @@
     {
       "id": "crossing-junction",
       "railSchematic": {
-        "schemaVersion": 3,
+        "schemaVersion": 4,
         "components": [
           {
             "id": "00000000-0000-4000-8000-000000000001",
@@ -425,7 +425,7 @@
     {
       "id": "crossing-reference",
       "railSchematic": {
-        "schemaVersion": 3,
+        "schemaVersion": 4,
         "components": [
           {
             "id": "00000000-0000-4000-8000-000000000001",
@@ -643,7 +643,7 @@
     {
       "id": "wire-end-rail-interior",
       "railSchematic": {
-        "schemaVersion": 3,
+        "schemaVersion": 4,
         "components": [
           {
             "id": "00000000-0000-4000-8000-000000000001",
@@ -845,7 +845,7 @@
     {
       "id": "wire-end-rail-end",
       "railSchematic": {
-        "schemaVersion": 3,
+        "schemaVersion": 4,
         "components": [
           {
             "id": "00000000-0000-4000-8000-000000000001",
@@ -1055,7 +1055,7 @@
     {
       "id": "rail-end-wire-interior",
       "railSchematic": {
-        "schemaVersion": 3,
+        "schemaVersion": 4,
         "components": [
           {
             "id": "00000000-0000-4000-8000-000000000001",
@@ -1257,7 +1257,7 @@
     {
       "id": "collinear-wire-overlap",
       "railSchematic": {
-        "schemaVersion": 3,
+        "schemaVersion": 4,
         "components": [
           {
             "id": "00000000-0000-4000-8000-000000000001",
@@ -1483,7 +1483,7 @@
     {
       "id": "pin-on-rail-interior",
       "railSchematic": {
-        "schemaVersion": 3,
+        "schemaVersion": 4,
         "components": [
           {
             "id": "00000000-0000-4000-8000-000000000001",
@@ -1658,7 +1658,7 @@
     {
       "id": "rail-overlap",
       "railSchematic": {
-        "schemaVersion": 3,
+        "schemaVersion": 4,
         "components": [
           {
             "id": "00000000-0000-4000-8000-000000000001",
@@ -1864,7 +1864,7 @@
     {
       "id": "rail-end-touch",
       "railSchematic": {
-        "schemaVersion": 3,
+        "schemaVersion": 4,
         "components": [
           {
             "id": "00000000-0000-4000-8000-000000000001",
@@ -2070,7 +2070,7 @@
     {
       "id": "rail-gap",
       "railSchematic": {
-        "schemaVersion": 3,
+        "schemaVersion": 4,
         "components": [
           {
             "id": "00000000-0000-4000-8000-000000000001",
@@ -2270,7 +2270,7 @@
     {
       "id": "dangling-extension",
       "railSchematic": {
-        "schemaVersion": 3,
+        "schemaVersion": 4,
         "components": [
           {
             "id": "00000000-0000-4000-8000-000000000001",
@@ -2447,7 +2447,7 @@
     {
       "id": "unique-rename",
       "railSchematic": {
-        "schemaVersion": 3,
+        "schemaVersion": 4,
         "components": [
           {
             "id": "00000000-0000-4000-8000-000000000001",
@@ -2651,7 +2651,7 @@
     {
       "id": "case-sensitive-names",
       "railSchematic": {
-        "schemaVersion": 3,
+        "schemaVersion": 4,
         "components": [
           {
             "id": "00000000-0000-4000-8000-000000000001",
@@ -2857,7 +2857,7 @@
     {
       "id": "duplicate-name",
       "railSchematic": {
-        "schemaVersion": 3,
+        "schemaVersion": 4,
         "components": [
           {
             "id": "00000000-0000-4000-8000-000000000001",
@@ -3088,7 +3088,7 @@
     {
       "id": "invalid-name",
       "railSchematic": {
-        "schemaVersion": 3,
+        "schemaVersion": 4,
         "components": [
           {
             "id": "00000000-0000-4000-8000-000000000001",
@@ -3286,7 +3286,7 @@
     {
       "id": "diagonal-rail",
       "railSchematic": {
-        "schemaVersion": 3,
+        "schemaVersion": 4,
         "components": [
           {
             "id": "00000000-0000-4000-8000-000000000001",
@@ -3484,7 +3484,7 @@
     {
       "id": "reversed-rail",
       "railSchematic": {
-        "schemaVersion": 3,
+        "schemaVersion": 4,
         "components": [
           {
             "id": "00000000-0000-4000-8000-000000000001",
@@ -3682,7 +3682,7 @@
     {
       "id": "one-unit-rail",
       "railSchematic": {
-        "schemaVersion": 3,
+        "schemaVersion": 4,
         "components": [
           {
             "id": "00000000-0000-4000-8000-000000000001",
@@ -3880,7 +3880,7 @@
     {
       "id": "overflow-safe-extent",
       "railSchematic": {
-        "schemaVersion": 3,
+        "schemaVersion": 4,
         "components": [
           {
             "id": "00000000-0000-4000-8000-000000000001",
@@ -4078,7 +4078,7 @@
     {
       "id": "detached-reference",
       "railSchematic": {
-        "schemaVersion": 3,
+        "schemaVersion": 4,
         "components": [
           {
             "id": "00000000-0000-4000-8000-000000000001",
@@ -4292,7 +4292,7 @@
     {
       "id": "reference-on-rail",
       "railSchematic": {
-        "schemaVersion": 3,
+        "schemaVersion": 4,
         "components": [
           {
             "id": "00000000-0000-4000-8000-000000000001",
@@ -4512,7 +4512,7 @@
     {
       "id": "global-reference-union",
       "railSchematic": {
-        "schemaVersion": 3,
+        "schemaVersion": 4,
         "components": [
           {
             "id": "00000000-0000-4000-8000-000000000001",
@@ -4773,7 +4773,7 @@
     {
       "id": "empty-rail",
       "railSchematic": {
-        "schemaVersion": 3,
+        "schemaVersion": 4,
         "components": [],
         "wires": [],
         "junctions": [],
@@ -4855,7 +4855,7 @@
     {
       "id": "empty-referenced-rail",
       "railSchematic": {
-        "schemaVersion": 3,
+        "schemaVersion": 4,
         "components": [],
         "wires": [],
         "junctions": [],
@@ -4957,7 +4957,7 @@
     {
       "id": "duplicate-disconnected-name",
       "railSchematic": {
-        "schemaVersion": 3,
+        "schemaVersion": 4,
         "components": [
           {
             "id": "00000000-0000-4000-8000-000000000001",
@@ -5188,7 +5188,7 @@
     {
       "id": "collinear-wire-end-touch",
       "railSchematic": {
-        "schemaVersion": 3,
+        "schemaVersion": 4,
         "components": [
           {
             "id": "00000000-0000-4000-8000-000000000001",

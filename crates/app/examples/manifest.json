@@ -26,6 +26,12 @@
       "path": "start-stop.ocircuit"
     },
     {
+      "id": "linked-start-stop",
+      "title": "Start and stop with a separate coil",
+      "description": "Watch a separate contact latch the control coil while Start is released.",
+      "path": "linked-start-stop.ocircuit"
+    },
+    {
       "id": "rail-circuit",
       "title": "DC rail circuit",
       "description": "Trace power from a wired source through two named rails.",

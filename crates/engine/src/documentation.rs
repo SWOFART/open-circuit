@@ -627,7 +627,7 @@ mod tests {
             points: vec![GridPoint { x, y }, GridPoint { x: x + 2, y }],
         };
         let mut schematic = Schematic {
-            schema_version: 3,
+            schema_version: 4,
             components: vec![],
             wires: vec![wire(1, 10, 0), wire(2, 10, 2), wire(3, 5, 0), wire(4, 2, 0)],
             junctions: vec![],

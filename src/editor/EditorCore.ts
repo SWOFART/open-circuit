@@ -31,6 +31,7 @@ import {
   type EditorGeometry,
 } from "./connectivity";
 import type { SelectionTarget } from "./hitTest";
+import { linkedCoil } from "./linkedControls";
 import { operatingTargets } from "./operate";
 import { advanceMotorAngle, type RotationDirection } from "./motorRotation";
 import {
@@ -673,6 +674,19 @@ export class EditorCore {
     }
 
     if (scene) {
+      const parts = shown?.components ?? [];
+      const selectedPart =
+        selection?.kind === "component"
+          ? parts.find((part) => part.id === selection.id)
+          : undefined;
+      const driver = selectedPart && linkedCoil(selectedPart);
+      const linkedIds = new Set(
+        driver
+          ? parts
+              .filter((part) => linkedCoil(part) === driver)
+              .map((part) => part.id)
+          : [],
+      );
       const motorIds = new Set(
         shown?.components
           .filter(
@@ -692,10 +706,12 @@ export class EditorCore {
           this.motorRings.set(shape.owner.id, shape);
         }
         // Every member of the selection is highlighted; only the primary one has handles.
-        const selected = selections.some(
-          (member) =>
-            shape.owner.kind === member.kind && shape.owner.id === member.id,
-        );
+        const selected =
+          (shape.owner.kind === "component" && linkedIds.has(shape.owner.id)) ||
+          selections.some(
+            (member) =>
+              shape.owner.kind === member.kind && shape.owner.id === member.id,
+          );
         this.content.addChild(this.drawShape(shape, view, selected));
       }
 

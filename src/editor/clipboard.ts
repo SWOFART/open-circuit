@@ -10,8 +10,9 @@ import type { StableId } from "../generated/StableId";
 import type { WireSpec } from "../generated/WireSpec";
 import type { SymbolRegistry } from "../symbols";
 import { emptyDocumentation } from "./documentation";
-import { resolvePinPositions } from "./geometry";
+import { placeComponent, resolvePinPositions } from "./geometry";
 import type { SelectionTarget } from "./hitTest";
+import { isDrivenContact } from "./linkedControls";
 import { bodyBounds } from "./transform";
 
 // Copy, cut, paste and duplicate (docs/contracts/stage-16-editor-improvements.md section 4).
@@ -240,7 +241,7 @@ function decodeSchematic(value: unknown, catalog: ComponentCatalog) {
     "components",
     ["typeId", "id", "position", "rotationDeg", "parameters"],
     "part",
-    ["mirrored"],
+    ["mirrored", "distributedTerminals", "driverCoilId"],
   ).map((item): ComponentSpec => {
     unique(item.id);
     const position = gridPoint(item.position);
@@ -260,6 +261,40 @@ function decodeSchematic(value: unknown, catalog: ComponentCatalog) {
     ) {
       refuse("part");
     }
+    const driver = item.driverCoilId;
+    if (isDrivenContact(item.typeId as ComponentSpec["typeId"])) {
+      if (
+        typeof driver !== "string" ||
+        !UUID.test(driver) ||
+        driver === item.id
+      )
+        refuse("driven contact");
+    } else if (driver !== undefined) {
+      refuse("part with an unexpected coil binding");
+    }
+    let distributedTerminals;
+    if (item.distributedTerminals !== undefined) {
+      const fields = plainObject(item.distributedTerminals);
+      const star = item.typeId === "three_phase_source_star";
+      if (
+        !fields ||
+        (!star && item.typeId !== "three_phase_source_delta") ||
+        Object.keys(fields).length !== (star ? 4 : 3)
+      )
+        refuse("distributed source");
+      const l1 = gridPoint(fields.l1);
+      const l2 = gridPoint(fields.l2);
+      const l3 = gridPoint(fields.l3);
+      const n = star ? gridPoint(fields.n) : undefined;
+      if (!l1 || !l2 || !l3 || (star && !n)) refuse("distributed source");
+      if (
+        new Set([l1, l2, l3, ...(n ? [n] : [])].map(({ x, y }) => `${x},${y}`))
+          .size !== (star ? 4 : 3)
+      ) {
+        refuse("distributed source");
+      }
+      distributedTerminals = { l1, l2, l3, ...(n ? { n } : {}) };
+    }
     return {
       typeId: item.typeId,
       id: item.id,
@@ -267,6 +302,8 @@ function decodeSchematic(value: unknown, catalog: ComponentCatalog) {
       rotationDeg: item.rotationDeg,
       // An unmirrored part has no field, whichever way the text spelled it.
       ...(item.mirrored === true ? { mirrored: true } : {}),
+      ...(distributedTerminals ? { distributedTerminals } : {}),
+      ...(typeof driver === "string" ? { driverCoilId: driver } : {}),
       parameters: { ...parameters },
     } as ComponentSpec;
   });
@@ -394,10 +431,12 @@ export function translateClipboard(
   delta: GridPoint,
 ): ClipboardSchematic {
   return {
-    components: schematic.components.map((item) => ({
-      ...item,
-      position: shifted(item.position, delta),
-    })),
+    components: schematic.components.map((item) =>
+      placeComponent(item, {
+        position: shifted(item.position, delta),
+        rotationDeg: item.rotationDeg,
+      }),
+    ),
     wires: schematic.wires.map((item) => ({
       ...item,
       points: item.points.map((point) => shifted(point, delta)),
@@ -455,7 +494,7 @@ export function clipboardBounds(
 /** The copy as a drawing, for the translucent preview of a placement. Never stored. */
 export function clipboardDrawing(schematic: ClipboardSchematic): Schematic {
   return {
-    schemaVersion: 3,
+    schemaVersion: 4,
     components: [...schematic.components],
     wires: [...schematic.wires],
     junctions: [...schematic.junctions],

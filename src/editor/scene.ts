@@ -4,7 +4,7 @@ import type { Schematic } from "../generated/Schematic";
 import type { StableId } from "../generated/StableId";
 import { symbolFor, type LocalPoint, type SymbolRegistry } from "../symbols";
 import type { EditorGeometry } from "./connectivity";
-import { toWorld } from "./geometry";
+import { isDistributedSource, resolvePinPositions, toWorld } from "./geometry";
 import { noteExtent } from "./noteRules";
 
 export interface ScenePoint {
@@ -263,8 +263,43 @@ export function buildScene(
   }
 
   for (const component of schematic.components) {
-    const symbol = symbolFor(component.typeId, registry);
     const owner: SceneOwner = { kind: "component", id: component.id };
+    const ownLabel = options.labels?.get(component.id);
+    const driverLabel =
+      "driverCoilId" in component
+        ? options.labels?.get(component.driverCoilId)
+        : undefined;
+    const label = driverLabel
+      ? `${ownLabel ?? ""} (${driverLabel})`.trim()
+      : ownLabel;
+    if (isDistributedSource(component)) {
+      for (const { pinId, position } of resolvePinPositions(
+        component,
+        registry,
+      )) {
+        const text = label
+          ? `${label} ${pinId.toUpperCase()}`
+          : pinId.toUpperCase();
+        shapes.push(
+          {
+            kind: "circle",
+            role: "symbol",
+            owner,
+            center: position,
+            radius: 0.18,
+          },
+          {
+            kind: "label",
+            owner,
+            text,
+            position: { x: position.x, y: position.y - 0.65 },
+            halfWidth: railLabelHalfWidth(text),
+          },
+        );
+      }
+      continue;
+    }
+    const symbol = symbolFor(component.typeId, registry);
 
     const primitives = symbol.drawn
       ? symbol.drawn(options.states?.get(component.id))
@@ -288,8 +323,6 @@ export function buildScene(
         });
       }
     }
-
-    const label = options.labels?.get(component.id);
 
     if (label !== undefined) {
       shapes.push({

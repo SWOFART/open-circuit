@@ -6,6 +6,7 @@ pub(crate) use diode::DiodeDevice;
 
 mod capacitor;
 mod contactor;
+mod controls;
 mod converter;
 mod fuse;
 mod indicator;
@@ -29,6 +30,7 @@ use super::mna::{MnaSystem, NodeVariables};
 
 pub(crate) use capacitor::{CapacitorDevice, CapacitorMode};
 pub(crate) use contactor::{ContactorDevice, ContactorPoles};
+pub(crate) use controls::{ControlCoilDevice, DrivenContactDevice};
 pub(crate) use converter::FrequencyConverterDevice;
 pub(crate) use fuse::FuseDevice;
 pub(crate) use indicator::{IndicatorDevice, IndicatorRule};

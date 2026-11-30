@@ -1,4 +1,5 @@
 import type { ComponentSpec } from "../generated/ComponentSpec";
+import type { DistributedSourceTerminals } from "../generated/DistributedSourceTerminals";
 import type { GeometryEnvelope } from "../generated/GeometryEnvelope";
 import type { GridPoint } from "../generated/GridPoint";
 import type { PinId } from "../generated/PinId";
@@ -61,11 +62,65 @@ function toGridPoint(point: LocalPoint, description: string): GridPoint {
   return { x: point.x, y: point.y };
 }
 
+export function isDistributedSource(
+  component: ComponentSpec,
+): component is Extract<
+  ComponentSpec,
+  { typeId: "three_phase_source_star" | "three_phase_source_delta" }
+> & { distributedTerminals: DistributedSourceTerminals } {
+  return (
+    (component.typeId === "three_phase_source_star" ||
+      component.typeId === "three_phase_source_delta") &&
+    component.distributedTerminals !== undefined
+  );
+}
+
+/** Apply the same rigid transform to absolute terminals as to their source. */
+export function placeComponent(
+  component: ComponentSpec,
+  placement: Pick<ComponentSpec, "position" | "rotationDeg" | "mirrored">,
+): ComponentSpec {
+  const placed = { ...component, ...placement };
+  if (!isDistributedSource(placed) || !isDistributedSource(component))
+    return placed;
+  const invert = ((360 - component.rotationDeg) % 360) as Rotation;
+  const transform = (point: GridPoint): GridPoint => {
+    const local = rotateLocal(
+      { x: point.x - component.position.x, y: point.y - component.position.y },
+      invert,
+    );
+    return toWorld(
+      { x: component.mirrored ? -local.x : local.x, y: local.y },
+      placed,
+    );
+  };
+  const { l1, l2, l3, n } = component.distributedTerminals;
+  return {
+    ...placed,
+    distributedTerminals: {
+      l1: transform(l1),
+      l2: transform(l2),
+      l3: transform(l3),
+      ...(n === undefined ? {} : { n: transform(n) }),
+    },
+  };
+}
+
 /** World-grid pin positions the compile request must carry for a component. */
 export function resolvePinPositions(
   component: ComponentSpec,
   registry: SymbolRegistry,
 ): (ResolvedPinPosition & { pinId: PinId })[] {
+  if (isDistributedSource(component)) {
+    const { l1, l2, l3, n } = component.distributedTerminals;
+    const phases: (ResolvedPinPosition & { pinId: PinId })[] = [
+      { pinId: "l1", position: l1 },
+      { pinId: "l2", position: l2 },
+      { pinId: "l3", position: l3 },
+    ];
+    if (n !== undefined) phases.push({ pinId: "n", position: n });
+    return phases;
+  }
   const symbol = symbolFor(component.typeId, registry);
 
   return symbol.pins.map((pin) => ({

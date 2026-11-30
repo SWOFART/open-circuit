@@ -953,9 +953,16 @@ fn schematics_are_valid_version_1_documents() {
             vec![at(InvalidField, "/startingCircuit/components/1")],
         ),
         (
-            "an unsupported schematic version",
+            "a v3 project schematic in an assignment",
             edited(divider(), |document| {
                 set(document, "/reference/schemaVersion", json!(3));
+            }),
+            vec![at(InvalidField, "/reference/schemaVersion")],
+        ),
+        (
+            "a v4 project schematic in an assignment",
+            edited(divider(), |document| {
+                set(document, "/reference/schemaVersion", json!(4));
             }),
             vec![at(InvalidField, "/reference/schemaVersion")],
         ),

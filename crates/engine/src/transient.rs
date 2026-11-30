@@ -122,6 +122,7 @@ pub(super) struct CircuitStates {
     pub(super) capacitors: HashMap<StableId, CapacitorState>,
     pub(super) inductors: HashMap<StableId, InductorState>,
     pub(super) relays: HashMap<StableId, RelayState>,
+    driven_contacts: Vec<DeviceState>,
     pub(super) timers: HashMap<StableId, (DelayMode, TimerState)>,
     /// The reported state of each lamp, indicator and buzzer, read from the settled endpoint.
     pub(super) indicators: HashMap<StableId, DeviceState>,
@@ -175,6 +176,7 @@ impl CircuitStates {
                 }
             })
             .collect::<Vec<_>>();
+        states.extend(self.driven_contacts.iter().cloned());
         states.extend(self.timers.iter().map(|(id, (mode, timer))| {
             let component_id = id.clone();
             let energized = timer.energized;
@@ -363,6 +365,7 @@ pub(super) fn circuit_states_from_results(
         .filter_map(|component| {
             let (ComponentSpec::RelaySpdt { id, .. }
             | ComponentSpec::Contactor { id, .. }
+            | ComponentSpec::ControlCoil { id, .. }
             | ComponentSpec::Solenoid { id, .. }
             | ComponentSpec::Valve { id, .. }
             | ComponentSpec::ContactorThreePole { id, .. }) = component
@@ -517,11 +520,20 @@ pub(super) fn circuit_states_from_results(
             Some((id.clone(), AccumulatedPhase::default()))
         })
         .collect();
+    let driven_contacts = schematic
+        .components
+        .iter()
+        .filter_map(|component| {
+            component.driver_coil_id()?;
+            by_component.get(component.id().as_str())?.state.clone()
+        })
+        .collect();
     CircuitStates {
         solver_memory: crate::newton::SolverMemory::default(),
         capacitors,
         inductors,
         relays,
+        driven_contacts,
         converters: results
             .iter()
             .filter_map(|result| match result.state.as_ref()? {
@@ -990,6 +1002,19 @@ pub(super) fn settle_discrete_events(
                     }
                     _ => relay.state,
                 },
+                ComponentSpec::ControlCoil { parameters, .. } => match relay.state {
+                    RelayContactState::Released
+                        if relay.current_amps.abs() >= parameters.pickup_current_amps =>
+                    {
+                        RelayContactState::Picked
+                    }
+                    RelayContactState::Picked
+                        if relay.current_amps.abs() <= parameters.dropout_current_amps =>
+                    {
+                        RelayContactState::Released
+                    }
+                    _ => relay.state,
+                },
                 ComponentSpec::Solenoid { parameters, .. }
                 | ComponentSpec::Valve { parameters, .. } => match relay.state {
                     RelayContactState::Released
@@ -1258,6 +1283,10 @@ fn estimate_transient_rate_bound(
             coil_resistance_ohms,
             coil_inductance_henries,
             ..
+        }
+        | DeviceModel::ControlCoil {
+            coil_resistance_ohms,
+            coil_inductance_henries,
         } = spec.model
         {
             maximum_rate = maximum_rate.max(coil_resistance_ohms / coil_inductance_henries);
@@ -1558,6 +1587,31 @@ fn estimate_transient_rate_bound(
                 }
                 DeviceModel::Inductor { .. } => {}
                 DeviceModel::PmdcMotor { .. } => {}
+                DeviceModel::ControlCoil {
+                    coil_resistance_ohms,
+                    ..
+                } => {
+                    add_laplacian(
+                        &mut conductance,
+                        variable1,
+                        variable2,
+                        1.0 / coil_resistance_ohms,
+                    )?;
+                }
+                DeviceModel::DrivenContact { resistance, poles } => {
+                    for pole in poles.iter().flatten() {
+                        add_laplacian(
+                            &mut conductance,
+                            root_to_variable
+                                .get(&sets.find(pole.terminals.pin1))
+                                .copied(),
+                            root_to_variable
+                                .get(&sets.find(pole.terminals.pin2))
+                                .copied(),
+                            1.0 / resistance,
+                        )?;
+                    }
+                }
                 DeviceModel::RelaySpdt {
                     coil_resistance_ohms,
                     closed_contact_resistance_ohms,

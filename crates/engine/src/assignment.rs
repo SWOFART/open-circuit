@@ -673,11 +673,11 @@ impl Report {
         } else {
             u64::from(crate::SCHEMA_VERSION)
         };
-        if object.get("schemaVersion").and_then(Value::as_u64) != Some(expected) {
+        let version = object.get("schemaVersion").and_then(Value::as_u64);
+        if version != Some(expected) {
             self.push(
                 if self.legacy_schematics
-                    && object.get("schemaVersion").and_then(Value::as_u64)
-                        == Some(u64::from(crate::SCHEMA_VERSION))
+                    && (version == Some(3) || version == Some(u64::from(crate::SCHEMA_VERSION)))
                 {
                     AssignmentErrorCode::InvalidField
                 } else {
@@ -764,6 +764,15 @@ impl Report {
             }
         };
         for (index, component) in schematic.components.iter().enumerate() {
+            if component.distributed_terminals().is_some() {
+                self.push(
+                    AssignmentErrorCode::TaskMismatch,
+                    child(
+                        &child(&child(path, "components"), index),
+                        "distributedTerminals",
+                    ),
+                );
+            }
             if !assignment_component_type_supported(component.type_id(), self.find_fault) {
                 self.push(
                     AssignmentErrorCode::InvalidField,

@@ -109,8 +109,8 @@ fn refused(documentation: Value, code: DiagnosticCode) {
 }
 
 #[test]
-fn a_full_documentation_round_trips_through_v3() {
-    let value = with_documentation(json!({
+fn a_documented_v3_project_migrates_losslessly_to_v4() {
+    let mut value = with_documentation(json!({
         "designators": [{"componentId": R1, "designator": "R1"}, {"componentId": R2, "designator": "R2"}],
         "wireNumbers": [{"wireId": WIRE, "number": "12"}],
         "terminals": [{"id": id(1), "strip": "X1", "label": "3", "position": {"x": 4, "y": 2}}],
@@ -120,6 +120,7 @@ fn a_full_documentation_round_trips_through_v3() {
         "sheets": [{"id": id(3), "name": "Power", "size": "a4", "origin": {"x": 0, "y": 0}},
                    {"id": id(4), "name": "Control", "size": "a3", "origin": {"x": 100, "y": 0}}],
     }));
+    value["schemaVersion"] = json!(3);
     let schematic = decode(&value).expect("a documented v3 project is valid");
     assert_eq!(schematic.documentation.designators.len(), 2);
 
@@ -127,8 +128,12 @@ fn a_full_documentation_round_trips_through_v3() {
     let again = decode_project_json(&saved).unwrap();
     assert_eq!(schematic, again);
     let saved_value: Value = serde_json::from_slice(&saved).unwrap();
-    assert_eq!(saved_value["schemaVersion"], 3);
-    assert_eq!(saved_value["documentation"], value["documentation"]);
+    assert_eq!(saved_value["schemaVersion"], 4);
+    value["schemaVersion"] = json!(4);
+    assert_eq!(
+        schematic,
+        serde_json::from_value::<Schematic>(value).unwrap()
+    );
 }
 
 #[test]
@@ -143,7 +148,7 @@ fn legacy_v1_and_v2_projects_open_with_empty_documentation() {
         assert!(legacy.get("documentation").is_none());
 
         let schematic = decode_project_json(&bytes).expect(name);
-        assert_eq!(schematic.schema_version, 3);
+        assert_eq!(schematic.schema_version, 4);
         assert!(schematic.documentation.is_empty());
         assert_eq!(
             schematic.components.len(),
@@ -154,7 +159,7 @@ fn legacy_v1_and_v2_projects_open_with_empty_documentation() {
     let v1 = json!({"schemaVersion": 1, "components": [], "wires": [], "junctions": [],
         "referenceMarkers": []});
     let schematic = decode(&v1).unwrap();
-    assert_eq!(schematic.schema_version, 3);
+    assert_eq!(schematic.schema_version, 4);
     assert!(schematic.documentation.is_empty());
 }
 
@@ -442,6 +447,10 @@ fn every_catalog_part_has_a_valid_default_designator_prefix() {
         ("thermal_overload_three_pole", "F"),
         ("relay_spdt", "K"),
         ("contactor", "Q"),
+        ("control_coil", "K"),
+        ("driven_contact_no", "K"),
+        ("driven_contact_nc", "K"),
+        ("driven_contact_changeover", "K"),
         ("contactor_three_pole", "Q"),
         ("breaker_three_pole", "Q"),
         ("bjt_npn", "Q"),

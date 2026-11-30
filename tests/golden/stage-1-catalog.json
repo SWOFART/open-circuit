@@ -1750,6 +1750,153 @@
       "faultKinds": []
     },
     {
+      "typeId": "control_coil",
+      "displayNameKey": "component.controlCoil.name",
+      "category": "switching",
+      "searchKeywordKeys": ["component.controlCoil.keywords"],
+      "designatorPrefix": "K",
+      "pins": [
+        {
+          "id": "a1",
+          "role": "positive"
+        },
+        {
+          "id": "a2",
+          "role": "negative"
+        }
+      ],
+      "parameters": [
+        {
+          "id": "coilResistanceOhms",
+          "unit": "ohm",
+          "defaultValue": 100.0,
+          "domain": "strictly_positive",
+          "descriptionKey": "component.contactor.coilResistance",
+          "optional": false,
+          "initialCondition": false
+        },
+        {
+          "id": "coilInductanceHenries",
+          "unit": "henry",
+          "defaultValue": 0.01,
+          "domain": "strictly_positive",
+          "descriptionKey": "component.contactor.coilInductance",
+          "optional": false,
+          "initialCondition": false
+        },
+        {
+          "id": "pickupCurrentAmps",
+          "unit": "amp",
+          "defaultValue": 0.04,
+          "domain": "strictly_positive",
+          "descriptionKey": "component.contactor.pickupCurrent",
+          "optional": false,
+          "initialCondition": false
+        },
+        {
+          "id": "dropoutCurrentAmps",
+          "unit": "amp",
+          "defaultValue": 0.02,
+          "domain": "non_negative",
+          "descriptionKey": "component.contactor.dropoutCurrent",
+          "optional": false,
+          "initialCondition": false
+        }
+      ],
+      "faultKinds": []
+    },
+    {
+      "typeId": "driven_contact_no",
+      "displayNameKey": "component.drivenContactNo.name",
+      "category": "switching",
+      "searchKeywordKeys": ["component.drivenContactNo.keywords"],
+      "designatorPrefix": "K",
+      "pins": [
+        {
+          "id": "common",
+          "role": "unpolarized"
+        },
+        {
+          "id": "normally_open",
+          "role": "unpolarized"
+        }
+      ],
+      "parameters": [
+        {
+          "id": "closedContactResistanceOhms",
+          "unit": "ohm",
+          "defaultValue": 0.1,
+          "domain": "strictly_positive",
+          "descriptionKey": "component.contactor.closedContactResistance",
+          "optional": false,
+          "initialCondition": false
+        }
+      ],
+      "faultKinds": []
+    },
+    {
+      "typeId": "driven_contact_nc",
+      "displayNameKey": "component.drivenContactNc.name",
+      "category": "switching",
+      "searchKeywordKeys": ["component.drivenContactNc.keywords"],
+      "designatorPrefix": "K",
+      "pins": [
+        {
+          "id": "common",
+          "role": "unpolarized"
+        },
+        {
+          "id": "normally_closed",
+          "role": "unpolarized"
+        }
+      ],
+      "parameters": [
+        {
+          "id": "closedContactResistanceOhms",
+          "unit": "ohm",
+          "defaultValue": 0.1,
+          "domain": "strictly_positive",
+          "descriptionKey": "component.contactor.closedContactResistance",
+          "optional": false,
+          "initialCondition": false
+        }
+      ],
+      "faultKinds": []
+    },
+    {
+      "typeId": "driven_contact_changeover",
+      "displayNameKey": "component.drivenContactChangeover.name",
+      "category": "switching",
+      "searchKeywordKeys": ["component.drivenContactChangeover.keywords"],
+      "designatorPrefix": "K",
+      "pins": [
+        {
+          "id": "common",
+          "role": "unpolarized"
+        },
+        {
+          "id": "normally_open",
+          "role": "unpolarized"
+        },
+        {
+          "id": "normally_closed",
+          "role": "unpolarized"
+        }
+      ],
+      "parameters": [
+        {
+          "id": "closedContactResistanceOhms",
+          "unit": "ohm",
+          "defaultValue": 0.1,
+          "domain": "strictly_positive",
+          "descriptionKey": "component.contactor.closedContactResistance",
+          "optional": false,
+          "initialCondition": false
+        }
+      ],
+      "faultKinds": []
+    },
+    {
       "typeId": "contactor_three_pole",
       "displayNameKey": "component.contactorThreePole.name",
       "category": "switching",

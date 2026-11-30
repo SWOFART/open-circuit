@@ -7,7 +7,7 @@
     },
     "dependencies": "none (IEEE-754 arithmetic with Math.exp, Math.sqrt and Math.sin only; closed forms and a 1 microsecond integration)"
   },
-  "analyticalSha256": "fb4ca3b5573c39d38c47d58e8094deaa42c8791019fe280c72c528fa82fdf7f0",
+  "analyticalSha256": "36f22fbdbcad47c260555cf7ce51cf055d8bbd06ec88a6d75d6f3554d0757bbc",
   "fixtureCount": 49,
   "families": {
     "earth-fault": 14,

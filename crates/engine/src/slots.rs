@@ -141,6 +141,33 @@ pub(crate) fn slot_definitions(type_id: ComponentTypeId) -> Vec<SlotDefinition> 
             slot(Current, Unit::Amp, '/', "base/current", CurrentIntoPin1),
             slot(Current, Unit::Amp, '/', "emitter/current", CurrentIntoPin1),
         ],
+        ComponentTypeId::ControlCoil => vec![
+            slot(
+                Voltage,
+                Unit::Volt,
+                '/',
+                "coil/voltage",
+                VoltagePin1MinusPin2,
+            ),
+            slot(Current, Unit::Amp, '/', "coil/current", CurrentIntoPin1),
+        ],
+        ComponentTypeId::DrivenContactNo
+        | ComponentTypeId::DrivenContactNc
+        | ComponentTypeId::DrivenContactChangeover => {
+            let open = PinGroup {
+                id: "normally_open",
+                pins: [crate::PinId::Common, crate::PinId::NormallyOpen],
+            };
+            let closed = PinGroup {
+                id: "normally_closed",
+                pins: [crate::PinId::Common, crate::PinId::NormallyClosed],
+            };
+            match type_id {
+                ComponentTypeId::DrivenContactNo => group_slots(open).to_vec(),
+                ComponentTypeId::DrivenContactNc => group_slots(closed).to_vec(),
+                _ => [group_slots(open), group_slots(closed)].concat(),
+            }
+        }
         ComponentTypeId::RelaySpdt => vec![
             slot(
                 Voltage,

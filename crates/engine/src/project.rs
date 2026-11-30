@@ -29,6 +29,7 @@ impl LegacySchematicV2 {
                 DiagnosticCode::InvalidSchemaVersion,
             ]));
         }
+        reject_v4_components(&self.components)?;
         let schematic = Schematic {
             schema_version: SCHEMA_VERSION,
             components: self.components,
@@ -96,6 +97,7 @@ impl LegacySchematicV1 {
 
     pub(crate) fn from_current(schematic: &Schematic) -> Result<Self, ProjectDocumentError> {
         validate_project_schematic(schematic)?;
+        reject_v4_components(&schematic.components)?;
         if !schematic.rails.is_empty() {
             return Err(ProjectDocumentError::Invalid(vec![
                 DiagnosticCode::UnsupportedAssignmentRails,
@@ -153,7 +155,7 @@ impl Error for ProjectDocumentError {
 
 /// Decodes a persisted schematic and applies the current version's Engine validation.
 ///
-/// Strict v1 and v2 input is migrated without losing fields; v3 is the current input.
+/// Strict v1 through v3 input is migrated without losing fields.
 /// Probe only the version, then decode the original bytes into the exact shape,
 /// retaining Serde's duplicate-field detection instead of round-tripping a Value.
 pub fn decode_project_json(bytes: &[u8]) -> Result<Schematic, ProjectDocumentError> {
@@ -174,25 +176,54 @@ pub fn decode_project_json(bytes: &[u8]) -> Result<Schematic, ProjectDocumentErr
             serde_json::from_slice(bytes).map_err(ProjectDocumentError::Malformed)?;
         return legacy.normalize();
     }
-    if version.schema_version != SCHEMA_VERSION {
+    if version.schema_version != 3 && version.schema_version != SCHEMA_VERSION {
         return Err(ProjectDocumentError::Invalid(vec![
             DiagnosticCode::InvalidSchemaVersion,
         ]));
     }
-    let schematic: Schematic =
+    let mut schematic: Schematic =
         serde_json::from_slice(bytes).map_err(ProjectDocumentError::Malformed)?;
+    if version.schema_version == 3 {
+        reject_v4_components(&schematic.components)?;
+    }
+    schematic.schema_version = SCHEMA_VERSION;
     validate_project_schematic(&schematic)?;
     Ok(schematic)
 }
 
+fn reject_v4_components(components: &[ComponentSpec]) -> Result<(), ProjectDocumentError> {
+    if components.iter().any(|component| {
+        component.distributed_terminals().is_some()
+            || component.driver_coil_id().is_some()
+            || matches!(component, ComponentSpec::ControlCoil { .. })
+    }) {
+        return Err(ProjectDocumentError::Invalid(vec![
+            DiagnosticCode::InvalidGeometry,
+        ]));
+    }
+    Ok(())
+}
+
 /// Applies the current project format's Engine validation before persistence.
 pub fn validate_project_schematic(schematic: &Schematic) -> Result<(), ProjectDocumentError> {
-    let errors = schematic
+    let mut errors = schematic
         .validate()
         .into_iter()
         .filter(|diagnostic| diagnostic.severity == DiagnosticSeverity::Error)
         .map(|diagnostic| diagnostic.code)
         .collect::<Vec<_>>();
+
+    let assigned = schematic
+        .documentation
+        .designators
+        .iter()
+        .map(|entry| &entry.component_id)
+        .collect::<std::collections::HashSet<_>>();
+    if schematic.components.iter().any(|component| {
+        matches!(component, ComponentSpec::ControlCoil { .. }) && !assigned.contains(component.id())
+    }) {
+        errors.push(DiagnosticCode::InvalidDesignator);
+    }
 
     if errors.is_empty() {
         Ok(())
@@ -224,7 +255,7 @@ mod tests {
     #[test]
     fn rejects_unsupported_versions_instead_of_treating_them_as_current() {
         let error = decode_project_json(
-            br#"{"schemaVersion":4,"components":[],"wires":[],"junctions":[],"referenceMarkers":[]}"#,
+            br#"{"schemaVersion":5,"components":[],"wires":[],"junctions":[],"referenceMarkers":[]}"#,
         )
         .expect_err("unsupported schema versions must be rejected");
 

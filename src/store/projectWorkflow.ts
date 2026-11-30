@@ -17,7 +17,7 @@ export type CircuitSource = Schematic | (() => Promise<Schematic | null>);
 export type UnsavedChoice = "save" | "discard" | "cancel";
 
 export const blankSchematic: Schematic = {
-  schemaVersion: 3,
+  schemaVersion: 4,
   components: [],
   wires: [],
   junctions: [],

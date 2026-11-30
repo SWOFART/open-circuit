@@ -1,6 +1,6 @@
 {
   "schematic": {
-    "schemaVersion": 3,
+    "schemaVersion": 4,
     "components": [
       {
         "typeId": "three_phase_source_delta",

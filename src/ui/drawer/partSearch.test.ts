@@ -78,9 +78,14 @@ describe("part search", () => {
       "relay_off_delay",
       "thermal_overload_three_pole",
       "contactor",
+      "control_coil",
+      "driven_contact_no",
+      "driven_contact_nc",
+      "driven_contact_changeover",
     ]);
-    // "coil" is a keyword (4) of four parts, which keep the catalog order.
+    // Control coil ranks first by name, followed by the four keyword matches.
     expect(find("coil")).toEqual([
+      "control_coil",
       "inductor",
       "relay_spdt",
       "solenoid",
@@ -95,7 +100,7 @@ describe("part search", () => {
     const first = find("coil");
 
     expect(find("coil")).toEqual(first);
-    const positions = first.map((id) => order.indexOf(id));
+    const positions = first.slice(1).map((id) => order.indexOf(id));
     expect(positions).toEqual([...positions].sort((a, b) => a - b));
   });
 

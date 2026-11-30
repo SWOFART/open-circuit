@@ -41,7 +41,7 @@ fn series(parts: &[(&str, Value)]) -> CompileRequest {
         .collect();
     serde_json::from_value(json!({
         "documentRevision":"ac-1",
-        "schematic":{"schemaVersion":3, "components":components, "wires":[], "junctions":[],
+        "schematic":{"schemaVersion":4, "components":components, "wires":[], "junctions":[],
             "referenceMarkers":[{"id":id(100),"position":{"x":0,"y":0}}], "rails":[],
             "documentation":{"designators":[],"wireNumbers":[],"terminals":[],"notes":[],
                 "titleBlock":{"title":"","drawingNumber":"","revision":"","author":"","company":"","date":""},

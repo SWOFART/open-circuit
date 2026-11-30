@@ -21,7 +21,7 @@ function resistor(id: string, x: number): ComponentSpec {
 
 function drawing(...components: ComponentSpec[]): Schematic {
   return {
-    schemaVersion: 3,
+    schemaVersion: 4,
     components,
     wires: [],
     junctions: [],

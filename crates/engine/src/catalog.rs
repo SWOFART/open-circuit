@@ -44,6 +44,10 @@ pub enum ComponentTypeId {
     PushButtonNo,
     PushButtonNc,
     Contactor,
+    ControlCoil,
+    DrivenContactNo,
+    DrivenContactNc,
+    DrivenContactChangeover,
     Diode,
     BjtNpn,
     BjtPnp,
@@ -2044,6 +2048,81 @@ pub fn component_catalog() -> ComponentCatalog {
         ],
         categories: Vec::new(),
     };
+    let contactor = catalog
+        .component_types
+        .iter()
+        .find(|entry| entry.type_id == ComponentTypeId::Contactor)
+        .expect("catalog includes the Stage 6 contactor");
+    let contact_resistance = ParameterId::ClosedContactResistanceOhms;
+    let coil_parameters = contactor
+        .parameters
+        .iter()
+        .filter(|parameter| parameter.id != contact_resistance)
+        .cloned()
+        .collect();
+    let contact_parameters: Vec<_> = contactor
+        .parameters
+        .iter()
+        .filter(|parameter| parameter.id == contact_resistance)
+        .cloned()
+        .collect();
+    catalog.component_types.push(ComponentCatalogEntry {
+        type_id: ComponentTypeId::ControlCoil,
+        display_name_key: "component.controlCoil.name".to_owned(),
+        category: CategoryId::Switching,
+        search_keyword_keys: vec!["component.controlCoil.keywords".to_owned()],
+        designator_prefix: "K".to_owned(),
+        pins: vec![
+            PinDefinition {
+                id: PinId::A1,
+                role: PinRole::Positive,
+            },
+            PinDefinition {
+                id: PinId::A2,
+                role: PinRole::Negative,
+            },
+        ],
+        parameters: coil_parameters,
+        pin_groups: None,
+        fault_kinds: Vec::new(),
+    });
+    catalog.component_types.extend(
+        [
+            (
+                ComponentTypeId::DrivenContactNo,
+                "drivenContactNo",
+                &[PinId::Common, PinId::NormallyOpen][..],
+            ),
+            (
+                ComponentTypeId::DrivenContactNc,
+                "drivenContactNc",
+                &[PinId::Common, PinId::NormallyClosed][..],
+            ),
+            (
+                ComponentTypeId::DrivenContactChangeover,
+                "drivenContactChangeover",
+                &[PinId::Common, PinId::NormallyOpen, PinId::NormallyClosed][..],
+            ),
+        ]
+        .into_iter()
+        .map(|(type_id, name, pins)| ComponentCatalogEntry {
+            type_id,
+            display_name_key: format!("component.{name}.name"),
+            category: CategoryId::Switching,
+            search_keyword_keys: vec![format!("component.{name}.keywords")],
+            designator_prefix: "K".to_owned(),
+            pins: pins
+                .iter()
+                .map(|id| PinDefinition {
+                    id: *id,
+                    role: PinRole::Unpolarized,
+                })
+                .collect(),
+            parameters: contact_parameters.clone(),
+            pin_groups: None,
+            fault_kinds: Vec::new(),
+        }),
+    );
     catalog.component_types.extend(stage10_equipment_catalog());
     catalog.component_types.extend(stage13_protection_catalog());
     // One source of truth for the fault kinds of every type (docs/contracts/

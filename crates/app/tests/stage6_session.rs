@@ -53,7 +53,7 @@ fn pins(id: &str, pins: &[(&str, Value)]) -> Value {
 fn request(components: Vec<Value>, geometry: Vec<Value>, ground: Value) -> CompileRequest {
     serde_json::from_value(json!({
         "schematic": {
-            "schemaVersion": 3, "documentation": {"designators":[],"wireNumbers":[],"terminals":[],"notes":[],"titleBlock":{"title":"","drawingNumber":"","revision":"","author":"","company":"","date":""},"sheets":[]},"rails":[],
+            "schemaVersion": 4, "documentation": {"designators":[],"wireNumbers":[],"terminals":[],"notes":[],"titleBlock":{"title":"","drawingNumber":"","revision":"","author":"","company":"","date":""},"sheets":[]},"rails":[],
             "components": components,
             "wires": [],
             "junctions": [],
@@ -484,6 +484,63 @@ fn a_start_stop_circuit_latches_through_the_bridge() {
             ..
         }
     )));
+}
+
+#[test]
+fn bundled_linked_start_stop_reports_coil_and_contact_through_live_frames() {
+    const COIL: &str = "00000000-0000-4000-8000-000000000004";
+    const DRIVEN: &str = "00000000-0000-4000-8000-000000000012";
+    const LINKED_START: &str = "00000000-0000-4000-8000-000000000003";
+    const LINKED_STOP: &str = "00000000-0000-4000-8000-000000000002";
+    let request: CompileRequest = serde_json::from_str(include_str!(
+        "../../../tests/golden/stage-352-linked-start-stop.request.json"
+    ))
+    .unwrap();
+    let schematic =
+        open_circuit_app_lib::examples::read_example("linked-start-stop", false).unwrap();
+    assert!(open_circuit_app_lib::examples::read_example("linked-start-stop", true).is_err());
+    let directory = tempfile::tempdir().unwrap();
+    let saved_path = directory.path().join("linked-start-stop.ocircuit");
+    write_project_file(&saved_path, &schematic).unwrap();
+    let reopened = read_project_file(&saved_path).unwrap();
+    assert_eq!(reopened, schematic);
+    let mut unnamed = schematic;
+    unnamed.documentation.designators.clear();
+    assert!(write_project_file(&saved_path, &unnamed).is_err());
+    let mut run = Run::start_every_step(CompileRequest {
+        schematic: reopened,
+        ..request
+    });
+    let require_state = |snapshot: &ResultSnapshot, expected| {
+        for id in [COIL, DRIVEN] {
+            assert!(snapshot.states.iter().any(|item| matches!(
+                item, DeviceState::Relay { component_id, state, .. }
+                    if component_id.as_str() == id && *state == expected
+            )));
+        }
+    };
+    require_state(&run.initial_snapshot, RelayContactState::Released);
+    run.advance(5);
+    success(
+        run.set_operator_state(LINKED_START, OperatorPosition::Pressed)
+            .1,
+    );
+    run.advance(5);
+    success(
+        run.set_operator_state(LINKED_START, OperatorPosition::Released)
+            .1,
+    );
+    run.advance(5);
+    require_state(&run.delivered.last().unwrap().0, RelayContactState::Picked);
+    success(
+        run.set_operator_state(LINKED_STOP, OperatorPosition::Pressed)
+            .1,
+    );
+    run.advance(5);
+    require_state(
+        &run.delivered.last().unwrap().0,
+        RelayContactState::Released,
+    );
 }
 
 #[test]

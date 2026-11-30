@@ -10,20 +10,19 @@ offers 0.25x, 0.5x, 1x, and 2x playback. Operator controls and live
 parameter edits still apply while paused at the current simulation time.
 A newly compiled circuit starts playing at 1x.
 
-**Open Example** offers six editable circuits, from a voltage divider
+**Open Example** offers seven editable circuits, from a voltage divider
 to a timed three-phase starter. Opening one follows the unsaved-changes
 prompt and starts an untitled document. Use **Save As** to keep a copy.
-The bundled manifest and schema-3 drawings are in `crates/app/examples`.
+The bundled manifest and project drawings are in `crates/app/examples`.
 
 Teachers can enable **Scoring and hints** in a build assignment, set how
 many points each check is worth, and attach a hint to a failed check.
 Students see their score and applicable hints after **Check my circuit**.
 Build assignments without scoring keep their original file format.
 
-Projects now save schematic schema v2, including the `rails` drawing-input
-array. Existing v1 projects open through a lossless Rust migration; opening
-does not rewrite them, and an explicit Save writes v2. Assignment files keep
-their existing v1 format. The Rust Engine resolves DC rails as exact-grid
+Projects save schematic schema v4. The Rust Engine migrates v1, v2 and v3
+projects on open. The original file stays on disk until an explicit Save.
+Assignments keep their existing file formats. The Rust Engine resolves DC rails as exact-grid
 conductors and solves them through the existing component models. Names are
 labels; `N` and `PE` create no earth/reference behavior. Assignment rail inputs
 are rejected. See [the project-format notes](docs/format/stage-8-projects.md) and
@@ -50,6 +49,19 @@ its own measurement frequency. Readouts appear when the Engine marks the
 measurement valid. Select instantaneous or measured AC signals in the
 oscilloscope and choose a time window that shows several periods. Invalid
 measurements leave gaps in the trace.
+
+Select a star or delta source to edit its terminal grid coordinates in
+**Three-phase supply drawing**. Set a different X coordinate for each terminal
+and choose **Save and create rails** to add the phase rails, neutral for a star
+source, and a separate PE rail in one undo step. Draw a connection between PE
+and an earth electrode. Distributed terminal placement is available in projects.
+
+For a separate relay circuit, place a **Control coil**, choose its designator
+under **Linked controls**, and place any driven contact. Select a contact to
+change its coil. Selecting either part highlights all parts driven by that
+coil. The electrical wiring stays separate, so a control circuit can operate
+contacts on another supply. The same panel provides the replacement coil when
+pasting a contact whose original coil is absent from the drawing.
 
 ### Drawing a control circuit between DC rails
 

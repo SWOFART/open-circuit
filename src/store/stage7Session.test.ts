@@ -21,7 +21,7 @@ const NPN = "00000000-0000-4000-8000-0000000000f2";
 
 function drawing(saturation: number): Schematic {
   return {
-    schemaVersion: 3,
+    schemaVersion: 4,
     components: [
       {
         typeId: "diode",

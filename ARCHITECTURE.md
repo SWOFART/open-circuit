@@ -236,6 +236,15 @@ Non-smooth behavior lives in state machines around the solver:
 The full event and fuse rules are in
 [`docs/contracts/stage-4-components.md`](docs/contracts/stage-4-components.md).
 
+The accepted [distributed supply and controls contract](docs/contracts/distributed-supply-and-controls.md)
+adds a v4 project representation. The distributed supply drawing relocates
+the pins of one existing three-phase source. PE requires an explicit bond
+through the Stage 13 earth model. A separately placed contact stores the
+stable ID of its driving coil and displays its designator. This link
+propagates an atomic Engine event across islands without joining their
+electrical nodes. Existing compact devices and assignment envelopes retain
+their behavior.
+
 ### 3.7 Motor
 
 The first motor is a linear permanent-magnet DC model with armature voltage

@@ -1,6 +1,6 @@
 {
   "schematic": {
-    "schemaVersion": 3,
+    "schemaVersion": 4,
     "components": [
       {
         "typeId": "ac_voltage_source",

@@ -151,6 +151,19 @@ export function commandVerdict(
       // Whole or nothing (stage 16 contract, section 4.5): the first thing the assignment does
       // not allow refuses the paste. Pasted parts are the student's own, never locked.
       const { schematic } = command;
+      if (
+        schematic.components.some(
+          (component) =>
+            "distributedTerminals" in component &&
+            component.distributedTerminals !== undefined,
+        )
+      ) {
+        return {
+          allowed: false,
+          reason:
+            "Distributed supply terminals are not available in an assignment.",
+        };
+      }
       const refused = schematic.components.find(
         ({ typeId }) =>
           !assignmentSupports(typeId, restrictions.findFault) ||

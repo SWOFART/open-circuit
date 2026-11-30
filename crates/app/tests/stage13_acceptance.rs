@@ -91,7 +91,7 @@ fn request(bonded: bool, faults: Value) -> CompileRequest {
     let parts = parts(bonded);
     serde_json::from_value(json!({
         "schematic": {
-            "schemaVersion": 3,
+            "schemaVersion": 4,
             "components": parts.iter().map(|(c, _)| c.clone()).collect::<Vec<_>>(),
             "wires": [], "junctions": [], "rails": [],
             "referenceMarkers": [{"id": MARKER, "position": {"x": 2, "y": 2}}],

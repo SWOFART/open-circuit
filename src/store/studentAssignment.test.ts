@@ -259,7 +259,7 @@ describe("the editor restrictions of an assignment", () => {
       findFault: false,
     });
     expect(allAssignmentTypes?.componentTypes).toHaveLength(
-      catalog.componentTypes.length - 33,
+      catalog.componentTypes.length - 37,
     );
     expect(
       allAssignmentTypes?.componentTypes.some(
@@ -296,7 +296,11 @@ describe("the editor restrictions of an assignment", () => {
           entry.typeId === "led" ||
           entry.typeId === "zener_diode" ||
           entry.typeId === "mosfet_n" ||
-          entry.typeId === "operational_amplifier",
+          entry.typeId === "operational_amplifier" ||
+          entry.typeId === "control_coil" ||
+          entry.typeId === "driven_contact_no" ||
+          entry.typeId === "driven_contact_nc" ||
+          entry.typeId === "driven_contact_changeover",
       ),
     ).toBe(false);
     expect(allowedCatalog(null, restrictions)).toBeNull();
@@ -330,7 +334,7 @@ describe("opening an assignment as a student", () => {
 
     expect(outcome).toMatchObject({
       status: "opened",
-      circuit: { schemaVersion: 3, rails: [], components: [], wires: [] },
+      circuit: { schemaVersion: 4, rails: [], components: [], wires: [] },
     });
   });
 
