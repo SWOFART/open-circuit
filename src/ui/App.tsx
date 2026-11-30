@@ -101,6 +101,12 @@ import { DevicePanel } from "./DevicePanel";
 import { MultimeterPanel, type MultimeterHandle } from "./MultimeterPanel";
 import { tauriProbes, type ProbePort } from "../store/engineAdapter";
 import { Inspector } from "./Inspector";
+import { isDistributedSource } from "../editor/geometry";
+import { samePoint } from "../editor/terminalRules";
+import {
+  parseTerminalOwnerId,
+  terminalOwnerId,
+} from "../editor/supplyTerminals";
 import { DistributedSupplyPanel } from "./DistributedSupplyPanel";
 import { SelectionSummary } from "./SelectionSummary";
 import { Oscilloscope } from "./Oscilloscope";
@@ -346,8 +352,13 @@ export function App({
   );
   const selectedRailId =
     status.selection?.kind === "rail" ? status.selection.id : null;
+  // A selected supply terminal stands for its source: the panels of the source follow it.
   const selectionId =
-    status.selection?.kind === "component" ? status.selection.id : null;
+    status.selection?.kind === "component"
+      ? status.selection.id
+      : status.selection?.kind === "supplyTerminal"
+        ? (parseTerminalOwnerId(status.selection.id)?.sourceId ?? null)
+        : null;
   const selectedSupply = document.schematic.components.find(
     (part) =>
       part.id === selectionId &&
@@ -763,6 +774,25 @@ export function App({
           editorRef.current?.selectMany(
             addedObjects(beforePaste, documentStore.getState().schematic),
           );
+        }
+        if (verdict.allowed && command.kind === "placeSupplyTerminal") {
+          // The new terminal is selected: the next one joins its source.
+          const source = documentStore.getState().schematic.components.find(
+            (part) =>
+              isDistributedSource(part) &&
+              samePoint(
+                part.distributedTerminals[command.terminal] ?? {
+                  x: NaN,
+                  y: NaN,
+                },
+                command.position,
+              ),
+          );
+          if (source)
+            editorRef.current?.select({
+              kind: "supplyTerminal",
+              id: terminalOwnerId(source.id, command.terminal),
+            });
         }
         if (verdict.allowed && command.kind === "addTerminal") {
           const terminal = documentStore
@@ -1364,6 +1394,15 @@ export function App({
                 onPreferencesChange={drawer.setPreferences}
                 disabled={projectOperationLocked}
                 onChoose={drawer.choose}
+                onChooseSupplyTerminal={
+                  restrictions === null
+                    ? (terminal) =>
+                        editorRef.current?.setTool({
+                          kind: "supplyTerminal",
+                          terminal,
+                        })
+                    : undefined
+                }
                 onPlaceAtCenter={drawer.placeAtCenter}
                 onDrop={drawer.drop}
                 onClose={drawer.close}

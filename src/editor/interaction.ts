@@ -15,6 +15,7 @@ import {
 import { operatingTargetAt, type OperatingTarget } from "./operate";
 import { DEFAULT_RAIL_LENGTH, isLegalRail, orderedExtent } from "./railRules";
 import type { SelectionTurn } from "./selectionOps";
+import { parseTerminalOwnerId, type TerminalName } from "./supplyTerminals";
 import type { SceneModel, ScenePoint } from "./scene";
 import {
   fitView,
@@ -91,6 +92,8 @@ export type EditorTool =
   /** Places a text note, a documentation object, at the clicked point. */
   | { readonly kind: "note" }
   | { readonly kind: "terminal" }
+  /** Places one terminal of a supply source (L1, L2, L3 or N) at each click. */
+  | { readonly kind: "supplyTerminal"; readonly terminal: TerminalName }
   | { readonly kind: "probe" }
   /** A paste is being placed: its preview follows the pointer until a click commits it. */
   | { readonly kind: "paste" };
@@ -213,6 +216,12 @@ export type InteractionIntent =
     }
   | { readonly kind: "addNote"; readonly position: GridPoint }
   | { readonly kind: "addTerminal"; readonly position: GridPoint }
+  | {
+      readonly kind: "placeSupplyTerminal";
+      readonly terminal: TerminalName;
+      readonly position: GridPoint;
+      readonly sourceId?: StableId;
+    }
   | {
       readonly kind: "moveNote";
       readonly id: StableId;
@@ -890,6 +899,21 @@ export class CanvasInteraction {
           this.setRejected("attachment");
         }
         return false;
+      case "supplyTerminal": {
+        // A selected terminal names the source the next one joins.
+        const chosen = this.selectedSet.find(
+          (target) => target.kind === "supplyTerminal",
+        );
+        const source =
+          chosen === undefined ? null : parseTerminalOwnerId(chosen.id);
+        this.onIntent({
+          kind: "placeSupplyTerminal",
+          terminal: this.currentTool.terminal,
+          position: at,
+          ...(source === null ? {} : { sourceId: source.sourceId }),
+        });
+        return false;
+      }
       case "probe":
         this.onIntent({ kind: "probe", position: at });
         return false;

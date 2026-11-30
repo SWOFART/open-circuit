@@ -115,6 +115,14 @@ export function commandVerdict(
   if (restrictions === null) return ALLOWED;
 
   switch (command.kind) {
+    case "placeSupplyTerminal":
+    case "moveSupplyTerminals":
+    case "deleteSupplyTerminal":
+      return {
+        allowed: false,
+        reason:
+          "Distributed supply terminals are not available in an assignment.",
+      };
     case "placeComponent":
       return assignmentSupports(command.typeId, restrictions.findFault) &&
         (restrictions.allowedTypes === null ||

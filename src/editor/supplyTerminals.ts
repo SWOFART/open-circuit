@@ -2,6 +2,7 @@ import type { ComponentSpec } from "../generated/ComponentSpec";
 import type { DistributedSourceTerminals } from "../generated/DistributedSourceTerminals";
 import type { GridPoint } from "../generated/GridPoint";
 import type { Schematic } from "../generated/Schematic";
+import type { StableId } from "../generated/StableId";
 
 // The separate supply terminals of docs/contracts/distributed-supply-and-controls.md
 // ("Separate supply terminals"): a distributed source stores a point for every terminal, and
@@ -113,4 +114,25 @@ export function objectsInParkingRegion(schematic: Schematic): number {
     if (inside(rail.start) || inside(rail.end)) count += 1;
   }
   return count;
+}
+
+/**
+ * The identity a placed terminal has on the canvas: the id of its source and its name, so that
+ * one terminal can be selected, moved and deleted on its own (the selection model keeps one id
+ * per object).
+ */
+export const terminalOwnerId = (
+  sourceId: StableId,
+  terminal: TerminalName,
+): StableId => `${sourceId}#${terminal}`;
+
+export function parseTerminalOwnerId(
+  id: string,
+): { sourceId: StableId; terminal: TerminalName } | null {
+  const at = id.lastIndexOf("#");
+  if (at < 0) return null;
+  const terminal = id.slice(at + 1) as TerminalName;
+  return TERMINAL_NAMES.includes(terminal)
+    ? { sourceId: id.slice(0, at), terminal }
+    : null;
 }

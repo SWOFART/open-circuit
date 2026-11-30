@@ -1,4 +1,8 @@
-import { isParked } from "./supplyTerminals";
+import {
+  isParked,
+  terminalOwnerId,
+  type TerminalName,
+} from "./supplyTerminals";
 import type { DeviceState } from "../generated/DeviceState";
 import type { GridPoint } from "../generated/GridPoint";
 import type { Schematic } from "../generated/Schematic";
@@ -33,7 +37,9 @@ export type SelectableKind =
   | "referenceMarker"
   | "rail"
   | "note"
-  | "terminal";
+  | "terminal"
+  /** One placed terminal (L1, L2, L3, N) of a distributed supply source. */
+  | "supplyTerminal";
 
 /** The schematic object a shape belongs to; selection and hit tests use it. */
 export interface SceneOwner {
@@ -294,6 +300,11 @@ export function buildScene(
         const text = label
           ? `${label} ${pinId.toUpperCase()}`
           : pinId.toUpperCase();
+        // Each placed terminal is an object of its own: it is selected, moved and deleted alone.
+        const owner: SceneOwner = {
+          kind: "supplyTerminal",
+          id: terminalOwnerId(component.id, pinId as TerminalName),
+        };
         shapes.push(
           {
             kind: "circle",

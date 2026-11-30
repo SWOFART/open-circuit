@@ -178,3 +178,14 @@ describe("the parts drawer", () => {
     );
   });
 });
+
+describe("the supply lines of the parts drawer", () => {
+  it("offers L1, L2, L3 and N as parts of their own, only where distributed supplies are allowed", () => {
+    const withLines = render({ onChooseSupplyTerminal: noop });
+    for (const name of [">L1<", ">L2<", ">L3<", ">N<"]) {
+      expect(withLines).toContain(name);
+    }
+    expect(withLines).toContain("Supply lines");
+    expect(render()).not.toContain("Supply lines");
+  });
+});

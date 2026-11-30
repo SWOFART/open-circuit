@@ -16,6 +16,10 @@ import {
   toggleFavorite,
   type DrawerPreferences,
 } from "./drawerPreferences";
+import {
+  TERMINAL_NAMES,
+  type TerminalName,
+} from "../../editor/supplyTerminals";
 import { categoryKey } from "./partSearch";
 import { PartPreview } from "./PartPreview";
 
@@ -37,6 +41,12 @@ export interface PartsDrawerProps {
   readonly onPlaceAtCenter: (typeId: ComponentTypeId) => void;
   /** A pointer drag of a part ended at this client position (anywhere on screen). */
   readonly onDrop: (typeId: ComponentTypeId, x: number, y: number) => void;
+  /**
+   * Click on L1, L2, L3 or N under "Supply lines": select the tool that places that terminal
+   * of a supply source (contract "Separate supply terminals"). Left out where assignments do
+   * not allow distributed supplies.
+   */
+  readonly onChooseSupplyTerminal?: (terminal: TerminalName) => void;
   /** Escape in an empty search, or the Close button. */
   readonly onClose: () => void;
   /** Reaches the search field, for the `/` shortcut. */
@@ -79,6 +89,7 @@ export function PartsDrawer({
   disabled = false,
   onChoose,
   onPlaceAtCenter,
+  onChooseSupplyTerminal,
   onDrop,
   onClose,
   searchRef,
@@ -331,6 +342,29 @@ export function PartsDrawer({
         onChange={(event) => changeQuery(event.target.value)}
         onKeyDown={onKeyDown}
       />
+      {onChooseSupplyTerminal !== undefined && view.results === null && (
+        <div
+          role="group"
+          aria-labelledby="parts-supply-lines"
+          className="parts-supply-lines"
+        >
+          <h3 className="parts-heading" id="parts-supply-lines">
+            Supply lines
+          </h3>
+          {TERMINAL_NAMES.map((terminal) => (
+            <button
+              key={terminal}
+              type="button"
+              className="toolbar-button"
+              disabled={disabled}
+              title={`Place the ${terminal.toUpperCase()} line of the supply. Click on the canvas, Esc stops.`}
+              onClick={() => onChooseSupplyTerminal(terminal)}
+            >
+              {terminal.toUpperCase()}
+            </button>
+          ))}
+        </div>
+      )}
       <div
         id={LISTBOX_ID}
         className="parts-list"

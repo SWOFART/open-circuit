@@ -147,6 +147,11 @@ export function toolHint(status: EditorStatus): {
         text: "Click a pin or wire to place a terminal.",
         warning: false,
       };
+    case "supplyTerminal":
+      return {
+        text: `Click to place ${tool.terminal.toUpperCase()}. Select a placed terminal first to add to its source. Esc stops placing.`,
+        warning: false,
+      };
     case "paste":
       return {
         text: "Click to place the pasted objects. Enter places them here, Esc cancels.",

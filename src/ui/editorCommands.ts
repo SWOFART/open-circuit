@@ -161,6 +161,15 @@ function historyLabelOf(
       return { key: "history.addNote" };
     case "addTerminal":
       return { key: "history.addTerminal" };
+    case "placeSupplyTerminal":
+      return {
+        key: "history.placeSupplyTerminal",
+        values: { terminal: command.terminal.toUpperCase() },
+      };
+    case "moveSupplyTerminals":
+      return { key: "history.moveObject" };
+    case "deleteSupplyTerminal":
+      return { key: "history.delete" };
     case "moveJunction":
     case "moveReferenceMarker":
     case "moveNote":
@@ -294,6 +303,23 @@ function applyLabelledCommand(
     }
     case "deleteTerminal":
       store.removeTerminal(command.id);
+      return;
+    case "placeSupplyTerminal":
+      if (!catalog) {
+        throw new Error("The component catalog has not loaded yet.");
+      }
+      store.placeSupplyTerminal(command.terminal, command.position, catalog, {
+        ...(command.sourceId === undefined
+          ? {}
+          : { sourceId: command.sourceId }),
+        designate,
+      });
+      return;
+    case "moveSupplyTerminals":
+      store.moveSupplyTerminals(command.sourceId, command.moves);
+      return;
+    case "deleteSupplyTerminal":
+      store.removeSupplyTerminal(command.sourceId, command.terminal);
       return;
     case "moveNote":
       store.moveNote(command.id, command.position);

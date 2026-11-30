@@ -305,6 +305,8 @@ function isSupplySource(part: ComponentSpec): part is SupplySource {
   );
 }
 
+const samePointKey = (point: GridPoint): string => `${point.x},${point.y}`;
+
 function assertFreeTerminalPoint(
   terminals: DistributedSourceTerminals,
   moving: TerminalName,
@@ -1008,11 +1010,20 @@ export class SchematicDocumentStore {
     position: GridPoint,
     wires: readonly { id: StableId; points: readonly GridPoint[] }[] = [],
   ): void {
-    assertPoint(position);
+    this.moveSupplyTerminals(sourceId, [{ terminal, position }], wires);
+  }
+
+  /**
+   * Moves placed terminals of one source together, as one history entry. The points must be
+   * distinct after the move (a terminal may take the place another one leaves). The caller
+   * gives the new paths of the wires that end on them, as for a part.
+   */
+  moveSupplyTerminals(
+    sourceId: StableId,
+    moves: readonly { terminal: TerminalName; position: GridPoint }[],
+    wires: readonly { id: StableId; points: readonly GridPoint[] }[] = [],
+  ): void {
     wires.forEach((wire) => assertWirePoints(wire.points));
-    if (isParked(position)) {
-      throw new Error("A terminal cannot be placed so far outside the sheet.");
-    }
     const source = this.schematic.components.find(
       (part) => part.id === sourceId,
     );
@@ -1020,18 +1031,42 @@ export class SchematicDocumentStore {
       source !== undefined && isSupplySource(source)
         ? source.distributedTerminals
         : undefined;
-    if (terminals === undefined || terminals[terminal] === undefined) {
+    if (terminals === undefined || moves.length === 0) {
       throw new Error("Choose a placed supply terminal.");
     }
-    if (isParked(terminals[terminal]!)) {
-      throw new Error(`${terminal.toUpperCase()} has not been placed.`);
+    const after: DistributedSourceTerminals = {
+      l1: terminals.l1,
+      l2: terminals.l2,
+      l3: terminals.l3,
+      ...(terminals.n === undefined ? {} : { n: terminals.n }),
+    };
+    for (const { terminal, position } of moves) {
+      assertPoint(position);
+      if (isParked(position)) {
+        throw new Error(
+          "A terminal cannot be placed so far outside the sheet.",
+        );
+      }
+      if (terminals[terminal] === undefined) {
+        throw new Error("Choose a placed supply terminal.");
+      }
+      if (isParked(terminals[terminal]!)) {
+        throw new Error(`${terminal.toUpperCase()} has not been placed.`);
+      }
+      after[terminal] = pointCopy(position);
     }
-    assertFreeTerminalPoint(terminals, terminal, position);
+    const keys = terminalEntries(after).map(([, point]) => samePointKey(point));
+    if (new Set(keys).size !== keys.length) {
+      throw new Error(
+        "The terminals of one source must stay on distinct points.",
+      );
+    }
     this.commitTopology((draft) => {
       const target = draft.components.find((part) => part.id === sourceId);
       if (target === undefined || !isSupplySource(target)) return;
-      target.distributedTerminals![terminal] = pointCopy(position);
-      // The caller gives the new paths of the wires that end on the terminal, as for a part.
+      for (const { terminal, position } of moves) {
+        target.distributedTerminals![terminal] = pointCopy(position);
+      }
       for (const edit of wires) {
         const wire = draft.wires.find((item) => item.id === edit.id);
         if (!wire) throw new Error(`Wire ${edit.id} does not exist.`);
