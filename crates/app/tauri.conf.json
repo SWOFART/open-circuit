@@ -45,5 +45,14 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ]
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDg1QUU5NzhERjY2REJFNUMKUldSY3ZtMzJqWmV1aGIzWmlGUzlXOTdxUE1hazMyTGRGVmpsUXBvOW1hOWtUTTF5anpEUmRLYUUK",
+      "endpoints": [
+        "https://github.com/SWOFART/open-circuit/releases/latest/download/latest.json"
+      ],
+      "requireSignedVersion": true
+    }
   }
 }
