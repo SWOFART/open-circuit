@@ -31,6 +31,10 @@ const FIXTURES: &[(&str, &str)] = &[
         "three-phase-starter",
         include_str!("../../../tests/golden/stage-14/timed-star-delta.request.json"),
     ),
+    (
+        "direct-on-line-start",
+        include_str!("../../../tests/golden/direct-on-line-start.request.json"),
+    ),
 ];
 
 fn component(suffix: u8) -> StableId {
@@ -169,6 +173,22 @@ fn every_bundled_example_opens_and_reaches_a_known_result() {
                 assert!(picked(&snapshot, 9) && !picked(&snapshot, 11));
                 advance(&mut engine, &mut snapshot, 100);
                 assert!(!picked(&snapshot, 9) && picked(&snapshot, 11));
+            }
+            "direct-on-line-start" => {
+                let speed = |snapshot: &ResultSnapshot| {
+                    let key = format!("{}/angular_velocity", component(7).as_str());
+                    let offset = layout
+                        .slots
+                        .iter()
+                        .find(|slot| slot.key == key)
+                        .unwrap()
+                        .offset;
+                    snapshot.values[offset as usize]
+                };
+                assert!(!picked(&snapshot, 5) && speed(&snapshot).abs() < 1e-9);
+                operate(&mut engine, &mut snapshot, 6, OperatorPosition::Closed);
+                advance(&mut engine, &mut snapshot, 100);
+                assert!(picked(&snapshot, 5) && speed(&snapshot) > 5.0);
             }
             _ => panic!("missing known result for {id}"),
         }

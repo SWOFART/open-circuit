@@ -1644,3 +1644,20 @@ fn decode_diagnosis(
         Err(report.errors)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// docs/contracts/three-terminal-induction-motor.md section 5: the three-terminal motor is
+    /// offered in no assignment yet, so a task that uses it is refused like any unsupported type.
+    #[test]
+    fn the_three_terminal_motor_is_refused_in_every_assignment() {
+        for find_fault in [false, true] {
+            assert!(!assignment_component_type_supported(
+                ComponentTypeId::InductionMotorThreeTerminal,
+                find_fault
+            ));
+        }
+    }
+}

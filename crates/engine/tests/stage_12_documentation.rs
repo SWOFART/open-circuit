@@ -466,6 +466,7 @@ fn every_catalog_part_has_a_valid_default_designator_prefix() {
         ("key_switch", "S"),
         ("pmdc_motor", "M"),
         ("induction_motor_three_phase", "M"),
+        ("induction_motor_three_terminal", "M"),
         ("transformer_three_phase", "T"),
         ("voltmeter", "P"),
         ("ammeter", "P"),

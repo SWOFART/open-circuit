@@ -36,6 +36,9 @@ fn resource(path: &str) -> Option<&'static [u8]> {
         "three-phase-starter.ocircuit" => {
             include_bytes!("../examples/three-phase-starter.ocircuit")
         }
+        "direct-on-line-start.ocircuit" => {
+            include_bytes!("../examples/direct-on-line-start.ocircuit")
+        }
         _ => return None,
     })
 }

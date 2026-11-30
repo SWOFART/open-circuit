@@ -159,6 +159,13 @@ struct DeviceSpec {
     model: DeviceModel,
 }
 
+/// The frame of a three-terminal motor (docs/contracts/three-terminal-induction-motor.md
+/// section 3): whether the reference of its island is the earth node.
+#[derive(Clone, Copy)]
+struct MotorFrame {
+    earth_joined: bool,
+}
+
 #[derive(Clone, Copy)]
 enum DeviceModel {
     Bjt {
@@ -300,6 +307,9 @@ enum DeviceModel {
     InductionMotor {
         windings: [Terminals; 3],
         parameters: MotorParameters,
+        /// Present for the three-terminal motor, whose `spec.terminals` are its frame pin and the
+        /// reference of its island.
+        frame: Option<MotorFrame>,
     },
     Windings(crate::devices::WindingNetwork),
     PmdcMotor {
@@ -1509,6 +1519,7 @@ fn compute_circuit_with_sweep(
                 if let DeviceModel::InductionMotor {
                     windings,
                     parameters,
+                    frame,
                 } = spec.model
                 {
                     let history = previous_memory
@@ -1527,13 +1538,25 @@ fn compute_circuit_with_sweep(
                         }),
                         _ => None,
                     };
-                    return Box::new(InductionMotorDevice::new(
+                    let motor = InductionMotorDevice::new(
                         spec.component_id.clone(),
                         windings,
                         parameters,
                         history,
                         interval,
-                    ));
+                    );
+                    return match frame {
+                        Some(frame) => Box::new(crate::devices::FramedMotorDevice::new(
+                            motor,
+                            crate::devices::ExposedPartDevice::new(
+                                spec.component_id.clone(),
+                                spec.terminals,
+                                EXPOSED_PART_RESISTANCE_OHMS,
+                                frame.earth_joined,
+                            ),
+                        )),
+                        None => Box::new(motor),
+                    };
                 }
                 make_device(
                     spec,
@@ -2046,11 +2069,17 @@ fn local_adjacency(
                     connect(pole.terminals.pin1, pole.terminals.pin2);
                 }
             }
-            DeviceModel::InductionMotor { windings, .. } => {
+            DeviceModel::InductionMotor {
+                windings, frame, ..
+            } => {
                 if matches!(mode, SolveMode::Transient { .. }) {
                     for winding in windings {
                         connect(winding.pin1, winding.pin2);
                     }
+                }
+                // The frame's resistor to the island reference holds in every mode.
+                if frame.is_some() {
+                    connect(spec.terminals.pin1, spec.terminals.pin2);
                 }
             }
             DeviceModel::Windings(network) => {
@@ -2208,6 +2237,8 @@ fn build_device_specs(
             (PinId::Pe, PinId::Pe)
         } else if matches!(component, ComponentSpec::ExposedPart { .. }) {
             (PinId::Ep, PinId::Ep)
+        } else if matches!(component, ComponentSpec::InductionMotorThreeTerminal { .. }) {
+            (PinId::Pe, PinId::Pe)
         } else {
             (PinId::Pin1, PinId::Pin2)
         };
@@ -2223,7 +2254,8 @@ fn build_device_specs(
         // reaches the earth node, the exposed part the reference of its island.
         let pin2 = match component {
             ComponentSpec::EarthElectrode { .. } => netlist.earth_node.unwrap_or(pin1),
-            ComponentSpec::ExposedPart { .. } => netlist
+            ComponentSpec::ExposedPart { .. }
+            | ComponentSpec::InductionMotorThreeTerminal { .. } => netlist
                 .islands
                 .iter()
                 .find(|island| island.node_indices.contains(&pin1))
@@ -2879,6 +2911,67 @@ fn build_device_specs(
                         friction: parameters.viscous_friction_newton_meter_seconds_per_radian,
                         load_torque: parameters.load_torque_newton_meters,
                     },
+                    frame: None,
+                }
+            }
+            // The connection is made inside: star on an internal node, or delta between the
+            // lines (docs/contracts/three-terminal-induction-motor.md section 2).
+            ComponentSpec::InductionMotorThreeTerminal { parameters, .. } => {
+                let lines = [PinId::T1, PinId::T2, PinId::T3].map(node_for_pin);
+                let star = node_for_pin(PinId::StarPoint);
+                let delta = parameters.winding_connection == 1.0;
+                let windings = match (lines, star) {
+                    ([Some(t1), Some(t2), Some(t3)], _) if delta => Some([
+                        Terminals { pin1: t1, pin2: t2 },
+                        Terminals { pin1: t2, pin2: t3 },
+                        Terminals { pin1: t3, pin2: t1 },
+                    ]),
+                    ([Some(t1), Some(t2), Some(t3)], Some(star)) if !delta => Some([
+                        Terminals {
+                            pin1: t1,
+                            pin2: star,
+                        },
+                        Terminals {
+                            pin1: t2,
+                            pin2: star,
+                        },
+                        Terminals {
+                            pin1: t3,
+                            pin2: star,
+                        },
+                    ]),
+                    _ => None,
+                };
+                let Some(windings) = windings else {
+                    diagnostics.push(component_diagnostic(
+                        DiagnosticCode::InvalidGeometry,
+                        component.id(),
+                    ));
+                    continue;
+                };
+                DeviceModel::InductionMotor {
+                    windings,
+                    parameters: MotorParameters {
+                        stator_resistance: parameters.stator_resistance_ohms,
+                        rotor_resistance: parameters.rotor_resistance_ohms,
+                        stator_leakage: parameters.stator_leakage_henries,
+                        rotor_leakage: parameters.rotor_leakage_henries,
+                        magnetizing_inductance: parameters.magnetizing_henries,
+                        pole_pairs: parameters.pole_pairs,
+                        inertia: parameters.rotor_inertia_kilogram_meters_squared,
+                        friction: parameters.viscous_friction_newton_meter_seconds_per_radian,
+                        load_torque: parameters.load_torque_newton_meters,
+                    },
+                    frame: Some(MotorFrame {
+                        earth_joined: netlist
+                            .islands
+                            .iter()
+                            .find(|island| island.node_indices.contains(&pin1))
+                            .is_some_and(|island| {
+                                island.reference_kind
+                                    == Some(crate::netlist::ReferenceKind::ExplicitMarker)
+                            }),
+                    }),
                 }
             }
             ComponentSpec::TransformerThreePhase { parameters, .. } => {
@@ -3879,6 +3972,7 @@ fn check_initial_state_constraints(
                 let DeviceModel::InductionMotor {
                     windings,
                     parameters,
+                    ..
                 } = spec.model
                 else {
                     return None;
@@ -4252,6 +4346,9 @@ fn component_frequency_hz(component: &ComponentSpec) -> Option<f64> {
         ComponentSpec::AcAmmeter { parameters, .. } => Some(parameters.frequency_hz),
         ComponentSpec::Wattmeter { parameters, .. } => Some(parameters.frequency_hz),
         ComponentSpec::ExposedPart { parameters, .. } => Some(parameters.frequency_hz),
+        ComponentSpec::InductionMotorThreeTerminal { parameters, .. } => {
+            Some(parameters.frequency_hz)
+        }
         _ => None,
     }
 }
@@ -4263,6 +4360,7 @@ fn is_measurement_component(component: &ComponentSpec) -> bool {
             | ComponentSpec::AcAmmeter { .. }
             | ComponentSpec::Wattmeter { .. }
             | ComponentSpec::ExposedPart { .. }
+            | ComponentSpec::InductionMotorThreeTerminal { .. }
     )
 }
 
@@ -4380,6 +4478,12 @@ pub(crate) fn update_parameter(
             _ => return false,
         },
         ComponentSpec::ExposedPart { parameters, .. } => match parameter_id {
+            ParameterId::FrequencyHz => parameters.frequency_hz = value,
+            ParameterId::TouchVoltageLimitVolts => parameters.touch_voltage_limit_volts = value,
+            _ => return false,
+        },
+        ComponentSpec::InductionMotorThreeTerminal { parameters, .. } => match parameter_id {
+            ParameterId::LoadTorqueNewtonMeters => parameters.load_torque_newton_meters = value,
             ParameterId::FrequencyHz => parameters.frequency_hz = value,
             ParameterId::TouchVoltageLimitVolts => parameters.touch_voltage_limit_volts = value,
             _ => return false,

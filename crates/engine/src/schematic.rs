@@ -489,6 +489,28 @@ pub struct InductionMotorThreePhaseParameters {
     pub load_torque_newton_meters: f64,
 }
 
+/// The three-terminal motor (docs/contracts/three-terminal-induction-motor.md): the machine of
+/// the six-terminal motor with its connection made inside, and a frame whose touch voltage is
+/// read as an exposed part's.
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export, export_to = "InductionMotorThreeTerminalParameters.ts")]
+pub struct InductionMotorThreeTerminalParameters {
+    pub stator_resistance_ohms: f64,
+    pub rotor_resistance_ohms: f64,
+    pub stator_leakage_henries: f64,
+    pub rotor_leakage_henries: f64,
+    pub magnetizing_henries: f64,
+    pub pole_pairs: f64,
+    pub rotor_inertia_kilogram_meters_squared: f64,
+    pub viscous_friction_newton_meter_seconds_per_radian: f64,
+    pub load_torque_newton_meters: f64,
+    /// 0 star, 1 delta.
+    pub winding_connection: f64,
+    pub frequency_hz: f64,
+    pub touch_voltage_limit_volts: f64,
+}
+
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[ts(export, export_to = "FuseParameters.ts")]
@@ -1171,6 +1193,16 @@ pub enum ComponentSpec {
         mirrored: Option<bool>,
         parameters: InductionMotorThreePhaseParameters,
     },
+    InductionMotorThreeTerminal {
+        id: StableId,
+        position: GridPoint,
+        #[ts(type = "0 | 90 | 180 | 270")]
+        rotation_deg: u16,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        mirrored: Option<bool>,
+        parameters: InductionMotorThreeTerminalParameters,
+    },
     TransformerThreePhase {
         id: StableId,
         position: GridPoint,
@@ -1325,6 +1357,7 @@ impl ComponentSpec {
             | Self::BreakerThreePole { id, .. }
             | Self::ThermalOverloadThreePole { id, .. }
             | Self::InductionMotorThreePhase { id, .. }
+            | Self::InductionMotorThreeTerminal { id, .. }
             | Self::TransformerThreePhase { id, .. }
             | Self::ThreePhaseLoadStar { id, .. }
             | Self::EarthElectrode { id, .. }
@@ -1383,6 +1416,7 @@ impl ComponentSpec {
             | Self::BreakerThreePole { position, .. }
             | Self::ThermalOverloadThreePole { position, .. }
             | Self::InductionMotorThreePhase { position, .. }
+            | Self::InductionMotorThreeTerminal { position, .. }
             | Self::TransformerThreePhase { position, .. }
             | Self::ThreePhaseLoadStar { position, .. }
             | Self::EarthElectrode { position, .. }
@@ -1441,6 +1475,7 @@ impl ComponentSpec {
             | Self::BreakerThreePole { rotation_deg, .. }
             | Self::ThermalOverloadThreePole { rotation_deg, .. }
             | Self::InductionMotorThreePhase { rotation_deg, .. }
+            | Self::InductionMotorThreeTerminal { rotation_deg, .. }
             | Self::TransformerThreePhase { rotation_deg, .. }
             | Self::ThreePhaseLoadStar { rotation_deg, .. }
             | Self::EarthElectrode { rotation_deg, .. }
@@ -1502,6 +1537,7 @@ impl ComponentSpec {
             | Self::BreakerThreePole { mirrored, .. }
             | Self::ThermalOverloadThreePole { mirrored, .. }
             | Self::InductionMotorThreePhase { mirrored, .. }
+            | Self::InductionMotorThreeTerminal { mirrored, .. }
             | Self::TransformerThreePhase { mirrored, .. }
             | Self::ThreePhaseLoadStar { mirrored, .. }
             | Self::EarthElectrode { mirrored, .. }
@@ -1560,6 +1596,9 @@ impl ComponentSpec {
             Self::BreakerThreePole { .. } => ComponentTypeId::BreakerThreePole,
             Self::ThermalOverloadThreePole { .. } => ComponentTypeId::ThermalOverloadThreePole,
             Self::InductionMotorThreePhase { .. } => ComponentTypeId::InductionMotorThreePhase,
+            Self::InductionMotorThreeTerminal { .. } => {
+                ComponentTypeId::InductionMotorThreeTerminal
+            }
             Self::TransformerThreePhase { .. } => ComponentTypeId::TransformerThreePhase,
             Self::ThreePhaseLoadStar { .. } => ComponentTypeId::ThreePhaseLoadStar,
             Self::ThreePhaseLoadDelta { .. } => ComponentTypeId::ThreePhaseLoadDelta,
@@ -1678,6 +1717,50 @@ impl ComponentSpec {
                 (
                     ParameterId::LoadTorqueNewtonMeters,
                     parameters.load_torque_newton_meters,
+                ),
+            ],
+            Self::InductionMotorThreeTerminal { parameters, .. } => vec![
+                (
+                    ParameterId::StatorResistanceOhms,
+                    parameters.stator_resistance_ohms,
+                ),
+                (
+                    ParameterId::RotorResistanceOhms,
+                    parameters.rotor_resistance_ohms,
+                ),
+                (
+                    ParameterId::StatorLeakageHenries,
+                    parameters.stator_leakage_henries,
+                ),
+                (
+                    ParameterId::RotorLeakageHenries,
+                    parameters.rotor_leakage_henries,
+                ),
+                (
+                    ParameterId::MagnetizingHenries,
+                    parameters.magnetizing_henries,
+                ),
+                (ParameterId::PolePairs, parameters.pole_pairs),
+                (
+                    ParameterId::RotorInertiaKilogramMetersSquared,
+                    parameters.rotor_inertia_kilogram_meters_squared,
+                ),
+                (
+                    ParameterId::ViscousFrictionNewtonMeterSecondsPerRadian,
+                    parameters.viscous_friction_newton_meter_seconds_per_radian,
+                ),
+                (
+                    ParameterId::LoadTorqueNewtonMeters,
+                    parameters.load_torque_newton_meters,
+                ),
+                (
+                    ParameterId::WindingConnection,
+                    parameters.winding_connection,
+                ),
+                (ParameterId::FrequencyHz, parameters.frequency_hz),
+                (
+                    ParameterId::TouchVoltageLimitVolts,
+                    parameters.touch_voltage_limit_volts,
                 ),
             ],
             Self::ThermalOverloadThreePole { parameters, .. } => vec![
@@ -2279,6 +2362,7 @@ impl Schematic {
             | ComponentSpec::BreakerThreePole { rotation_deg, .. }
             | ComponentSpec::ThermalOverloadThreePole { rotation_deg, .. }
             | ComponentSpec::InductionMotorThreePhase { rotation_deg, .. }
+            | ComponentSpec::InductionMotorThreeTerminal { rotation_deg, .. }
             | ComponentSpec::TransformerThreePhase { rotation_deg, .. }
             | ComponentSpec::ThreePhaseLoadStar { rotation_deg, .. }
             | ComponentSpec::EarthElectrode { rotation_deg, .. }

@@ -1,6 +1,8 @@
 //! Flux-linkage equations for a linear squirrel-cage induction motor.
 
-use super::{Device, DeviceResult, IntegrationMethod, Terminals, component_diagnostic};
+use super::{
+    Device, DeviceResult, ExposedPartDevice, IntegrationMethod, Terminals, component_diagnostic,
+};
 use crate::{
     Diagnostic, DiagnosticCode, StableId,
     mna::{MnaSystem, NodeVariables},
@@ -351,6 +353,42 @@ impl Device for InductionMotorDevice {
             extra_values,
             state: None,
         })
+    }
+}
+
+/// A three-terminal motor: the machine of the six-terminal motor and, beside it, the frame's
+/// 1 GΩ to the reference of its island, which makes the frame an exposed part (docs/contracts/
+/// three-terminal-induction-motor.md section 3). The result is the machine's, with the frame's
+/// voltage and current in the generic voltage and current fields that the touch voltage window
+/// samples.
+pub(crate) struct FramedMotorDevice {
+    motor: InductionMotorDevice,
+    frame: ExposedPartDevice,
+}
+
+impl FramedMotorDevice {
+    pub(crate) fn new(motor: InductionMotorDevice, frame: ExposedPartDevice) -> Self {
+        Self { motor, frame }
+    }
+}
+
+impl Device for FramedMotorDevice {
+    fn nonlinear(&self) -> Option<&dyn NonlinearDevice> {
+        self.motor.nonlinear()
+    }
+
+    fn stamp(&self, system: &mut MnaSystem, nodes: &NodeVariables) -> Result<(), Diagnostic> {
+        self.motor.stamp(system, nodes)?;
+        self.frame.stamp(system, nodes)
+    }
+
+    fn result(&self, node_voltages: &[f64], solution: &[f64]) -> Result<DeviceResult, Diagnostic> {
+        let mut result = self.motor.result(node_voltages, solution)?;
+        let frame = self.frame.result(node_voltages, solution)?;
+        result.voltage_volts = frame.voltage_volts;
+        result.current_amps = frame.current_amps;
+        result.extra_values.extend(frame.extra_values);
+        Ok(result)
     }
 }
 
