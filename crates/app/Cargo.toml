@@ -19,5 +19,11 @@ serde_json = { version = "1", features = ["float_roundtrip"] }
 tauri = { version = "2", features = [] }
 tauri-plugin-clipboard-manager = "2"
 tauri-plugin-dialog = "2"
+tauri-plugin-updater = "2"
 tempfile = "3"
 uuid = "1"
+
+[dev-dependencies]
+base64 = "0.22"
+minisign = "0.8"
+tauri = { version = "2", features = ["test"] }

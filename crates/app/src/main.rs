@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod drawing_pdf;
+mod updates;
 
 use std::sync::Arc;
 
@@ -884,6 +885,8 @@ fn main() {
         .manage(Arc::new(CheckService::default()))
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(updates::PendingUpdate::default())
         .invoke_handler(tauri::generate_handler![
             get_component_catalog,
             documentation_diagnostics,
@@ -891,6 +894,8 @@ fn main() {
             bill_of_materials,
             sheet_diagnostics,
             read_clipboard_text,
+            updates::check_for_update,
+            updates::install_update,
             export_drawing,
             export_sheet_drawings,
             open_project,
