@@ -45,7 +45,7 @@
           "x": 14,
           "y": 5
         },
-        "rotationDeg": 90,
+        "rotationDeg": 0,
         "parameters": {
           "coilResistanceOhms": 100,
           "coilInductanceHenries": 0.01,
@@ -61,7 +61,7 @@
           "x": 18,
           "y": 5
         },
-        "rotationDeg": 90,
+        "rotationDeg": 180,
         "driverCoilId": "00000000-0000-4000-8000-000000000004",
         "parameters": {
           "closedContactResistanceOhms": 0.1
@@ -112,7 +112,7 @@
           },
           {
             "x": 14,
-            "y": 3
+            "y": 4
           }
         ]
       },
@@ -121,7 +121,7 @@
         "points": [
           {
             "x": 14,
-            "y": 7
+            "y": 6
           },
           {
             "x": 14,
@@ -154,7 +154,7 @@
           },
           {
             "x": 18,
-            "y": 3
+            "y": 4
           }
         ]
       },
@@ -163,7 +163,7 @@
         "points": [
           {
             "x": 18,
-            "y": 7
+            "y": 6
           },
           {
             "x": 18,
@@ -282,14 +282,14 @@
             "pinId": "a1",
             "position": {
               "x": 14,
-              "y": 3
+              "y": 4
             }
           },
           {
             "pinId": "a2",
             "position": {
               "x": 14,
-              "y": 7
+              "y": 6
             }
           }
         ]
@@ -301,14 +301,14 @@
             "pinId": "common",
             "position": {
               "x": 18,
-              "y": 3
+              "y": 4
             }
           },
           {
             "pinId": "normally_open",
             "position": {
               "x": 18,
-              "y": 7
+              "y": 6
             }
           }
         ]

@@ -60,7 +60,8 @@ describe("the part preview", () => {
       );
       const drawn =
         (markup.match(/<polyline/g)?.length ?? 0) +
-        (markup.match(/<circle/g)?.length ?? 0);
+        (markup.match(/<circle/g)?.length ?? 0) +
+        (markup.match(/<text/g)?.length ?? 0);
 
       expect(markup, typeId).toContain("<svg");
       expect(drawn, typeId).toBe(symbol!.primitives.length);
@@ -86,7 +87,10 @@ describe("the part preview", () => {
       );
 
       expect(markup).toContain('stroke="currentColor"');
-      expect(markup).not.toMatch(/#[0-9a-fA-F]{3,8}|rgb\(|fill="[^n]/);
+      // The text of a symbol is filled with the current color; nothing is a fixed color.
+      expect(markup).not.toMatch(
+        /#[0-9a-fA-F]{3,8}|rgb\(|fill="(?!none"|currentColor")/,
+      );
     }
   });
 

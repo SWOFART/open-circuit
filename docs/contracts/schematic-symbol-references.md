@@ -20,6 +20,12 @@ shares geometry between the sets. The geometry is defined in project source
 code. The repository distributes no PDF pages or graphic files from the
 standards databases.
 
+Symbols may carry **text** (a terminal name or number, a letter): a `text` primitive with a
+string, a position and a height in grid units. Its position turns with the part but the text
+stays upright, as the standards require; it scales with the drawing on the canvas, in the parts
+preview and in the exports; it is part of the picture only and never names a connection or the
+body a wire goes around.
+
 | Catalog part | IEC reference | GOST ESKD reference | GOST rendering |
 | --- | --- | --- | --- |
 | Resistor | S00555 | 2.728-74, Table 1, item 1a | Shared rectangular resistor |

@@ -71,6 +71,7 @@ import {
   transformerThreePhaseSymbol,
 } from "./threePhase";
 import type { SymbolDefinition } from "./types";
+export { DEFAULT_TEXT_HEIGHT, symbolTextHalfWidth } from "./types";
 import { voltmeterSymbol } from "./voltmeter";
 
 export type {
