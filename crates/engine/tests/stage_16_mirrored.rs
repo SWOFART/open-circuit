@@ -90,13 +90,21 @@ fn the_flag_is_accepted_on_every_component_type() {
                 )
             })
             .collect();
-        let part = json!({
+        let mut part = json!({
             "typeId": entry.type_id,
             "id": "00000000-0000-4000-8000-000000000042",
             "position": {"x": 0, "y": 0},
             "rotationDeg": 0,
             "parameters": parameters,
         });
+        if matches!(
+            entry.type_id,
+            open_circuit_engine::ComponentTypeId::DrivenContactNo
+                | open_circuit_engine::ComponentTypeId::DrivenContactNc
+                | open_circuit_engine::ComponentTypeId::DrivenContactChangeover
+        ) {
+            part["driverCoilId"] = json!("00000000-0000-4000-8000-000000000043");
+        }
         let mut flagged = part.clone();
         flagged["mirrored"] = json!(true);
 

@@ -10,6 +10,17 @@ and edited into prose before the release tag. Its text is the body of the GitHub
 
 ## [Unreleased]
 
-No version has been released yet. The first release will list what the application does, the
-stages whose acceptance record it contains (see [docs/acceptance/](docs/acceptance/)), whether the
-installer is signed, and its SHA-256.
+## [0.1.0] - 2026-11-30
+
+The first Windows preview of Open Circuit is a per-user x64 NSIS installer. The installer is unsigned.
+Windows may warn about or block the download or installation. The release includes a SHA-256 checksum.
+The preview is installed manually and is excluded from the stable automatic update channel.
+
+- Draw and simulate electrical circuits, including control circuits and three-phase equipment.
+- Inspect measurements and traces, and run sweeps, frequency-response and spectrum analyses.
+- Create teaching assignments and document cabinets with terminal and wire numbers, sheets and bills
+  of materials.
+
+This initial release has no previous public version, format migration between releases, or removed
+release behavior. It includes the [acceptance records for Stages 1–17](https://github.com/SWOFART/open-circuit/tree/v0.1.0/docs/acceptance), with platform
+coverage and pending checks recorded in each stage. Stage 18 distribution acceptance is pending.

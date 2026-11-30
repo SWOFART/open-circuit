@@ -61,7 +61,7 @@ let exitCode = 0;
 try {
   const generation = spawnSync(
     cargoCommand,
-    ["test", "-p", "open-circuit-engine"],
+    ["test", "-p", "open-circuit-engine", "--lib", "export_bindings"],
     {
       cwd: repositoryRoot,
       env: {
