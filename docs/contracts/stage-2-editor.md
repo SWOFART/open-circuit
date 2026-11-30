@@ -249,9 +249,13 @@ evaluates them on exact integer grid points.
   those already connects the conductors there, and a path crossing itself is
   one conductor already.
 - **Connection dot.** A dot is drawn at a point with at least three arms and no
-  explicit junction. A segment ending at the point is one arm, a segment passing
-  through is two, and a pin is one. Two arms are a corner or a lead-in and get
-  no dot. A bare crossing has no dot because nothing is there to connect it.
+  explicit junction. An arm is a direction (up, down, left or right) in which a
+  conductor leaves the point: a segment ending at the point is one arm, a segment
+  passing through is two (opposite directions), and a pin is one. Segments that
+  run over one another (a path that doubles back on itself, wires laid along one
+  another) leave in the same direction and are **one** arm, so a dot says where
+  wires branch and not how many segments were drawn. Two arms are a corner or a
+  lead-in and get no dot. A bare crossing has no dot because nothing is there to connect it.
 - **Detached marker.** A junction or reference marker with no pin and no wire
   segment at its point is shown in the warning color. The Engine rejects such a
   marker (`InvalidGeometry` for a junction, `DetachedReferenceMarker` for a

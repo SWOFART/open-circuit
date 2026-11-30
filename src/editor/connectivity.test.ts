@@ -209,3 +209,72 @@ describe("markers", () => {
     expect(geometry.junctions.get(J1)).toEqual({ x: 6, y: 0 });
   });
 });
+
+describe("connection dots count the directions wires leave in", () => {
+  const dotsOf = (...wires: ReturnType<typeof wire>[]) => {
+    const schematic = {
+      ...dividerSchematic,
+      components: [],
+      wires,
+      junctions: [],
+      referenceMarkers: [],
+      rails: [],
+    } as unknown as Schematic;
+    return byPosition(analyzeGeometry(schematic, symbols).connectionDots);
+  };
+
+  it("marks a T: a wire that ends on the middle of another", () => {
+    expect(dotsOf(wire(W1, [0, 0], [8, 0]), wire(W2, [4, 0], [4, 4]))).toEqual([
+      { x: 4, y: 0 },
+    ]);
+  });
+
+  it("marks three wires that leave one point in three directions", () => {
+    expect(
+      dotsOf(
+        wire(W1, [0, 0], [4, 0]),
+        wire(W2, [4, 0], [8, 0]),
+        wire(W3, [4, 0], [4, 4]),
+      ),
+    ).toEqual([{ x: 4, y: 0 }]);
+  });
+
+  it("does not mark a path that doubles back on itself: the segments run over one another", () => {
+    // Out to x = 10, back to x = 4, out to x = 10 again, then down: what moving a part
+    // back and forth used to leave. Nothing branches here.
+    expect(
+      dotsOf(
+        wire(W1, [-4, -321], [10, -321], [4, -321], [10, -321], [10, -315]),
+      ),
+    ).toEqual([]);
+    expect(dotsOf(wire(W1, [0, 0], [10, 0], [4, 0], [12, 0], [12, 5]))).toEqual(
+      [],
+    );
+  });
+
+  it("does not mark two wires laid along each other", () => {
+    expect(dotsOf(wire(W1, [0, 0], [8, 0]), wire(W2, [2, 0], [6, 0]))).toEqual(
+      [],
+    );
+    expect(dotsOf(wire(W1, [0, 0], [4, 0]), wire(W2, [0, 0], [4, 0]))).toEqual(
+      [],
+    );
+  });
+
+  it("does not mark a plain corner or a lead-in", () => {
+    expect(dotsOf(wire(W1, [0, 0], [4, 0], [4, 4]))).toEqual([]);
+    expect(dotsOf(wire(W1, [0, 0], [4, 0]), wire(W2, [4, 0], [8, 0]))).toEqual(
+      [],
+    );
+  });
+
+  it("keeps the dot of a real branch on a path that also doubles back", () => {
+    // The spur lies on the run; the wire ending on it from below is a branch.
+    expect(
+      dotsOf(
+        wire(W1, [0, 0], [10, 0], [4, 0], [10, 0], [10, 5]),
+        wire(W2, [6, 0], [6, 3]),
+      ),
+    ).toEqual([{ x: 6, y: 0 }]);
+  });
+});
