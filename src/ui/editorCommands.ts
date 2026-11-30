@@ -51,6 +51,12 @@ const LIVE_PARAMETERS_BY_TYPE: Readonly<
   Partial<Record<ComponentTypeId, readonly ParameterId[]>>
 > = {
   induction_motor_three_phase: ["loadTorqueNewtonMeters"],
+  // The connection and the machine are compile-only; the frame's window and limit are live.
+  induction_motor_three_terminal: [
+    "loadTorqueNewtonMeters",
+    "frequencyHz",
+    "touchVoltageLimitVolts",
+  ],
   contactor_three_pole: ["pickupCurrentAmps", "dropoutCurrentAmps"],
   breaker_three_pole: ["instantaneousTripAmps"],
   thermal_overload_three_pole: [],

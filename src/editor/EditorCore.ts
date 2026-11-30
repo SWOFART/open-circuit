@@ -692,7 +692,8 @@ export class EditorCore {
           .filter(
             ({ typeId }) =>
               typeId === "pmdc_motor" ||
-              typeId === "induction_motor_three_phase",
+              typeId === "induction_motor_three_phase" ||
+              typeId === "induction_motor_three_terminal",
           )
           .map(({ id }) => id),
       );

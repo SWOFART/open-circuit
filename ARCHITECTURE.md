@@ -245,6 +245,15 @@ propagates an atomic Engine event across islands without joining their
 electrical nodes. Existing compact devices and assignment envelopes retain
 their behavior.
 
+The [three-terminal induction motor contract](docs/contracts/three-terminal-induction-motor.md)
+adds one catalog part, `induction_motor_three_terminal` (pins `t1`, `t2`, `t3` and `pe`), beside
+the unchanged six-terminal motor. It reuses the six-winding machine; the star or delta
+connection is a compile-only parameter made inside the Engine, with one internal island node
+for a star point that no pin, wire or diagnostic can reach. The `pe` pin is the frame of the
+machine, an exposed conductive part of Stage 13 (a fixed 1 GΩ to the island reference, a touch
+voltage reading, the same warnings), and the motor runs with it unconnected. The project
+schema stays at version 4 (additive) and assignments do not offer the part yet.
+
 ### 3.7 Motor
 
 The first motor is a linear permanent-magnet DC model with armature voltage

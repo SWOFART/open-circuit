@@ -214,6 +214,33 @@ pub(crate) fn derive_document_connectivity(
         has_earth.then_some(earth_entity),
     );
     let earth_node = has_earth.then(|| root_to_node[&conductors.find(earth_entity)]);
+    // The star point of a star-connected three-terminal motor is an Engine node of its own: it has
+    // no position, so no wire, marker or diagnostic reaches it (docs/contracts/
+    // three-terminal-induction-motor.md section 2).
+    let mut star_motors = schematic
+        .components
+        .iter()
+        .filter_map(|component| match component {
+            ComponentSpec::InductionMotorThreeTerminal { id, parameters, .. }
+                if parameters.winding_connection == 0.0 && !open.contains(id) =>
+            {
+                Some(id.clone())
+            }
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    star_motors.sort_by(|left, right| left.as_str().cmp(right.as_str()));
+    for id in star_motors {
+        nodes.push(NetNode {
+            index: nodes.len(),
+            pins: vec![PinRef {
+                component_id: id,
+                pin_id: PinId::StarPoint,
+            }],
+            wire_ids: Vec::new(),
+            rail_ids: Vec::new(),
+        });
+    }
     let mut node_markers = HashMap::<usize, Vec<DiagnosticReference>>::new();
     for (entity, reference) in attached_markers {
         node_markers
@@ -239,6 +266,12 @@ pub(crate) fn derive_document_connectivity(
             .filter(|pin| pin.reference.component_id == *component.id())
             .filter_map(|pin| pin_to_node.get(&pin.reference).copied())
             .collect::<Vec<_>>();
+        if let Some(star) = pin_to_node.get(&PinRef {
+            component_id: component.id().clone(),
+            pin_id: PinId::StarPoint,
+        }) {
+            component_pin_nodes.push(*star);
+        }
         // An electrode reaches the earth node through its resistance: that joins the island.
         if let Some(earth) = earth_node
             && electrodes.contains(component.id())
@@ -284,6 +317,7 @@ pub(crate) fn derive_document_connectivity(
         let pins_in_island = node_indices
             .iter()
             .flat_map(|index| nodes[*index].pins.iter())
+            .filter(|pin| pin.pin_id != PinId::StarPoint)
             .collect::<Vec<_>>();
         let explicit_reference_node = node_indices
             .iter()
@@ -345,12 +379,16 @@ pub(crate) fn derive_document_connectivity(
     // Exposed parts need an earth to be read against and a bond to PE to be safe (docs/contracts/
     // stage-13-protection-and-safety.md section 8). Both are advice, never errors.
     for component in &schematic.components {
-        let ComponentSpec::ExposedPart { id, .. } = component else {
-            continue;
+        // The frame pin of a three-terminal motor is an exposed part's (docs/contracts/
+        // three-terminal-induction-motor.md section 3).
+        let (id, frame_pin) = match component {
+            ComponentSpec::ExposedPart { id, .. } => (id, PinId::Ep),
+            ComponentSpec::InductionMotorThreeTerminal { id, .. } => (id, PinId::Pe),
+            _ => continue,
         };
         let Some(&node) = pin_to_node.get(&PinRef {
             component_id: id.clone(),
-            pin_id: PinId::Ep,
+            pin_id: frame_pin,
         }) else {
             continue;
         };

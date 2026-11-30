@@ -294,6 +294,51 @@ export const inductionMotorThreePhaseSymbol: SymbolDefinition = {
   ],
 };
 
+/** A terminal of the three-terminal motor: a small open circle at the pin, and its name. */
+function motorTerminal(
+  name: string,
+  pin: LocalPoint,
+  leadEnd: number,
+): SymbolPrimitive[] {
+  return [
+    { kind: "circle", center: pin, radius: 0.15 },
+    line([pin.x, pin.y + Math.sign(leadEnd - pin.y) * 0.15], [pin.x, leadEnd]),
+    // The name stands left of the vertical lead.
+    {
+      kind: "text",
+      text: name,
+      position: { x: pin.x - 0.5, y: pin.y + Math.sign(leadEnd - pin.y) * 0.4 },
+      height: 0.4,
+    },
+  ];
+}
+
+/**
+ * IEC 60617 three-phase induction motor as the courses draw it: a circle with the letter M above
+ * `3~`, three supply terminals `t1`, `t2`, `t3` at the top and the protective earth terminal
+ * `pe` of the frame at the lower right, each a small open circle with its name. The winding
+ * connection is inside the machine and is not drawn. Original geometry; the six-terminal motor
+ * keeps its own symbol.
+ */
+export const inductionMotorThreeTerminalSymbol: SymbolDefinition = {
+  typeId: "induction_motor_three_terminal",
+  pins: [
+    { id: "t1", local: { x: -2, y: -3 } },
+    { id: "t2", local: { x: 0, y: -3 } },
+    { id: "t3", local: { x: 2, y: -3 } },
+    { id: "pe", local: { x: 2, y: 3 } },
+  ],
+  primitives: [
+    { kind: "circle", center: { x: 0, y: 0 }, radius: 2.3 },
+    ...motorTerminal("T1", { x: -2, y: -3 }, -1.13),
+    ...motorTerminal("T2", { x: 0, y: -3 }, -2.3),
+    ...motorTerminal("T3", { x: 2, y: -3 }, -1.13),
+    ...motorTerminal("PE", { x: 2, y: 3 }, 1.13),
+    { kind: "text", text: "M", position: { x: 0, y: -0.55 }, height: 1 },
+    { kind: "text", text: "3~", position: { x: 0, y: 0.75 }, height: 0.8 },
+  ],
+};
+
 function transformerBank(centerX: number): SymbolPrimitive[] {
   return [
     // Leads to the four terminals of the bank.

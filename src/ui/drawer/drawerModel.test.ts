@@ -98,6 +98,7 @@ describe("the drawer list", () => {
     expect(ids(view.results ?? undefined)).toEqual([
       "pmdc_motor",
       "induction_motor_three_phase",
+      "induction_motor_three_terminal",
       "thermal_overload_three_pole",
       "lamp",
       "indicator",

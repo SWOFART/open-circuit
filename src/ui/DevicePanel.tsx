@@ -47,6 +47,7 @@ const DEVICE_TYPES: ReadonlySet<ComponentSpec["typeId"]> = new Set([
   "exposed_part",
   "thermal_overload_three_pole",
   "induction_motor_three_phase",
+  "induction_motor_three_terminal",
   "transformer_three_phase",
   "three_phase_load_star",
   "three_phase_load_delta",
@@ -857,6 +858,50 @@ function describe(
             name: `Winding ${winding.toUpperCase()} current`,
             value: show(`${id}/${winding}/current`, "amp"),
           })),
+        ],
+      };
+    }
+    case "induction_motor_three_terminal": {
+      // The machine as the six-terminal motor reports it, then its frame: the Engine reads the
+      // touch voltage of the PE terminal over one period (contract section 3); this only shows it.
+      const speed = reading(run, snapshot, `${id}/angular_velocity`);
+      const valid = reading(run, snapshot, `${id}/valid`) === 1;
+      const hazard = reading(run, snapshot, `${id}/hazard`) === 1;
+      const unavailable = "Not yet valid";
+      const touch = (suffix: string) =>
+        valid ? show(`${id}/${suffix}`, "volt") : unavailable;
+
+      return {
+        id,
+        title: `${name} ${message("component.inductionMotorThreeTerminal.name")}`,
+        badge: !valid
+          ? { text: unavailable, tone: "off" }
+          : hazard
+            ? { text: "Hazard", tone: "fault" }
+            : { text: "Frame below the limit", tone: "on" },
+        rows: [
+          {
+            name: "Angular velocity",
+            value:
+              speed === undefined ? "—" : formatSi(speed, "radian_per_second"),
+          },
+          {
+            name: "Electromagnetic torque",
+            value: show(`${id}/electromagnetic_torque`, "newton_meter"),
+          },
+          ...["u", "v", "w"].map((winding) => ({
+            name: `Winding ${winding.toUpperCase()} current`,
+            value: show(`${id}/${winding}/current`, "amp"),
+          })),
+          {
+            name: "Frame touch voltage (RMS)",
+            value: touch("touch_voltage_rms"),
+          },
+          {
+            name: "Frame touch voltage (peak)",
+            value: touch("touch_voltage_peak"),
+          },
+          { name: "Note", value: message("safety.teachingNote") },
         ],
       };
     }
