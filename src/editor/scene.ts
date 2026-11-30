@@ -98,6 +98,8 @@ export const JUNCTION_RADIUS = 0.12;
 // Labels are text, so their extent is only approximated for fitting purposes.
 export const LABEL_HALF_WIDTH = 0.8;
 export const LABEL_HALF_HEIGHT = 0.3;
+/** The clear space between a part standing upright and its name on its left. */
+const LABEL_GAP_X = 0.3;
 const LABEL_OFFSET_Y = -1;
 // A rail name sits above the line's top end, centred on it. Its extent follows its length:
 // the rendered text is about this many grid units wide per character at the default zoom.
@@ -346,15 +348,47 @@ export function buildScene(
     }
 
     if (label !== undefined) {
-      shapes.push({
-        kind: "label",
-        owner,
-        text: label,
-        position: {
-          x: component.position.x,
-          y: component.position.y + LABEL_OFFSET_Y,
-        },
-      });
+      const pins = resolvePinPositions(component, registry).map(
+        ({ position }) => position,
+      );
+      const ys = pins.map((point) => point.y);
+      const xs = pins.map((point) => point.x);
+      const vertical =
+        pins.length > 1 &&
+        Math.max(...ys) - Math.min(...ys) > Math.max(...xs) - Math.min(...xs);
+      if (vertical) {
+        // A part that stands is named on its left, clear of its drawing (IEC practice).
+        const drawing = shapes
+          .filter((shape) => shape.owner.id === component.id)
+          .flatMap((shape) =>
+            shape.kind === "polyline"
+              ? shape.points.map((point) => point.x)
+              : shape.kind === "circle"
+                ? [shape.center.x - shape.radius]
+                : [],
+          );
+        const halfWidth = railLabelHalfWidth(label);
+        shapes.push({
+          kind: "label",
+          owner,
+          text: label,
+          position: {
+            x: Math.min(...drawing, ...xs) - LABEL_GAP_X - halfWidth,
+            y: (Math.max(...ys) + Math.min(...ys)) / 2,
+          },
+          halfWidth,
+        });
+      } else {
+        shapes.push({
+          kind: "label",
+          owner,
+          text: label,
+          position: {
+            x: component.position.x,
+            y: component.position.y + LABEL_OFFSET_Y,
+          },
+        });
+      }
     }
   }
 
