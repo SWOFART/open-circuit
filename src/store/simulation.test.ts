@@ -445,6 +445,52 @@ describe("stale results", () => {
     );
   });
 
+  it("expects a relay record for a standalone coil and for each contact it drives", () => {
+    const coilId = "00000000-0000-4000-8000-0000000000c1";
+    const contactId = "00000000-0000-4000-8000-0000000000c2";
+    const schematic: Schematic = {
+      ...dividerSchematic,
+      components: [
+        ...dividerSchematic.components,
+        {
+          typeId: "control_coil",
+          id: coilId,
+          position: { x: 10, y: 0 },
+          rotationDeg: 0,
+          parameters: {
+            coilResistanceOhms: 100,
+            coilInductanceHenries: 0.01,
+            pickupCurrentAmps: 0.04,
+            dropoutCurrentAmps: 0.02,
+          },
+        } as never,
+        {
+          typeId: "driven_contact_no",
+          id: contactId,
+          position: { x: 14, y: 0 },
+          rotationDeg: 0,
+          driverCoilId: coilId,
+          parameters: { closedContactResistanceOhms: 0.1 },
+        } as never,
+      ],
+    };
+    const states = (ids: string[]): ResultSnapshot => ({
+      ...frame({}),
+      states: ids.map((componentId) => ({
+        componentId,
+        kind: "relay" as const,
+        state: "released" as const,
+      })),
+    });
+
+    // The Engine reports a record for the coil and for the contact; the run is accepted.
+    expect(
+      isSnapshotCurrent(run, null, states([coilId, contactId]), schematic),
+    ).toBe(true);
+    // Without them the frame would not belong to this schematic.
+    expect(isSnapshotCurrent(run, null, states([]), schematic)).toBe(false);
+  });
+
   it("requires exactly the relay states named by the active schematic", () => {
     const relayId = "00000000-0000-4000-8000-000000000010";
     const schematic: Schematic = {

@@ -8,6 +8,11 @@ import type { SelectionTarget } from "./hitTest";
 import { clipboardBounds, selectedObjects } from "./clipboard";
 import { railExtentProblem } from "./railRules";
 import {
+  isParked,
+  parseTerminalOwnerId,
+  type TerminalName,
+} from "./supplyTerminals";
+import {
   applyComponentTransform,
   followingGroupWireEdits,
   rotateClockwise,
@@ -144,6 +149,36 @@ function carrySelection(
     }
   }
 
+  // Supply terminals: each moves like a point, and the wires on it follow like those of a
+  // carried junction. The terminals of one source move in one command.
+  const terminalMoves = new Map<
+    StableId,
+    { terminal: TerminalName; position: GridPoint }[]
+  >();
+  for (const target of targets) {
+    if (target.kind !== "supplyTerminal") continue;
+    const ref = parseTerminalOwnerId(target.id);
+    const source = schematic.components.find(
+      (component) => component.id === ref?.sourceId,
+    );
+    const from =
+      ref !== null &&
+      source !== undefined &&
+      "distributedTerminals" in source &&
+      source.distributedTerminals !== undefined
+        ? source.distributedTerminals[ref.terminal]
+        : undefined;
+    if (ref === null || from === undefined || isParked(from)) continue;
+    const position = map.point(from);
+    carriedPoints.set(key(from), position);
+    const list = terminalMoves.get(ref.sourceId) ?? [];
+    list.push({ terminal: ref.terminal, position });
+    terminalMoves.set(ref.sourceId, list);
+  }
+  for (const [sourceId, moves] of terminalMoves) {
+    commands.push({ kind: "moveSupplyTerminals", sourceId, moves });
+  }
+
   // Components and everything that follows them or a carried junction or rail. Every wire end is
   // matched against the original drawing and each unselected wire is re-routed exactly once.
   const componentIds = selected("component");
@@ -202,6 +237,20 @@ function carrySelection(
   // The drawing the commands leave: carried markers, notes, junctions and rails as well.
   const final: Schematic = {
     ...scratch,
+    components: scratch.components.map((component) => {
+      const moves = terminalMoves.get(component.id);
+      if (
+        moves === undefined ||
+        !("distributedTerminals" in component) ||
+        component.distributedTerminals === undefined
+      ) {
+        return component;
+      }
+      const terminals = { ...component.distributedTerminals };
+      for (const { terminal, position } of moves)
+        terminals[terminal] = position;
+      return { ...component, distributedTerminals: terminals };
+    }),
     junctions: scratch.junctions.map((junction) =>
       junctionIds.has(junction.id)
         ? { ...junction, position: map.point(junction.position) }

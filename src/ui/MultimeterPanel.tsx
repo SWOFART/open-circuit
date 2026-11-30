@@ -7,6 +7,7 @@ import {
   type Ref,
 } from "react";
 import { resolvePinPositions } from "../editor/geometry";
+import { isParked } from "../editor/supplyTerminals";
 import { symbols } from "../symbols";
 import type { ConductorSpan } from "../generated/ConductorSpan";
 import type { FrameMetadata } from "../generated/FrameMetadata";
@@ -194,18 +195,21 @@ export function MultimeterPanel({
   const terminals = useMemo(
     () =>
       schematic.components.flatMap((component) =>
-        resolvePinPositions(component, symbols).map((pin) => ({
-          key: component.id + "/" + pin.pinId,
-          position: pin.position,
-          componentId: component.id,
-          pinId: pin.pinId,
-          label:
-            (labels.get(component.id) ?? component.typeId) +
-            " " +
-            pin.pinId +
-            " " +
-            pointName(pin.position),
-        })),
+        // A supply terminal that has not been placed is parked off the sheet: nothing to probe.
+        resolvePinPositions(component, symbols)
+          .filter((pin) => !isParked(pin.position))
+          .map((pin) => ({
+            key: component.id + "/" + pin.pinId,
+            position: pin.position,
+            componentId: component.id,
+            pinId: pin.pinId,
+            label:
+              (labels.get(component.id) ?? component.typeId) +
+              " " +
+              pin.pinId +
+              " " +
+              pointName(pin.position),
+          })),
       ),
     [schematic, labels],
   );

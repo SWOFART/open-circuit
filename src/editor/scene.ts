@@ -1,3 +1,8 @@
+import {
+  isParked,
+  terminalOwnerId,
+  type TerminalName,
+} from "./supplyTerminals";
 import type { DeviceState } from "../generated/DeviceState";
 import type { GridPoint } from "../generated/GridPoint";
 import type { Schematic } from "../generated/Schematic";
@@ -32,7 +37,9 @@ export type SelectableKind =
   | "referenceMarker"
   | "rail"
   | "note"
-  | "terminal";
+  | "terminal"
+  /** One placed terminal (L1, L2, L3, N) of a distributed supply source. */
+  | "supplyTerminal";
 
 /** The schematic object a shape belongs to; selection and hit tests use it. */
 export interface SceneOwner {
@@ -98,6 +105,8 @@ export const JUNCTION_RADIUS = 0.12;
 // Labels are text, so their extent is only approximated for fitting purposes.
 export const LABEL_HALF_WIDTH = 0.8;
 export const LABEL_HALF_HEIGHT = 0.3;
+/** The clear space between a part standing upright and its name on its left. */
+const LABEL_GAP_X = 0.3;
 const LABEL_OFFSET_Y = -1;
 // A rail name sits above the line's top end, centred on it. Its extent follows its length:
 // the rendered text is about this many grid units wide per character at the default zoom.
@@ -273,21 +282,28 @@ export function buildScene(
   for (const component of schematic.components) {
     const owner: SceneOwner = { kind: "component", id: component.id };
     const ownLabel = options.labels?.get(component.id);
-    const driverLabel =
-      "driverCoilId" in component
-        ? options.labels?.get(component.driverCoilId)
-        : undefined;
-    const label = driverLabel
-      ? `${ownLabel ?? ""} (${driverLabel})`.trim()
-      : ownLabel;
+    const driverId =
+      "driverCoilId" in component ? component.driverCoilId : undefined;
+    const driverLabel = driverId ? options.labels?.get(driverId) : undefined;
+    // A driven contact is written with the designator of its coil (Q1 on the coil, Q1 on its
+    // contacts), as in the schematics; with no coil it says so: it is not linked yet and rests.
+    const unlinked =
+      component.typeId.startsWith("driven_contact_") && driverId === undefined;
+    const label = unlinked ? "(no coil)" : (driverLabel ?? ownLabel);
     if (isDistributedSource(component)) {
       for (const { pinId, position } of resolvePinPositions(
         component,
         registry,
       )) {
-        const text = label
-          ? `${label} ${pinId.toUpperCase()}`
-          : pinId.toUpperCase();
+        // A terminal that has not been placed is parked far outside the sheet: not drawn.
+        if (isParked(position)) continue;
+        // The name stands to the left of the line, as in the owner's references: L1, L2, L3, N.
+        const text = pinId.toUpperCase();
+        // Each placed terminal is an object of its own: it is selected, moved and deleted alone.
+        const owner: SceneOwner = {
+          kind: "supplyTerminal",
+          id: terminalOwnerId(component.id, pinId as TerminalName),
+        };
         shapes.push(
           {
             kind: "circle",
@@ -300,7 +316,10 @@ export function buildScene(
             kind: "label",
             owner,
             text,
-            position: { x: position.x, y: position.y - 0.65 },
+            position: {
+              x: position.x - 0.35 - railLabelHalfWidth(text),
+              y: position.y,
+            },
             halfWidth: railLabelHalfWidth(text),
           },
         );
@@ -345,15 +364,47 @@ export function buildScene(
     }
 
     if (label !== undefined) {
-      shapes.push({
-        kind: "label",
-        owner,
-        text: label,
-        position: {
-          x: component.position.x,
-          y: component.position.y + LABEL_OFFSET_Y,
-        },
-      });
+      const pins = resolvePinPositions(component, registry).map(
+        ({ position }) => position,
+      );
+      const ys = pins.map((point) => point.y);
+      const xs = pins.map((point) => point.x);
+      const vertical =
+        pins.length > 1 &&
+        Math.max(...ys) - Math.min(...ys) > Math.max(...xs) - Math.min(...xs);
+      if (vertical) {
+        // A part that stands is named on its left, clear of its drawing (IEC practice).
+        const drawing = shapes
+          .filter((shape) => shape.owner.id === component.id)
+          .flatMap((shape) =>
+            shape.kind === "polyline"
+              ? shape.points.map((point) => point.x)
+              : shape.kind === "circle"
+                ? [shape.center.x - shape.radius]
+                : [],
+          );
+        const halfWidth = railLabelHalfWidth(label);
+        shapes.push({
+          kind: "label",
+          owner,
+          text: label,
+          position: {
+            x: Math.min(...drawing, ...xs) - LABEL_GAP_X - halfWidth,
+            y: (Math.max(...ys) + Math.min(...ys)) / 2,
+          },
+          halfWidth,
+        });
+      } else {
+        shapes.push({
+          kind: "label",
+          owner,
+          text: label,
+          position: {
+            x: component.position.x,
+            y: component.position.y + LABEL_OFFSET_Y,
+          },
+        });
+      }
     }
   }
 

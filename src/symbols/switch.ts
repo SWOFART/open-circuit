@@ -1,4 +1,5 @@
 import type { DeviceState } from "../generated/DeviceState";
+import { dashedLink } from "./pushButton";
 import type { SymbolDefinition, SymbolPrimitive } from "./types";
 
 const line = (...points: [number, number][]): SymbolPrimitive => ({
@@ -19,6 +20,10 @@ export function switchPrimitives(
     { kind: "circle", center: { x: 0.5, y: 0 }, radius: 0.08 },
     // The lever rests lifted off the right contact, and lies on it when closed.
     closed ? line([-0.5, 0], [0.5, 0]) : line([-0.5, 0], [0.4, -0.75]),
+    // The dashed mechanical link from the lever to the operating mark: a switch that stays where
+    // it is put carries the latching triangle on the link (IEC 60617, manual operation).
+    ...dashedLink(0, closed ? -0.05 : -0.4, -0.95),
+    line([-0.18, -1.2], [0.18, -1.2], [0, -0.95], [-0.18, -1.2]),
   ];
 }
 

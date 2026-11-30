@@ -75,12 +75,14 @@ pub(super) fn update(
 
         // A touch voltage is read against the earth node: an exposed part whose island is not
         // joined to it has no reading (docs/contracts/stage-13-protection-and-safety.md 7.2).
-        if matches!(component, ComponentSpec::ExposedPart { .. })
-            && result
-                .extra_values
-                .iter()
-                .find(|(key, _)| key.ends_with("/earth_joined"))
-                .is_none_or(|(_, joined)| *joined != 1.0)
+        if matches!(
+            component,
+            ComponentSpec::ExposedPart { .. } | ComponentSpec::InductionMotorThreeTerminal { .. }
+        ) && result
+            .extra_values
+            .iter()
+            .find(|(key, _)| key.ends_with("/earth_joined"))
+            .is_none_or(|(_, joined)| *joined != 1.0)
         {
             write_invalid(component, result);
             continue;
@@ -142,7 +144,7 @@ pub(super) fn update(
                 ("mean_current", current_stats.mean),
                 ("peak_current", current_stats.peak),
             ]);
-        } else if let ComponentSpec::ExposedPart { parameters, .. } = component {
+        } else if let Some(limit_volts) = touch_voltage_limit_volts(component) {
             // The touch voltage is the RMS of the voltage against the earth node over one
             // period; it is hazardous above the limit (a plain comparison, no time curve).
             values.extend([
@@ -150,7 +152,7 @@ pub(super) fn update(
                 ("touch_voltage_peak", voltage_stats.peak),
                 (
                     "hazard",
-                    if voltage_stats.rms > parameters.touch_voltage_limit_volts {
+                    if voltage_stats.rms > limit_volts {
                         1.0
                     } else {
                         0.0
@@ -255,7 +257,19 @@ fn is_measurement(component: &ComponentSpec) -> bool {
             | ComponentSpec::AcAmmeter { .. }
             | ComponentSpec::Wattmeter { .. }
             | ComponentSpec::ExposedPart { .. }
+            | ComponentSpec::InductionMotorThreeTerminal { .. }
     )
+}
+
+/// The hazard limit of a frame: an exposed part's, or the frame of a three-terminal motor.
+fn touch_voltage_limit_volts(component: &ComponentSpec) -> Option<f64> {
+    match component {
+        ComponentSpec::ExposedPart { parameters, .. } => Some(parameters.touch_voltage_limit_volts),
+        ComponentSpec::InductionMotorThreeTerminal { parameters, .. } => {
+            Some(parameters.touch_voltage_limit_volts)
+        }
+        _ => None,
+    }
 }
 
 fn frequency_hz(component: &ComponentSpec) -> Option<f64> {
@@ -264,6 +278,9 @@ fn frequency_hz(component: &ComponentSpec) -> Option<f64> {
         ComponentSpec::AcAmmeter { parameters, .. } => Some(parameters.frequency_hz),
         ComponentSpec::Wattmeter { parameters, .. } => Some(parameters.frequency_hz),
         ComponentSpec::ExposedPart { parameters, .. } => Some(parameters.frequency_hz),
+        ComponentSpec::InductionMotorThreeTerminal { parameters, .. } => {
+            Some(parameters.frequency_hz)
+        }
         _ => None,
     }
 }
@@ -531,7 +548,7 @@ fn write_invalid(component: &ComponentSpec, result: &mut DeviceResult) {
             "phase_angle",
             "valid",
         ],
-        ComponentSpec::ExposedPart { .. } => {
+        ComponentSpec::ExposedPart { .. } | ComponentSpec::InductionMotorThreeTerminal { .. } => {
             &["touch_voltage_rms", "touch_voltage_peak", "hazard", "valid"]
         }
         _ => return,

@@ -62,6 +62,7 @@ pub enum ComponentTypeId {
     ExposedPart,
     RcdTwoPole,
     RcdFourPole,
+    InductionMotorThreeTerminal,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize, TS)]
@@ -148,12 +149,16 @@ pub enum PinId {
     TimerNc1,
     #[serde(rename = "nc2")]
     TimerNc2,
+    /// The star point inside a three-terminal motor: an Engine node with no position, in no
+    /// catalog or geometry envelope (docs/contracts/three-terminal-induction-motor.md section 2).
+    StarPoint,
 }
 
 impl PinId {
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::Pin1 => "pin1",
+            Self::StarPoint => "star_point",
             Self::P => "p",
             Self::Com => "com",
             Self::Throw1 => "throw1",
@@ -311,6 +316,7 @@ pub enum ParameterId {
     TripTimeAtRatedSeconds,
     ResidualSenseSeconds,
     CurveClass,
+    WindingConnection,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize, TS)]
@@ -1522,7 +1528,7 @@ pub fn component_catalog() -> ComponentCatalog {
             load_entry(
                 ComponentTypeId::Lamp,
                 "lamp",
-                "H",
+                "P",
                 vec![load_parameter(
                     ParameterId::ResistanceOhms,
                     Unit::Ohm,
@@ -1535,7 +1541,7 @@ pub fn component_catalog() -> ComponentCatalog {
             load_entry(
                 ComponentTypeId::Indicator,
                 "indicator",
-                "H",
+                "P",
                 threshold_load_parameters(2400.0, 12.0),
             ),
             load_entry(
@@ -2071,7 +2077,7 @@ pub fn component_catalog() -> ComponentCatalog {
         display_name_key: "component.controlCoil.name".to_owned(),
         category: CategoryId::Switching,
         search_keyword_keys: vec!["component.controlCoil.keywords".to_owned()],
-        designator_prefix: "K".to_owned(),
+        designator_prefix: "Q".to_owned(),
         pins: vec![
             PinDefinition {
                 id: PinId::A1,
@@ -2125,6 +2131,8 @@ pub fn component_catalog() -> ComponentCatalog {
     );
     catalog.component_types.extend(stage10_equipment_catalog());
     catalog.component_types.extend(stage13_protection_catalog());
+    let three_terminal_motor = three_terminal_motor_entry(&catalog.component_types);
+    catalog.component_types.push(three_terminal_motor);
     // One source of truth for the fault kinds of every type (docs/contracts/
     // stage-13-protection-and-safety.md section 3.2 adds `leak`).
     for entry in &mut catalog.component_types {
@@ -2213,6 +2221,89 @@ fn stage13_protection_catalog() -> [ComponentCatalogEntry; 4] {
         rcd_entry(ComponentTypeId::RcdTwoPole, "rcdTwoPole", &RCD_TWO_POLES),
         rcd_entry(ComponentTypeId::RcdFourPole, "rcdFourPole", &RCD_FOUR_POLES),
     ]
+}
+
+/// The three-terminal induction motor (docs/contracts/three-terminal-induction-motor.md): the
+/// machine parameters of the six-terminal entry, the winding connection made inside, and the
+/// frame's touch voltage window and limit.
+fn three_terminal_motor_entry(entries: &[ComponentCatalogEntry]) -> ComponentCatalogEntry {
+    const SIX_TERMINAL_PREFIX: &str = "component.inductionMotorThreePhase.";
+    const NAME: &str = "inductionMotorThreeTerminal";
+    let machine = entries
+        .iter()
+        .find(|entry| entry.type_id == ComponentTypeId::InductionMotorThreePhase)
+        .expect("the six-terminal motor is in the catalog");
+    let mut parameters = machine
+        .parameters
+        .iter()
+        .cloned()
+        .map(|mut definition| {
+            definition.description_key = definition.description_key.replacen(
+                SIX_TERMINAL_PREFIX,
+                &format!("component.{NAME}."),
+                1,
+            );
+            definition
+        })
+        .collect::<Vec<_>>();
+    parameters.push(ParameterDefinition {
+        id: ParameterId::WindingConnection,
+        unit: Unit::Dimensionless,
+        default_value: 0.0,
+        domain: NumericDomain::ZeroOrOne,
+        description_key: format!("component.{NAME}.windingConnection"),
+        optional: false,
+        initial_condition: false,
+        minimum_value: None,
+        maximum_value: None,
+    });
+    for (id, unit, default_value, min, max, key) in [
+        (
+            ParameterId::FrequencyHz,
+            Unit::Hertz,
+            50.0,
+            1.0,
+            400.0,
+            "frequency",
+        ),
+        (
+            ParameterId::TouchVoltageLimitVolts,
+            Unit::Volt,
+            50.0,
+            1.0,
+            1000.0,
+            "touchVoltageLimit",
+        ),
+    ] {
+        parameters.push(ParameterDefinition {
+            id,
+            unit,
+            default_value,
+            domain: NumericDomain::StrictlyPositive,
+            description_key: format!("component.{NAME}.{key}"),
+            optional: false,
+            initial_condition: false,
+            minimum_value: Some(min),
+            maximum_value: Some(max),
+        });
+    }
+    ComponentCatalogEntry {
+        type_id: ComponentTypeId::InductionMotorThreeTerminal,
+        display_name_key: format!("component.{NAME}.name"),
+        category: machine.category,
+        search_keyword_keys: vec![format!("component.{NAME}.keywords")],
+        designator_prefix: machine.designator_prefix.clone(),
+        pins: [PinId::T1, PinId::T2, PinId::T3, PinId::Pe]
+            .into_iter()
+            .map(|id| PinDefinition {
+                id,
+                role: PinRole::Unpolarized,
+            })
+            .collect(),
+        pin_groups: None,
+        parameters,
+        fault_kinds: vec![],
+    }
 }
 
 /// A residual-current device with `groups` as its poles (docs/contracts/

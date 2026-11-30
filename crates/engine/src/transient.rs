@@ -524,7 +524,9 @@ pub(super) fn circuit_states_from_results(
         .components
         .iter()
         .filter_map(|component| {
-            component.driver_coil_id()?;
+            if !component.is_driven_contact() {
+                return None;
+            }
             by_component.get(component.id().as_str())?.state.clone()
         })
         .collect();
@@ -1381,6 +1383,7 @@ fn estimate_transient_rate_bound(
                 DeviceModel::InductionMotor {
                     windings,
                     parameters,
+                    ..
                 } => Some((windings, parameters)),
                 _ => None,
             })
@@ -1714,8 +1717,18 @@ fn estimate_transient_rate_bound(
                         )?;
                     }
                 }
-                DeviceModel::InductionMotor { parameters, .. } => {
+                DeviceModel::InductionMotor {
+                    parameters, frame, ..
+                } => {
                     maximum_rate = maximum_rate.max(parameters.fixed_voltage_rate_bound());
+                    if frame.is_some() {
+                        add_laplacian(
+                            &mut conductance,
+                            variable1,
+                            variable2,
+                            1.0 / crate::engine::EXPOSED_PART_RESISTANCE_OHMS,
+                        )?;
+                    }
                 }
                 DeviceModel::Windings(network) => {
                     for winding in network.windings() {

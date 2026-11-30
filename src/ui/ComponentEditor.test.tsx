@@ -224,3 +224,20 @@ describe("the Stage 14 inspector inputs", () => {
     expect(key).toContain('<option value="1">On</option>');
   });
 });
+
+describe("the coil choice of a driven contact", () => {
+  it("lists the coils of the drawing by designator and rests unlinked by default", () => {
+    const document = drawn(["driven_contact_no"]);
+    const coils = [
+      { id: "00000000-0000-4000-8000-0000000000c1", label: "Q1" },
+      { id: "00000000-0000-4000-8000-0000000000c2", label: "Q2" },
+    ];
+    const html = render(document, 0, { coils, onSetDriver: () => null });
+
+    expect(html).toContain("Coil");
+    expect(html).toContain("No coil (stays at rest)");
+    expect(html).toContain(">Q1</option>");
+    expect(html).toContain(">Q2</option>");
+    expect(html).not.toContain("designator");
+  });
+});

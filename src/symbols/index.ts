@@ -65,13 +65,18 @@ import {
   breakerThreePoleSymbol,
   contactorThreePoleSymbol,
   inductionMotorThreePhaseSymbol,
+  inductionMotorThreeTerminalSymbol,
   thermalOverloadThreePoleSymbol,
   threePhaseLoadDeltaSymbol,
   threePhaseLoadStarSymbol,
   transformerThreePhaseSymbol,
 } from "./threePhase";
 import type { SymbolDefinition } from "./types";
-export { DEFAULT_TEXT_HEIGHT, symbolTextHalfWidth } from "./types";
+export {
+  DEFAULT_TEXT_HEIGHT,
+  symbolTextHalfWidth,
+  symbolTextPixels,
+} from "./types";
 import { voltmeterSymbol } from "./voltmeter";
 
 export type {
@@ -127,6 +132,7 @@ export const symbols: SymbolRegistry = {
   rcd_four_pole: rcdFourPoleSymbol,
   thermal_overload_three_pole: thermalOverloadThreePoleSymbol,
   induction_motor_three_phase: inductionMotorThreePhaseSymbol,
+  induction_motor_three_terminal: inductionMotorThreeTerminalSymbol,
   transformer_three_phase: transformerThreePhaseSymbol,
   three_phase_load_star: threePhaseLoadStarSymbol,
   three_phase_load_delta: threePhaseLoadDeltaSymbol,
@@ -156,12 +162,9 @@ export const symbolRegistries = {
     push_button_nc: gostPushButtonNc,
     relay_spdt: gostRelay,
     control_coil: gostControlCoilSymbol,
-    driven_contact_no: drivenContactSymbol("driven_contact_no", true),
-    driven_contact_nc: drivenContactSymbol("driven_contact_nc", true),
-    driven_contact_changeover: drivenContactSymbol(
-      "driven_contact_changeover",
-      true,
-    ),
+    driven_contact_no: drivenContactSymbol("driven_contact_no"),
+    driven_contact_nc: drivenContactSymbol("driven_contact_nc"),
+    driven_contact_changeover: drivenContactSymbol("driven_contact_changeover"),
     exposed_part: gostExposedPart,
   },
 } satisfies Record<string, SymbolRegistry>;

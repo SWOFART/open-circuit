@@ -21,6 +21,8 @@ const TEXTS: Readonly<
   "history.addMarker": () => "Add a ground marker",
   "history.addNote": () => "Add a note",
   "history.addTerminal": () => "Add a terminal",
+  "history.placeSupplyTerminal": (values) =>
+    `Place ${String(values.terminal ?? "a terminal")}`,
   "history.moveObject": () => "Move an object",
   "history.addRail": () => "Add a rail",
   "history.editRail": () => "Edit a rail",

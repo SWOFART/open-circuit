@@ -21,6 +21,7 @@ const PRIORITY: Readonly<Record<SelectableKind, number>> = {
   junction: 0,
   referenceMarker: 0,
   component: 1,
+  supplyTerminal: 1,
   rail: 2,
   wire: 3,
   // Documentation never shadows the circuit: a note is picked only where nothing electrical is.
@@ -196,6 +197,7 @@ const BOX_KINDS: ReadonlySet<SelectableKind> = new Set([
   "referenceMarker",
   "rail",
   "note",
+  "supplyTerminal",
 ]);
 
 /**

@@ -10,6 +10,7 @@ const NOUNS: Readonly<
   rail: ["rail", "rails"],
   note: ["note", "notes"],
   terminal: ["terminal", "terminals"],
+  supplyTerminal: ["supply terminal", "supply terminals"],
 };
 
 /**

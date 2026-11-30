@@ -19,6 +19,7 @@ import { emptyDocumentation } from "./documentation";
 import type { ClipboardSchematic } from "./clipboard";
 import type { HistoryLabel } from "./historyLabel";
 import { moveSelection, turnSelection } from "./selectionOps";
+import { parseTerminalOwnerId, type TerminalName } from "./supplyTerminals";
 
 /**
  * A document operation requested by the canvas. The host applies it to the
@@ -74,6 +75,27 @@ export type EditorCommand =
   | { readonly kind: "deleteReferenceMarker"; readonly id: StableId }
   | { readonly kind: "addNote"; readonly position: GridPoint }
   | { readonly kind: "addTerminal"; readonly position: GridPoint }
+  /** Places one supply terminal; `sourceId` is the source it joins, when one is selected. */
+  | {
+      readonly kind: "placeSupplyTerminal";
+      readonly terminal: TerminalName;
+      readonly position: GridPoint;
+      readonly sourceId?: StableId;
+    }
+  /** Moves placed terminals of one source together; the wires on them follow. */
+  | {
+      readonly kind: "moveSupplyTerminals";
+      readonly sourceId: StableId;
+      readonly moves: readonly {
+        readonly terminal: TerminalName;
+        readonly position: GridPoint;
+      }[];
+    }
+  | {
+      readonly kind: "deleteSupplyTerminal";
+      readonly sourceId: StableId;
+      readonly terminal: TerminalName;
+    }
   | { readonly kind: "deleteTerminal"; readonly id: StableId }
   | {
       readonly kind: "moveNote";
@@ -285,6 +307,13 @@ export function commandForIntent(
             position: intent.position,
           }
         : null;
+    case "placeSupplyTerminal":
+      return {
+        kind: "placeSupplyTerminal",
+        terminal: intent.terminal,
+        position: intent.position,
+        ...(intent.sourceId === undefined ? {} : { sourceId: intent.sourceId }),
+      };
     case "addNote":
     case "addTerminal":
       return { kind: intent.kind, position: intent.position };
@@ -346,6 +375,16 @@ function deleteCommand(
       return exists(schematic.documentation.terminals, target.id)
         ? { kind: "deleteTerminal", id: target.id }
         : null;
+    case "supplyTerminal": {
+      const ref = parseTerminalOwnerId(target.id);
+      return ref !== null && exists(schematic.components, ref.sourceId)
+        ? {
+            kind: "deleteSupplyTerminal",
+            sourceId: ref.sourceId,
+            terminal: ref.terminal,
+          }
+        : null;
+    }
   }
 }
 

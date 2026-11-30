@@ -1,3 +1,4 @@
+import { isParked } from "./supplyTerminals";
 import type { ComponentCatalog } from "../generated/ComponentCatalog";
 import type { ComponentSpec } from "../generated/ComponentSpec";
 import type { GridPoint } from "../generated/GridPoint";
@@ -263,10 +264,11 @@ function decodeSchematic(value: unknown, catalog: ComponentCatalog) {
     }
     const driver = item.driverCoilId;
     if (isDrivenContact(item.typeId as ComponentSpec["typeId"])) {
+      // A contact with no coil is not linked yet and is a valid part; a coil that is named
+      // must be an ID, and never the contact's own.
       if (
-        typeof driver !== "string" ||
-        !UUID.test(driver) ||
-        driver === item.id
+        driver !== undefined &&
+        (typeof driver !== "string" || !UUID.test(driver) || driver === item.id)
       )
         refuse("driven contact");
     } else if (driver !== undefined) {
@@ -472,7 +474,9 @@ export function clipboardBounds(
       return [
         { x: body.minX, y: body.minY },
         { x: body.maxX, y: body.maxY },
-        ...resolvePinPositions(component, registry).map((pin) => pin.position),
+        ...resolvePinPositions(component, registry)
+          .map((pin) => pin.position)
+          .filter((position) => !isParked(position)),
       ];
     }),
     ...schematic.wires.flatMap((wire) => wire.points),

@@ -70,6 +70,7 @@ body a wire goes around.
 | Three-pole breaker | Three ganged S00287 contacts | 2.755-87, circuit breaker contacts | Shared ganged breaker contacts |
 | Three-pole overload relay | S00325 and S00227/S00229 (series sensing elements and two auxiliary contacts) | 2.721-74, Table 6 (bimetal) and 2.755-87, Table 3 item 9 note (adapted three-pole assembly) | Shared heater and auxiliary-contact adaptation |
 | Three-phase induction motor | S00836 and S00799 (six-terminal adaptation) | 2.722-68, Table 2, item 2, Form II | Distinct three-winding and rotor geometry |
+| Three-phase induction motor (T1, T2, T3, PE) | S00836 (circle, M, 3~) with open terminal circles, original arrangement | 2.722-68, Table 2, item 2 (a drawing of its own follows) | Shares the IEC drawing in GOST mode until a GOST drawing is made; identical pin points |
 | Three-phase transformer | Three S00843 banks | 2.723-68, transformer windings | Shared winding and magnetic-core geometry |
 | Three-phase star load | S00555 in S00809 topology | 2.728-74, Table 1 and 2.721-74, Table 6д | Shared resistors in star topology |
 | Three-phase delta load | S00555 in S00806 topology | 2.728-74, Table 1 and 2.721-74, Table 6д | Shared resistors in delta topology |

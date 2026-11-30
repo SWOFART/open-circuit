@@ -17,29 +17,54 @@ const terminal = (text: string, x: number, y: number): SymbolPrimitive => ({
   height: 0.3,
 });
 
+/** A coil that is picked up (current at or above its pickup) shows a second box inside. */
+const energizedMark = line(
+  [-0.45, -0.15],
+  [0.45, -0.15],
+  [0.45, 0.15],
+  [-0.45, 0.15],
+  [-0.45, -0.15],
+);
+
+const coilDrawn =
+  (base: readonly SymbolPrimitive[]): SymbolDefinition["drawn"] =>
+  (state) =>
+    state?.kind === "relay" && state.state === "picked"
+      ? [...base, energizedMark]
+      : base;
+
+// A small landscape rectangle with a lead at the top and the bottom (the operating device,
+// general symbol), and the terminals A1 and A2 (IEC 60445 / EN 50005) beside the leads.
+const coilPrimitives: readonly SymbolPrimitive[] = [
+  line([0, -1], [0, -0.3]),
+  line([0, 0.3], [0, 1]),
+  line([-0.6, -0.3], [0.6, -0.3], [0.6, 0.3], [-0.6, 0.3], [-0.6, -0.3]),
+  terminal("A1", 0.45, -0.75),
+  terminal("A2", 0.45, 0.75),
+];
+
+const coilPins = [
+  { id: "a1" as const, local: { x: 0, y: -1 } },
+  { id: "a2" as const, local: { x: 0, y: 1 } },
+];
+
 export const controlCoilSymbol: SymbolDefinition = {
   typeId: "control_coil",
-  pins: [
-    { id: "a1", local: { x: 0, y: -1 } },
-    { id: "a2", local: { x: 0, y: 1 } },
-  ],
-  // A small landscape rectangle with a lead at the top and the bottom (the operating device,
-  // general symbol), and the terminals A1 and A2 (IEC 60445 / EN 50005) beside the leads.
-  primitives: [
-    line([0, -1], [0, -0.3]),
-    line([0, 0.3], [0, 1]),
-    line([-0.6, -0.3], [0.6, -0.3], [0.6, 0.3], [-0.6, 0.3], [-0.6, -0.3]),
-    terminal("A1", 0.45, -0.75),
-    terminal("A2", 0.45, 0.75),
-  ],
+  pins: coilPins,
+  primitives: coilPrimitives,
+  drawn: coilDrawn(coilPrimitives),
 };
 
+const gostCoilPrimitives: readonly SymbolPrimitive[] = [
+  ...coilPrimitives,
+  line([-0.35, 0.2], [0.35, -0.2]),
+];
+
 export const gostControlCoilSymbol: SymbolDefinition = {
-  ...controlCoilSymbol,
-  primitives: [
-    ...controlCoilSymbol.primitives,
-    line([-0.35, 0.2], [0.35, -0.2]),
-  ],
+  typeId: "control_coil",
+  pins: coilPins,
+  primitives: gostCoilPrimitives,
+  drawn: coilDrawn(gostCoilPrimitives),
 };
 
 type ContactType =
@@ -50,10 +75,7 @@ type ContactType =
  * The fixed contacts are at the top and the moving blade turns about its pivot at the bottom, as
  * in the IEC tables; the numbers are the terminals of EN 50005 (13-14, 21-22, 11-12-14).
  */
-export function drivenContactSymbol(
-  typeId: ContactType,
-  gost = false,
-): SymbolDefinition {
+export function drivenContactSymbol(typeId: ContactType): SymbolDefinition {
   const changeover = typeId === "driven_contact_changeover";
   const hasNo = typeId !== "driven_contact_nc";
   const hasNc = typeId !== "driven_contact_no";
@@ -70,9 +92,6 @@ export function drivenContactSymbol(
     const marks: SymbolPrimitive[] = [];
     // The lead and the pivot of the blade.
     marks.push(line([0, 1], [pivot.x, pivot.y]));
-    if (!gost) {
-      marks.push({ kind: "circle", center: pivot, radius: 0.06 });
-    }
     // The fixed stems.
     if (hasNo) {
       marks.push(line([noX, -1], [noX, contactY]));

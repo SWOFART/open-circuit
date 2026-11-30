@@ -101,6 +101,12 @@ import { DevicePanel } from "./DevicePanel";
 import { MultimeterPanel, type MultimeterHandle } from "./MultimeterPanel";
 import { tauriProbes, type ProbePort } from "../store/engineAdapter";
 import { Inspector } from "./Inspector";
+import { isDistributedSource } from "../editor/geometry";
+import { samePoint } from "../editor/terminalRules";
+import {
+  parseTerminalOwnerId,
+  terminalOwnerId,
+} from "../editor/supplyTerminals";
 import { DistributedSupplyPanel } from "./DistributedSupplyPanel";
 import { SelectionSummary } from "./SelectionSummary";
 import { Oscilloscope } from "./Oscilloscope";
@@ -346,8 +352,13 @@ export function App({
   );
   const selectedRailId =
     status.selection?.kind === "rail" ? status.selection.id : null;
+  // A selected supply terminal stands for its source: the panels of the source follow it.
   const selectionId =
-    status.selection?.kind === "component" ? status.selection.id : null;
+    status.selection?.kind === "component"
+      ? status.selection.id
+      : status.selection?.kind === "supplyTerminal"
+        ? (parseTerminalOwnerId(status.selection.id)?.sourceId ?? null)
+        : null;
   const selectedSupply = document.schematic.components.find(
     (part) =>
       part.id === selectionId &&
@@ -362,7 +373,9 @@ export function App({
     (part) => part.id === selectionId,
   );
   const selectedContact =
-    selectedPart && "driverCoilId" in selectedPart ? selectedPart : undefined;
+    selectedPart && isDrivenContact(selectedPart.typeId)
+      ? (selectedPart as typeof selectedPart & { driverCoilId?: StableId })
+      : undefined;
   const placementDriver = coils.find((coil) => coil.id === placementCoilId)?.id;
 
   /** Applies a rail command and returns the reason it was refused, or null. */
@@ -761,6 +774,25 @@ export function App({
           editorRef.current?.selectMany(
             addedObjects(beforePaste, documentStore.getState().schematic),
           );
+        }
+        if (verdict.allowed && command.kind === "placeSupplyTerminal") {
+          // The new terminal is selected: the next one joins its source.
+          const source = documentStore.getState().schematic.components.find(
+            (part) =>
+              isDistributedSource(part) &&
+              samePoint(
+                part.distributedTerminals[command.terminal] ?? {
+                  x: NaN,
+                  y: NaN,
+                },
+                command.position,
+              ),
+          );
+          if (source)
+            editorRef.current?.select({
+              kind: "supplyTerminal",
+              id: terminalOwnerId(source.id, command.terminal),
+            });
         }
         if (verdict.allowed && command.kind === "addTerminal") {
           const terminal = documentStore
@@ -1362,6 +1394,15 @@ export function App({
                 onPreferencesChange={drawer.setPreferences}
                 disabled={projectOperationLocked}
                 onChoose={drawer.choose}
+                onChooseSupplyTerminal={
+                  restrictions === null
+                    ? (terminal) =>
+                        editorRef.current?.setTool({
+                          kind: "supplyTerminal",
+                          terminal,
+                        })
+                    : undefined
+                }
                 onPlaceAtCenter={drawer.placeAtCenter}
                 onDrop={drawer.drop}
                 onClose={drawer.close}
@@ -1404,6 +1445,22 @@ export function App({
                 onSetDesignator={
                   documentationAvailable ? setDesignator : undefined
                 }
+                coils={coils.map((coil) => ({
+                  id: coil.id,
+                  label: labels.get(coil.id) ?? coil.typeId,
+                }))}
+                onSetDriver={(contactId, coilId) => {
+                  try {
+                    documentStore.setContactDriver(contactId, coilId);
+                    setEditError(null);
+                    return null;
+                  } catch (error) {
+                    const reason =
+                      error instanceof Error ? error.message : String(error);
+                    setEditError(reason);
+                    return reason;
+                  }
+                }}
                 onClose={() => closeEditor(true)}
               />
             )}
@@ -1483,7 +1540,7 @@ export function App({
                     setPlacementCoilId(event.currentTarget.value || null)
                   }
                 >
-                  <option value="">Choose a coil</option>
+                  <option value="">No coil yet (link it later)</option>
                   {coils.map((coil) => (
                     <option key={coil.id} value={coil.id}>
                       {labels.get(coil.id)}
@@ -1495,13 +1552,13 @@ export function App({
                 <label>
                   Selected contact coil
                   <select
-                    value={selectedContact.driverCoilId}
+                    value={selectedContact.driverCoilId ?? ""}
                     disabled={projectOperationLocked}
                     onChange={(event) => {
                       try {
                         documentStore.setContactDriver(
                           selectedContact.id,
-                          event.currentTarget.value,
+                          event.currentTarget.value || undefined,
                         );
                         setEditError(null);
                       } catch (error) {
@@ -1513,6 +1570,7 @@ export function App({
                       }
                     }}
                   >
+                    <option value="">No coil (stays at rest)</option>
                     {coils.map((coil) => (
                       <option key={coil.id} value={coil.id}>
                         {labels.get(coil.id)}

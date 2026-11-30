@@ -50,6 +50,15 @@ import {
   placeComponent,
   resolvePinPositions,
 } from "../editor/geometry";
+import {
+  freeParkingPoint,
+  isParked,
+  reparked,
+  objectsInParkingRegion,
+  placedTerminals,
+  terminalEntries,
+  type TerminalName,
+} from "../editor/supplyTerminals";
 import { symbols } from "../symbols";
 import { ComponentLabels } from "./labels";
 
@@ -284,6 +293,35 @@ function assertSchematicShape(schematic: Schematic): void {
   }
 }
 
+type SupplySource = Extract<
+  ComponentSpec,
+  { typeId: "three_phase_source_star" | "three_phase_source_delta" }
+>;
+
+function isSupplySource(part: ComponentSpec): part is SupplySource {
+  return (
+    part.typeId === "three_phase_source_star" ||
+    part.typeId === "three_phase_source_delta"
+  );
+}
+
+const samePointKey = (point: GridPoint): string => `${point.x},${point.y}`;
+
+function assertFreeTerminalPoint(
+  terminals: DistributedSourceTerminals,
+  moving: TerminalName,
+  position: GridPoint,
+): void {
+  const taken = terminalEntries(terminals).some(
+    ([name, point]) => name !== moving && samePoint(point, position),
+  );
+  if (taken) {
+    throw new Error(
+      "The terminals of one source must stay on distinct points.",
+    );
+  }
+}
+
 function assertSourceTerminals(
   typeId: "three_phase_source_star" | "three_phase_source_delta",
   terminals: DistributedSourceTerminals,
@@ -437,6 +475,7 @@ export class SchematicDocumentStore {
     assertComponentParameters(component, catalog);
     assertMirrorFlag(component);
     if (isDrivenContact(component.typeId)) {
+      // A contact may be placed with no coil and linked later; a coil that is named must exist.
       this.assertDriver(
         "driverCoilId" in component ? component.driverCoilId : undefined,
       );
@@ -451,7 +490,8 @@ export class SchematicDocumentStore {
     } as ComponentSpec;
     if (isDistributedSource(created)) {
       assertSourceTerminals(created.typeId, created.distributedTerminals);
-      created.distributedTerminals = structuredClone(
+      created.distributedTerminals = reparked(
+        this.schematic,
         created.distributedTerminals,
       );
     }
@@ -714,20 +754,15 @@ export class SchematicDocumentStore {
   }
 
   removeComponent(id: StableId): void {
-    if (
-      !this.batch &&
-      this.schematic.components.some(
-        (component) =>
-          "driverCoilId" in component && component.driverCoilId === id,
-      )
-    )
-      throw new Error(
-        "Remove or rebind the coil's contacts before deleting it.",
-      );
     this.commitTopology((draft) => {
       const index = draft.components.findIndex((item) => item.id === id);
       if (index < 0) throw new Error(`Component ${id} does not exist.`);
       draft.components.splice(index, 1);
+      // The contacts of a deleted coil are not deleted: they are unlinked and rest.
+      for (const part of draft.components) {
+        const driven = part as { driverCoilId?: StableId };
+        if (driven.driverCoilId === id) delete driven.driverCoilId;
+      }
       // The name goes with the part, in the same history entry.
       const named = draft.documentation.designators.findIndex(
         (entry) => entry.componentId === id,
@@ -811,6 +846,8 @@ export class SchematicDocumentStore {
 
   /** Changes the drawing of one source without changing its electrical parameters. */
   private assertDriver(driverCoilId: StableId | undefined): void {
+    // No coil is a valid choice: the contact is not linked yet and stays at rest.
+    if (driverCoilId === undefined) return;
     if (
       !this.schematic.components.some(
         (part) => part.id === driverCoilId && part.typeId === "control_coil",
@@ -820,15 +857,21 @@ export class SchematicDocumentStore {
     }
   }
 
-  setContactDriver(contactId: StableId, driverCoilId: StableId): void {
+  /** Links a driven contact to a coil, or to none (`undefined`), as one history entry. */
+  setContactDriver(
+    contactId: StableId,
+    driverCoilId: StableId | undefined,
+  ): void {
     this.assertDriver(driverCoilId);
     this.commit((draft) => {
       const contact = draft.components.find(
         (component) => component.id === contactId,
       );
-      if (!contact || !("driverCoilId" in contact))
+      if (!contact || !isDrivenContact(contact.typeId))
         throw new Error("Choose a driven contact.");
-      contact.driverCoilId = driverCoilId;
+      const driven = contact as { driverCoilId?: StableId };
+      if (driverCoilId === undefined) delete driven.driverCoilId;
+      else driven.driverCoilId = driverCoilId;
     });
   }
 
@@ -859,13 +902,229 @@ export class SchematicDocumentStore {
           );
       } else {
         assertSourceTerminals(source.typeId, terminals);
-        source.distributedTerminals = {
+        // A parked terminal keeps a parking point of its own, never one of another source.
+        source.distributedTerminals = reparked(this.schematic, {
           l1: pointCopy(terminals.l1),
           l2: pointCopy(terminals.l2),
           l3: pointCopy(terminals.l3),
           ...(terminals.n === undefined ? {} : { n: pointCopy(terminals.n) }),
-        };
+        });
       }
+    });
+  }
+
+  /**
+   * Places one supply terminal (L1, L2, L3 or N) of the contract section "Separate supply
+   * terminals". It joins the given source, else the only source of the document, else creates a
+   * distributed star source with every other terminal parked. One history entry. Refused, with
+   * the document unchanged, for a compact source, a terminal already placed, the N of a delta
+   * source, a point of another terminal, the parking region, or several sources with none chosen.
+   */
+  placeSupplyTerminal(
+    terminal: TerminalName,
+    position: GridPoint,
+    catalog: ComponentCatalog,
+    options: {
+      readonly sourceId?: StableId;
+      readonly designate?: boolean;
+    } = {},
+  ): StableId {
+    assertPoint(position);
+    if (isParked(position)) {
+      throw new Error("A terminal cannot be placed so far outside the sheet.");
+    }
+    const sources = this.schematic.components.filter(isSupplySource);
+    const source =
+      options.sourceId !== undefined
+        ? sources.find((part) => part.id === options.sourceId)
+        : sources.length === 1
+          ? sources[0]
+          : undefined;
+    if (options.sourceId !== undefined && source === undefined) {
+      throw new Error("Choose a three-phase source.");
+    }
+    if (source === undefined && sources.length > 1) {
+      throw new Error("Select the supply source this terminal belongs to.");
+    }
+
+    if (source !== undefined) {
+      const terminals = source.distributedTerminals;
+      if (terminals === undefined) {
+        throw new Error(
+          "This source is drawn as one block; switch it to separate terminals first.",
+        );
+      }
+      if (terminals[terminal] === undefined) {
+        throw new Error("A delta source has no N terminal.");
+      }
+      if (!isParked(terminals[terminal]!)) {
+        throw new Error(
+          `${terminal.toUpperCase()} is already placed; move it instead.`,
+        );
+      }
+      assertFreeTerminalPoint(terminals, terminal, position);
+      this.commitTopology((draft) => {
+        const target = draft.components.find((part) => part.id === source.id);
+        if (target === undefined || !isSupplySource(target)) return;
+        target.distributedTerminals![terminal] = pointCopy(position);
+      });
+      return source.id;
+    }
+
+    // The parked placeholders are given their own free points by addComponent.
+    const first = freeParkingPoint(this.schematic);
+    const terminals: DistributedSourceTerminals = {
+      l1: { x: first.x, y: first.y },
+      l2: { x: first.x - 1, y: first.y },
+      l3: { x: first.x - 2, y: first.y },
+      n: { x: first.x - 3, y: first.y },
+    };
+    terminals[terminal] = pointCopy(position);
+    const entry = catalog.componentTypes.find(
+      (item) => item.typeId === "three_phase_source_star",
+    );
+    if (entry === undefined) {
+      throw new Error("The component catalog has no three-phase source.");
+    }
+    return this.addComponent(
+      {
+        typeId: "three_phase_source_star",
+        position: pointCopy(position),
+        rotationDeg: 0,
+        parameters: Object.fromEntries(
+          entry.parameters
+            .filter((parameter) => !parameter.optional)
+            .map((parameter) => [parameter.id, parameter.defaultValue]),
+        ),
+        distributedTerminals: terminals,
+      } as NewComponentSpec,
+      catalog,
+      { designate: options.designate },
+    );
+  }
+
+  /** Moves a placed terminal: one history entry, the wires on it follow. */
+  moveSupplyTerminal(
+    sourceId: StableId,
+    terminal: TerminalName,
+    position: GridPoint,
+    wires: readonly { id: StableId; points: readonly GridPoint[] }[] = [],
+  ): void {
+    this.moveSupplyTerminals(sourceId, [{ terminal, position }], wires);
+  }
+
+  /**
+   * Moves placed terminals of one source together, as one history entry. The points must be
+   * distinct after the move (a terminal may take the place another one leaves). The caller
+   * gives the new paths of the wires that end on them, as for a part.
+   */
+  moveSupplyTerminals(
+    sourceId: StableId,
+    moves: readonly { terminal: TerminalName; position: GridPoint }[],
+    wires: readonly { id: StableId; points: readonly GridPoint[] }[] = [],
+  ): void {
+    wires.forEach((wire) => assertWirePoints(wire.points));
+    const source = this.schematic.components.find(
+      (part) => part.id === sourceId,
+    );
+    const terminals =
+      source !== undefined && isSupplySource(source)
+        ? source.distributedTerminals
+        : undefined;
+    if (terminals === undefined || moves.length === 0) {
+      throw new Error("Choose a placed supply terminal.");
+    }
+    const after: DistributedSourceTerminals = {
+      l1: terminals.l1,
+      l2: terminals.l2,
+      l3: terminals.l3,
+      ...(terminals.n === undefined ? {} : { n: terminals.n }),
+    };
+    for (const { terminal, position } of moves) {
+      assertPoint(position);
+      if (isParked(position)) {
+        throw new Error(
+          "A terminal cannot be placed so far outside the sheet.",
+        );
+      }
+      if (terminals[terminal] === undefined) {
+        throw new Error("Choose a placed supply terminal.");
+      }
+      if (isParked(terminals[terminal]!)) {
+        throw new Error(`${terminal.toUpperCase()} has not been placed.`);
+      }
+      after[terminal] = pointCopy(position);
+    }
+    const keys = terminalEntries(after).map(([, point]) => samePointKey(point));
+    if (new Set(keys).size !== keys.length) {
+      throw new Error(
+        "The terminals of one source must stay on distinct points.",
+      );
+    }
+    this.commitTopology((draft) => {
+      const target = draft.components.find((part) => part.id === sourceId);
+      if (target === undefined || !isSupplySource(target)) return;
+      for (const { terminal, position } of moves) {
+        target.distributedTerminals![terminal] = pointCopy(position);
+      }
+      for (const edit of wires) {
+        const wire = draft.wires.find((item) => item.id === edit.id);
+        if (!wire) throw new Error(`Wire ${edit.id} does not exist.`);
+        wire.points = pointsCopy(edit.points);
+      }
+    });
+  }
+
+  /**
+   * Deletes a placed terminal by parking it; a wire that ended on it keeps its end. Deleting the
+   * last placed terminal removes the source, with its name, in the same history entry.
+   */
+  removeSupplyTerminal(sourceId: StableId, terminal: TerminalName): void {
+    const source = this.schematic.components.find(
+      (part) => part.id === sourceId,
+    );
+    const terminals =
+      source !== undefined && isSupplySource(source)
+        ? source.distributedTerminals
+        : undefined;
+    if (
+      terminals === undefined ||
+      terminals[terminal] === undefined ||
+      isParked(terminals[terminal]!)
+    ) {
+      throw new Error("Choose a placed supply terminal.");
+    }
+    this.transact(() => {
+      if (placedTerminals(terminals).length === 1) {
+        this.removeComponent(sourceId);
+        return;
+      }
+      const spot = freeParkingPoint(this.schematic);
+      // A documentation terminal (a strip label) on the deleted pin goes with it, as it does
+      // with a deleted part; the others stay where they are.
+      const doomed = new Set(
+        this.schematic.documentation.terminals
+          .filter((entry) => {
+            const attachment = this.terminalAttachment(
+              this.schematic,
+              entry.position,
+            );
+            return (
+              attachment?.kind === "pin" &&
+              attachment.id === sourceId &&
+              attachment.pinId === terminal
+            );
+          })
+          .map((entry) => entry.id),
+      );
+      this.commitTopology((draft) => {
+        const target = draft.components.find((part) => part.id === sourceId);
+        if (target === undefined || !isSupplySource(target)) return;
+        target.distributedTerminals![terminal] = spot;
+        draft.documentation.terminals = draft.documentation.terminals.filter(
+          (entry) => !doomed.has(entry.id),
+        );
+      });
     });
   }
 
@@ -1185,11 +1444,12 @@ export class SchematicDocumentStore {
             (part) =>
               part.typeId === "control_coil" && part.id === fresh.driverCoilId,
           );
-          fresh.driverCoilId =
+          // A contact whose coil is neither pasted, kept nor replaced is pasted unlinked.
+          const driver =
             coilMap.get(fresh.driverCoilId) ??
-            (retained
-              ? fresh.driverCoilId
-              : (options.replacementCoilId ?? fresh.driverCoilId));
+            (retained ? fresh.driverCoilId : options.replacementCoilId);
+          if (driver === undefined) delete fresh.driverCoilId;
+          else fresh.driverCoilId = driver;
         }
         const id = this.addComponent(
           {
@@ -1432,6 +1692,11 @@ export class SchematicDocumentStore {
       recipe,
     );
     if (patches.length === 0) return;
+    // Parking is for unplaced supply terminals only (contract: "Separate supply terminals").
+    // The count must not grow; an edit that swaps one object in for another passes.
+    if (objectsInParkingRegion(next) > objectsInParkingRegion(this.schematic)) {
+      throw new Error("Nothing can be placed so far outside the sheet.");
+    }
     this.schematic = next;
     if (this.batch) {
       // Patches apply in order, and their inverses in the reverse order.

@@ -51,6 +51,12 @@ const LIVE_PARAMETERS_BY_TYPE: Readonly<
   Partial<Record<ComponentTypeId, readonly ParameterId[]>>
 > = {
   induction_motor_three_phase: ["loadTorqueNewtonMeters"],
+  // The connection and the machine are compile-only; the frame's window and limit are live.
+  induction_motor_three_terminal: [
+    "loadTorqueNewtonMeters",
+    "frequencyHz",
+    "touchVoltageLimitVolts",
+  ],
   contactor_three_pole: ["pickupCurrentAmps", "dropoutCurrentAmps"],
   breaker_three_pole: ["instantaneousTripAmps"],
   thermal_overload_three_pole: [],
@@ -161,6 +167,15 @@ function historyLabelOf(
       return { key: "history.addNote" };
     case "addTerminal":
       return { key: "history.addTerminal" };
+    case "placeSupplyTerminal":
+      return {
+        key: "history.placeSupplyTerminal",
+        values: { terminal: command.terminal.toUpperCase() },
+      };
+    case "moveSupplyTerminals":
+      return { key: "history.moveObject" };
+    case "deleteSupplyTerminal":
+      return { key: "history.delete" };
     case "moveJunction":
     case "moveReferenceMarker":
     case "moveNote":
@@ -294,6 +309,38 @@ function applyLabelledCommand(
     }
     case "deleteTerminal":
       store.removeTerminal(command.id);
+      return;
+    case "placeSupplyTerminal":
+      if (!catalog) {
+        throw new Error("The component catalog has not loaded yet.");
+      }
+      store.transact(() => {
+        store.placeSupplyTerminal(command.terminal, command.position, catalog, {
+          ...(command.sourceId === undefined
+            ? {}
+            : { sourceId: command.sourceId }),
+          designate,
+        });
+        // The line the terminal starts: a wire two grid units to the right, to which the loads
+        // are connected (as in the references). It is a wire like any other; where it would not
+        // fit the terminal is still placed.
+        try {
+          store.addWire({
+            points: [
+              { x: command.position.x, y: command.position.y },
+              { x: command.position.x + 2, y: command.position.y },
+            ],
+          });
+        } catch {
+          // A wire that cannot be drawn there is left out.
+        }
+      });
+      return;
+    case "moveSupplyTerminals":
+      store.moveSupplyTerminals(command.sourceId, command.moves);
+      return;
+    case "deleteSupplyTerminal":
+      store.removeSupplyTerminal(command.sourceId, command.terminal);
       return;
     case "moveNote":
       store.moveNote(command.id, command.position);
