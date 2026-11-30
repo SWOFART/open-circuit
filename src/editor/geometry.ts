@@ -1,3 +1,4 @@
+import { isParked } from "./supplyTerminals";
 import type { ComponentSpec } from "../generated/ComponentSpec";
 import type { DistributedSourceTerminals } from "../generated/DistributedSourceTerminals";
 import type { GeometryEnvelope } from "../generated/GeometryEnvelope";
@@ -85,6 +86,8 @@ export function placeComponent(
     return placed;
   const invert = ((360 - component.rotationDeg) % 360) as Rotation;
   const transform = (point: GridPoint): GridPoint => {
+    // A parked terminal is not drawn; it stays in the parking region whatever the part does.
+    if (isParked(point)) return point;
     const local = rotateLocal(
       { x: point.x - component.position.x, y: point.y - component.position.y },
       invert,
