@@ -300,6 +300,20 @@ Each public step is split into `n` equal internal steps, `h = 0.001 / n`.
    circuit still runs; very fast modes are not resolved, and the trapezoidal
    rule may leave a fast mode ringing. Neither is hidden from the user.
 
+5. **A step that does not converge is repeated, not given up.** When the solver runs out of
+   iterations on a public step (`NonConvergence`; cutting the current of a motor through the
+   finite open resistance of its contacts is such a step), the Engine repeats that same public
+   step from the state it started from with `4n`, then `16n`, then `64n` internal steps, and
+   keeps the first result that converges. Only when all of them fail is the run stopped with
+   the original diagnostic. A step that converged the first time is never repeated, so the
+   results of every circuit that ran before are bit-for-bit unchanged. The reported
+   `internalSubsteps` stays `n`: the retry is a recovery, not a setting.
+6. **The cost of a step does not depend on how long the run has been going.** The history that a
+   measurement keeps (the frame of a three-terminal motor, an AC meter, a wattmeter) is two
+   periods of the meter's own frequency, never more than 2.01 s, because the whole state is
+   copied for every internal step. The readings are produced once per public step, from its
+   last internal step; the other internal steps only record their sample.
+
 The chosen `n` is reported to the application as `internalSubsteps` (an
 unsigned 32-bit integer, `1` for a circuit without dynamics) in the compile
 result and in the reply to every successful live parameter update, so tests and
