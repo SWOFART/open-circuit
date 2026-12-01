@@ -13,7 +13,7 @@ mod trace;
 #[path = "transient.rs"]
 mod transient;
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 use uuid::Uuid;
 
@@ -31,9 +31,9 @@ use crate::{
         DrivenContactDevice, FrequencyConverterDevice, FuseDevice, IndicatorDevice, IndicatorRule,
         InductionMotorDevice, InductorDevice, InductorMode, LedDevice, LinkedContacts, LinkedPole,
         MosfetDevice, MotorInterval, MotorParameters, OpAmpDevice, OverloadDevice, OverloadState,
-        PmdcMotorDevice, PmdcMotorMode, RcdDevice, RcdState, RelayCoilMode, RelayDevice,
-        ResistorDevice, Terminals, ThreePhaseSourceDevice, WattmeterDevice, ZenerDevice,
-        component_diagnostic, motor_history,
+        POWER_CONTACT_OPEN_RESISTANCE_OHMS, PmdcMotorDevice, PmdcMotorMode, RcdDevice, RcdState,
+        RelayCoilMode, RelayDevice, ResistorDevice, Terminals, ThreePhaseSourceDevice,
+        WattmeterDevice, ZenerDevice, component_diagnostic, motor_history,
     },
     faults::FaultOverlay,
     mna::{MnaSystem, NodeVariables},
@@ -2028,11 +2028,9 @@ fn local_adjacency(
             }
             DeviceModel::DrivenContact { poles, .. } => {
                 let picked = control_state(spec, mode).0 == RelayContactState::Picked;
-                for pole in poles
-                    .iter()
-                    .flatten()
-                    .filter(|pole| pole.closed_when_active == picked)
-                {
+                for pole in poles.iter().flatten().filter(|pole| {
+                    pole.closed_when_active == picked || pole.open_resistance.is_some()
+                }) {
                     connect(pole.terminals.pin1, pole.terminals.pin2);
                 }
             }
@@ -2543,18 +2541,40 @@ fn build_device_specs(
                     continue;
                 }
                 let windings = [winding1, winding2, winding3];
-                if resistance == 0.0 && windings.iter().any(|winding| winding.pin1 == winding.pin2)
-                {
-                    let mut references = vec![DiagnosticReference::Component {
-                        component_id: id.clone(),
-                    }];
-                    for (first_pin, second_pin) in winding_pins {
-                        if node_for_pin(first_pin) == node_for_pin(second_pin) {
-                            references.push(DiagnosticReference::pin(id.clone(), first_pin));
-                            references.push(DiagnosticReference::pin(id.clone(), second_pin));
+                if resistance == 0.0 {
+                    let source_pins = if star {
+                        &[PinId::L1, PinId::L2, PinId::L3, PinId::N][..]
+                    } else {
+                        &[PinId::L1, PinId::L2, PinId::L3][..]
+                    };
+                    let mut references = Vec::new();
+                    let mut shorted_nodes = BTreeSet::new();
+                    for pin in source_pins {
+                        let node = node_for_pin(*pin).expect("source winding pin has a node");
+                        if source_pins
+                            .iter()
+                            .any(|other| other != pin && node_for_pin(*other) == Some(node))
+                        {
+                            references.push(DiagnosticReference::pin(id.clone(), *pin));
+                            shorted_nodes.insert(node);
                         }
                     }
-                    diagnostics.push(Diagnostic::error(DiagnosticCode::ShortCircuit, references));
+                    if !shorted_nodes.is_empty() {
+                        references.push(DiagnosticReference::Component {
+                            component_id: id.clone(),
+                        });
+                        for node in shorted_nodes {
+                            references.extend(
+                                netlist.nodes[node]
+                                    .wire_ids
+                                    .iter()
+                                    .cloned()
+                                    .map(|wire_id| DiagnosticReference::Wire { wire_id }),
+                            );
+                        }
+                        diagnostics
+                            .push(Diagnostic::error(DiagnosticCode::ShortCircuit, references));
+                    }
                 }
                 DeviceModel::ThreePhaseSource {
                     windings,
@@ -2727,6 +2747,11 @@ fn build_device_specs(
                         group,
                         terminals,
                         closed_when_active,
+                        open_resistance: (matches!(
+                            component,
+                            ComponentSpec::DrivenContactNo { .. }
+                        ) && component.driver_coil_id().is_some())
+                        .then_some(POWER_CONTACT_OPEN_RESISTANCE_OHMS),
                     })
                 });
                 DeviceModel::DrivenContact {
@@ -2764,6 +2789,7 @@ fn build_device_specs(
                             group: *group,
                             terminals,
                             closed_when_active: true,
+                            open_resistance: None,
                         })
                     })
                     .collect::<Option<Vec<_>>>();
@@ -2850,13 +2876,17 @@ fn build_device_specs(
                     continue;
                 };
                 let poles = if matches!(component, ComponentSpec::ContactorThreePole { .. }) {
-                    let Some([p1, p2, p3]) = resolve_power_poles(node_for_pin) else {
+                    let Some(mut power_poles) = resolve_power_poles(node_for_pin) else {
                         diagnostics.push(component_diagnostic(
                             DiagnosticCode::InvalidGeometry,
                             component.id(),
                         ));
                         continue;
                     };
+                    for pole in &mut power_poles {
+                        pole.open_resistance = Some(POWER_CONTACT_OPEN_RESISTANCE_OHMS);
+                    }
+                    let [p1, p2, p3] = power_poles;
                     ContactorPoles::PowerAndAuxiliaries([
                         p1,
                         p2,
@@ -3122,6 +3152,7 @@ fn resolve_power_poles(node_for_pin: impl Fn(PinId) -> Option<usize>) -> Option<
             group,
             terminals,
             closed_when_active: true,
+            open_resistance: None,
         })
     });
     Some([p1?, p2?, p3?])
@@ -3194,11 +3225,13 @@ fn resolve_linked_auxiliaries(
             group: no,
             terminals: no.resolve(&node_for_pin)?,
             closed_when_active: true,
+            open_resistance: None,
         },
         LinkedPole {
             group: nc,
             terminals: nc.resolve(&node_for_pin)?,
             closed_when_active: false,
+            open_resistance: None,
         },
     ])
 }

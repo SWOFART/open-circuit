@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import starterFixture from "../../tests/golden/stage-10-linked-motor-starter.request.json";
 import schematicFixture from "../../tests/golden/stage-1-divider.schematic.json";
 import type { Schematic } from "../generated/Schematic";
 import { symbols } from "../symbols";
@@ -47,6 +48,34 @@ it("draws the number by the longest segment and labels a terminal at its attachm
       text: "X1:3",
     }),
   );
+});
+
+it("highlights a reported distributed source, component and wire", () => {
+  const drawing = starterFixture.schematic as Schematic;
+  const source = drawing.components[0]!.id;
+  const motor = drawing.components[1]!.id;
+  const wire = drawing.wires[0]!.id;
+  const scene = buildScene(drawing, symbols, {
+    flaggedObjects: new Set([source, motor, wire]),
+  });
+  const marked = new Set(
+    scene.shapes
+      .filter((shape) => shape.flagged)
+      .map((shape) => shape.owner.id),
+  );
+  expect(marked).toEqual(
+    new Set([
+      source + "#l1",
+      source + "#l2",
+      source + "#l3",
+      source + "#n",
+      motor,
+      wire,
+    ]),
+  );
+  expect(
+    buildScene(drawing, symbols).shapes.some((shape) => shape.flagged),
+  ).toBe(false);
 });
 
 function count(

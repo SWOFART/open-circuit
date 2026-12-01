@@ -613,6 +613,50 @@ fn contacts_with_no_coil_stay_at_rest() {
 }
 
 #[test]
+fn separate_coil_seals_in_on_dc_and_50_hz_ac_until_stop() {
+    const CONTACT: &str = "00000000-0000-4000-8000-000000000012";
+    for ac in [false, true] {
+        let mut fixture: Value = serde_json::from_str(include_str!(
+            "../../../tests/golden/stage-352-linked-start-stop.request.json"
+        ))
+        .unwrap();
+        if ac {
+            let source = &mut fixture["schematic"]["components"][0];
+            source["typeId"] = serde_json::json!("ac_voltage_source");
+            source["parameters"] = serde_json::json!({
+                "voltageRmsVolts": 5.0, "frequencyHz": 50.0,
+                "phaseOffsetDegrees": 0.0, "internalResistanceOhms": 0.0
+            });
+        }
+        let mut run = Run::new(serde_json::from_value(fixture).unwrap());
+        let check = |run: &Run, expected, step| {
+            for id in [QA, CONTACT] {
+                assert!(
+                    run.snapshot.states.iter().any(|state| matches!(
+                        state,
+                        DeviceState::Relay { component_id, state, .. }
+                            if component_id.as_str() == id && *state == expected
+                    )),
+                    "AC={ac}, step={step}, component={id}, expected {expected:?}"
+                );
+            }
+        };
+        check(&run, RelayContactState::Released, 0);
+        run.operate(START, OperatorPosition::Pressed);
+        run.advance_to(120);
+        check(&run, RelayContactState::Picked, 120);
+        run.operate(START, OperatorPosition::Released);
+        for step in 121..=320 {
+            run.advance_to(step);
+            check(&run, RelayContactState::Picked, step);
+        }
+        run.operate(STOP, OperatorPosition::Pressed);
+        run.advance_to(420);
+        check(&run, RelayContactState::Released, 420);
+    }
+}
+
+#[test]
 fn standalone_coil_changes_contacts_in_other_islands_at_one_event() {
     const NO: &str = "00000000-0000-4000-8000-000000000013";
     const NC: &str = "00000000-0000-4000-8000-000000000014";
@@ -736,8 +780,8 @@ fn standalone_coil_changes_contacts_in_other_islands_at_one_event() {
     );
     run.advance_to(4);
     run.set_parameter(SOURCE, ParameterId::VoltageVolts, 0.0);
-    run.advance_to(8);
-    assert_eq!(run.value(&format!("{NO}/normally_open/current")), 0.0);
+    run.advance_to(45);
+    assert!((run.value(&format!("{NO}/normally_open/current")) - 12.0 / 100_100.0).abs() < 1e-12);
     assert!((run.value(&format!("{NC}/normally_closed/current")) - 9.0 / 100.1).abs() < 1e-9);
     assert_eq!(
         run.value(&format!("{CHANGEOVER}/normally_open/current")),

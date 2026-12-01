@@ -1,5 +1,6 @@
 import {
   isParked,
+  parseTerminalOwnerId,
   terminalOwnerId,
   type TerminalName,
 } from "./supplyTerminals";
@@ -55,7 +56,7 @@ export type SceneShape =
       readonly points: readonly ScenePoint[];
       /** A marker with no pin or wire at its point; drawn as a warning. */
       readonly detached?: boolean;
-      /** A rail that a diagnostic names; drawn as a warning, like a detached marker. */
+      /** An object named by a diagnostic, drawn in the warning colour. */
       readonly flagged?: boolean;
       /** A wire the Engine reports as energized; drawn in the state colour and thicker. */
       readonly energized?: boolean;
@@ -73,6 +74,7 @@ export type SceneShape =
       readonly kind: "label";
       readonly owner: SceneOwner;
       readonly text: string;
+      readonly flagged?: boolean;
       readonly position: ScenePoint;
       /** Half the text's extent in grid units; the default is `LABEL_HALF_WIDTH`. */
       readonly halfWidth?: number;
@@ -99,8 +101,8 @@ export interface SceneOptions {
   readonly states?: ReadonlyMap<StableId, DeviceState>;
   /** Adds derived connection dots and flags detached markers. */
   readonly geometry?: EditorGeometry;
-  /** Rails that diagnostics name, drawn as warnings. */
-  readonly flaggedRails?: ReadonlySet<StableId>;
+  /** Drawing objects that diagnostics name, drawn as warnings. */
+  readonly flaggedObjects?: ReadonlySet<StableId>;
   /** The wires the Engine reports as energized (src/editor/wireEnergy.ts). */
   readonly energizedWires?: ReadonlySet<StableId>;
 }
@@ -251,7 +253,6 @@ export function buildScene(
 
   for (const rail of schematic.rails) {
     const owner: SceneOwner = { kind: "rail", id: rail.id };
-    const flagged = options.flaggedRails?.has(rail.id) ? { flagged: true } : {};
     const [start, end] = [rail.start, rail.end].map((point) => ({
       x: point.x,
       y: point.y,
@@ -261,7 +262,6 @@ export function buildScene(
       kind: "polyline",
       role: "rail",
       owner,
-      ...flagged,
       points: [start, end],
     });
     for (const center of [start, end]) {
@@ -269,7 +269,6 @@ export function buildScene(
         kind: "circle",
         role: "railEnd",
         owner,
-        ...flagged,
         center,
         radius: RAIL_END_RADIUS,
       });
@@ -479,8 +478,21 @@ export function buildScene(
     });
   }
 
+  const flagged = options.flaggedObjects;
+  const markedShapes = flagged?.size
+    ? shapes.map((shape) => {
+        const source =
+          shape.owner.kind === "supplyTerminal"
+            ? parseTerminalOwnerId(shape.owner.id)?.sourceId
+            : undefined;
+        return flagged.has(shape.owner.id) ||
+          (source !== undefined && flagged.has(source))
+          ? { ...shape, flagged: true }
+          : shape;
+      })
+    : shapes;
   return {
-    shapes,
+    shapes: markedShapes,
     bounds: boundsOf(shapes),
     connectionDots: (options.geometry?.connectionDots ?? []).map((point) => ({
       x: point.x,

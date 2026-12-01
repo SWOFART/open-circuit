@@ -214,6 +214,7 @@ describe("a run that stops on an Engine error", () => {
     );
 
     expect(html).toContain("The simulation stopped at step 40.");
+    expect(html).toContain("There is no new result.");
     expect(html).toContain("The nonlinear circuit did not converge.");
     // The last committed result is still on screen.
     expect(html).toContain("Simulation time 0.040 s");

@@ -1,0 +1,389 @@
+{
+  "documentRevision": "rev-1",
+  "schematic": {
+    "schemaVersion": 4,
+    "components": [
+      {
+        "id": "00000000-0000-4000-8000-000000000000",
+        "typeId": "three_phase_source_star",
+        "position": {
+          "x": 0,
+          "y": 2
+        },
+        "rotationDeg": 0,
+        "parameters": {
+          "phaseVoltageRmsVolts": 230,
+          "frequencyHz": 50,
+          "phaseOffsetDegrees": 0,
+          "internalResistanceOhms": 0,
+          "reversedSequence": 0
+        },
+        "distributedTerminals": {
+          "l1": {
+            "x": 1,
+            "y": 0
+          },
+          "l2": {
+            "x": 2,
+            "y": 0
+          },
+          "l3": {
+            "x": 3,
+            "y": 0
+          },
+          "n": {
+            "x": 0,
+            "y": 0
+          }
+        }
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "typeId": "induction_motor_three_terminal",
+        "position": {
+          "x": 1,
+          "y": 2
+        },
+        "rotationDeg": 0,
+        "parameters": {
+          "statorResistanceOhms": 1,
+          "rotorResistanceOhms": 1,
+          "statorLeakageHenries": 0.005,
+          "rotorLeakageHenries": 0.005,
+          "magnetizingHenries": 0.1,
+          "polePairs": 2,
+          "rotorInertiaKilogramMetersSquared": 0.002,
+          "viscousFrictionNewtonMeterSecondsPerRadian": 0.01,
+          "loadTorqueNewtonMeters": 0.1,
+          "windingConnection": 0,
+          "frequencyHz": 50,
+          "touchVoltageLimitVolts": 50
+        }
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "typeId": "control_coil",
+        "position": {
+          "x": 2,
+          "y": 2
+        },
+        "rotationDeg": 0,
+        "parameters": {
+          "coilResistanceOhms": 2300,
+          "coilInductanceHenries": 0.01,
+          "pickupCurrentAmps": 0.04,
+          "dropoutCurrentAmps": 0.02
+        }
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "typeId": "lamp",
+        "position": {
+          "x": 3,
+          "y": 2
+        },
+        "rotationDeg": 0,
+        "parameters": {
+          "resistanceOhms": 1200
+        }
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "typeId": "switch_spst",
+        "position": {
+          "x": 4,
+          "y": 2
+        },
+        "rotationDeg": 0,
+        "parameters": {
+          "closedResistanceOhms": 0.01
+        }
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "typeId": "driven_contact_no",
+        "position": {
+          "x": 5,
+          "y": 2
+        },
+        "rotationDeg": 0,
+        "parameters": {
+          "closedContactResistanceOhms": 0.1
+        },
+        "driverCoilId": "00000000-0000-4000-8000-000000000002"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000006",
+        "typeId": "driven_contact_no",
+        "position": {
+          "x": 6,
+          "y": 2
+        },
+        "rotationDeg": 0,
+        "parameters": {
+          "closedContactResistanceOhms": 0.1
+        },
+        "driverCoilId": "00000000-0000-4000-8000-000000000002"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000007",
+        "typeId": "driven_contact_no",
+        "position": {
+          "x": 7,
+          "y": 2
+        },
+        "rotationDeg": 0,
+        "parameters": {
+          "closedContactResistanceOhms": 0.1
+        },
+        "driverCoilId": "00000000-0000-4000-8000-000000000002"
+      }
+    ],
+    "wires": [
+      {
+        "id": "00000000-0000-4000-8000-000000000020",
+        "points": [
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": -1
+          },
+          {
+            "x": 4,
+            "y": -1
+          },
+          {
+            "x": 4,
+            "y": 0
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000021",
+        "points": [
+          {
+            "x": 5,
+            "y": 0
+          },
+          {
+            "x": 7,
+            "y": 0
+          }
+        ]
+      }
+    ],
+    "rails": [],
+    "junctions": [],
+    "referenceMarkers": [
+      {
+        "id": "00000000-0000-4000-8000-000000000008",
+        "position": {
+          "x": 0,
+          "y": 0
+        }
+      }
+    ],
+    "documentation": {
+      "designators": [],
+      "wireNumbers": [],
+      "terminals": [],
+      "notes": [],
+      "titleBlock": {
+        "title": "",
+        "drawingNumber": "",
+        "revision": "",
+        "author": "",
+        "company": "",
+        "date": ""
+      },
+      "sheets": []
+    }
+  },
+  "geometry": {
+    "components": [
+      {
+        "componentId": "00000000-0000-4000-8000-000000000000",
+        "pins": [
+          {
+            "pinId": "l1",
+            "position": {
+              "x": 1,
+              "y": 0
+            }
+          },
+          {
+            "pinId": "l2",
+            "position": {
+              "x": 2,
+              "y": 0
+            }
+          },
+          {
+            "pinId": "l3",
+            "position": {
+              "x": 3,
+              "y": 0
+            }
+          },
+          {
+            "pinId": "n",
+            "position": {
+              "x": 0,
+              "y": 0
+            }
+          }
+        ]
+      },
+      {
+        "componentId": "00000000-0000-4000-8000-000000000001",
+        "pins": [
+          {
+            "pinId": "t1",
+            "position": {
+              "x": 11,
+              "y": 0
+            }
+          },
+          {
+            "pinId": "t2",
+            "position": {
+              "x": 12,
+              "y": 0
+            }
+          },
+          {
+            "pinId": "t3",
+            "position": {
+              "x": 13,
+              "y": 0
+            }
+          },
+          {
+            "pinId": "pe",
+            "position": {
+              "x": 14,
+              "y": 0
+            }
+          }
+        ]
+      },
+      {
+        "componentId": "00000000-0000-4000-8000-000000000002",
+        "pins": [
+          {
+            "pinId": "a1",
+            "position": {
+              "x": 7,
+              "y": 0
+            }
+          },
+          {
+            "pinId": "a2",
+            "position": {
+              "x": 0,
+              "y": 0
+            }
+          }
+        ]
+      },
+      {
+        "componentId": "00000000-0000-4000-8000-000000000003",
+        "pins": [
+          {
+            "pinId": "p",
+            "position": {
+              "x": 7,
+              "y": 0
+            }
+          },
+          {
+            "pinId": "n",
+            "position": {
+              "x": 0,
+              "y": 0
+            }
+          }
+        ]
+      },
+      {
+        "componentId": "00000000-0000-4000-8000-000000000004",
+        "pins": [
+          {
+            "pinId": "pin1",
+            "position": {
+              "x": 4,
+              "y": 0
+            }
+          },
+          {
+            "pinId": "pin2",
+            "position": {
+              "x": 5,
+              "y": 0
+            }
+          }
+        ]
+      },
+      {
+        "componentId": "00000000-0000-4000-8000-000000000005",
+        "pins": [
+          {
+            "pinId": "common",
+            "position": {
+              "x": 1,
+              "y": 0
+            }
+          },
+          {
+            "pinId": "normally_open",
+            "position": {
+              "x": 11,
+              "y": 0
+            }
+          }
+        ]
+      },
+      {
+        "componentId": "00000000-0000-4000-8000-000000000006",
+        "pins": [
+          {
+            "pinId": "common",
+            "position": {
+              "x": 2,
+              "y": 0
+            }
+          },
+          {
+            "pinId": "normally_open",
+            "position": {
+              "x": 12,
+              "y": 0
+            }
+          }
+        ]
+      },
+      {
+        "componentId": "00000000-0000-4000-8000-000000000007",
+        "pins": [
+          {
+            "pinId": "common",
+            "position": {
+              "x": 3,
+              "y": 0
+            }
+          },
+          {
+            "pinId": "normally_open",
+            "position": {
+              "x": 13,
+              "y": 0
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

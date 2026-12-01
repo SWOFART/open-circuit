@@ -525,7 +525,7 @@ fn bundled_linked_start_stop_reports_coil_and_contact_through_live_frames() {
         run.set_operator_state(LINKED_START, OperatorPosition::Pressed)
             .1,
     );
-    run.advance(5);
+    run.advance(30);
     success(
         run.set_operator_state(LINKED_START, OperatorPosition::Released)
             .1,
@@ -536,11 +536,50 @@ fn bundled_linked_start_stop_reports_coil_and_contact_through_live_frames() {
         run.set_operator_state(LINKED_STOP, OperatorPosition::Pressed)
             .1,
     );
-    run.advance(5);
+    run.advance(45);
     require_state(
         &run.delivered.last().unwrap().0,
         RelayContactState::Released,
     );
+}
+
+#[test]
+fn linked_motor_starter_keeps_streaming_after_live_switch_open() {
+    const SWITCH: &str = "00000000-0000-4000-8000-000000000004";
+    const MOTOR: &str = "00000000-0000-4000-8000-000000000001";
+    let request = serde_json::from_str(include_str!(
+        "../../../tests/golden/stage-10-linked-motor-starter.request.json"
+    ))
+    .unwrap();
+    let mut run = Run::start_every_step(request);
+    let winding = run
+        .layout
+        .slots
+        .iter()
+        .find(|slot| slot.key == format!("{MOTOR}/u/current"))
+        .unwrap()
+        .offset as usize;
+    run.advance(5);
+    success(run.set_operator_state(SWITCH, OperatorPosition::Closed).1);
+    let first_powered_frame = run.delivered.len();
+    run.advance(12);
+    assert!(
+        run.delivered[first_powered_frame..]
+            .iter()
+            .any(|(frame, _)| frame.values[winding].abs() > 1.0)
+    );
+    success(run.set_operator_state(SWITCH, OperatorPosition::Open).1);
+    for _ in 0..75 {
+        run.advance(1);
+    }
+    let frame = &run.delivered.last().unwrap().0;
+    assert!(frame.metadata.simulation_step >= 92);
+    assert!(frame.states.iter().any(|state| matches!(
+        state,
+        DeviceState::Switch { component_id, position: SwitchPosition::Open, conducting: false, .. }
+            if component_id.as_str() == SWITCH
+    )));
+    assert!(frame.values[winding].abs() < 0.01);
 }
 
 /// Issue #379: the wires behind the contact carry the supply only while the contactor holds.
@@ -590,7 +629,7 @@ fn bundled_linked_start_stop_lights_the_branch_behind_the_contact_only_while_it_
         run.set_operator_state(LINKED_START, OperatorPosition::Pressed)
             .1,
     );
-    run.advance(5);
+    run.advance(30);
     success(
         run.set_operator_state(LINKED_START, OperatorPosition::Released)
             .1,

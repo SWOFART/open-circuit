@@ -5,8 +5,9 @@
 use open_circuit_engine::netlist::derive_netlist;
 use open_circuit_engine::{
     AdvanceRequest, CompileRequest, CompileResult, ComponentTypeId, Diagnostic, DiagnosticCode,
-    DiagnosticReference, Engine, ParameterId, PinId, ResultLayout, ResultSnapshot,
-    SetParameterRequest, SetParameterResult, StableId, component_catalog,
+    DiagnosticReference, Engine, OperatorPosition, ParameterId, PinId, ResultLayout,
+    ResultSnapshot, SetOperatorStateRequest, SetOperatorStateResult, SetParameterRequest,
+    SetParameterResult, StableId, component_catalog,
 };
 use serde_json::{Value, json};
 
@@ -111,6 +112,124 @@ fn three_terminal_request(delta: bool, phase_volts: f64, pe: i32) -> CompileRequ
         ),
         source(phase_volts),
     ])
+}
+
+#[test]
+fn a_live_switch_operates_a_three_phase_starter_with_a_separate_coil() {
+    let request = serde_json::from_str(include_str!(
+        "../../../tests/golden/stage-10-linked-motor-starter.request.json"
+    ))
+    .unwrap();
+    let mut run = Run::compile(request);
+    run.advance(5);
+    let result = run.engine.set_operator_state(SetOperatorStateRequest {
+        run_id: run.snapshot.metadata.run_id.clone(),
+        expected_document_revision: run.snapshot.metadata.document_revision.clone(),
+        document_revision: "switch-closed".into(),
+        component_id: StableId::parse(id(4)).unwrap(),
+        position: OperatorPosition::Closed,
+    });
+    let SetOperatorStateResult::Success { snapshot, .. } = result else {
+        panic!("{result:?}");
+    };
+    run.snapshot = snapshot;
+    let mut peak_motor_current: f64 = 0.0;
+    for _ in 0..12 {
+        let step = run.snapshot.metadata.simulation_step;
+        run.snapshot = run
+            .engine
+            .advance(AdvanceRequest {
+                run_id: run.snapshot.metadata.run_id.clone(),
+                step_count: 1,
+            })
+            .unwrap_or_else(|diagnostics| panic!("advance after step {step}: {diagnostics:?}"));
+        peak_motor_current = peak_motor_current.max(run.value(1, "u/current").abs());
+    }
+    assert!(
+        peak_motor_current > 1.0,
+        "the switch should power the motor"
+    );
+
+    let result = run.engine.set_operator_state(SetOperatorStateRequest {
+        run_id: run.snapshot.metadata.run_id.clone(),
+        expected_document_revision: "switch-closed".into(),
+        document_revision: "switch-open".into(),
+        component_id: StableId::parse(id(4)).unwrap(),
+        position: OperatorPosition::Open,
+    });
+    let SetOperatorStateResult::Success { snapshot, .. } = result else {
+        panic!("{result:?}");
+    };
+    run.snapshot = snapshot;
+    assert!(run.value(1, "angular_velocity").abs() > 0.0);
+    run.advance(75);
+    for winding in ["u/current", "v/current", "w/current"] {
+        assert!(run.value(1, winding).abs() < 0.01, "{winding}");
+    }
+}
+
+#[test]
+fn the_starter_explains_an_ideal_phase_short_and_solves_a_resistive_one() {
+    let fixture: Value = serde_json::from_str(include_str!(
+        "../../../tests/golden/stage-10-linked-motor-starter.request.json"
+    ))
+    .unwrap();
+    let jumper = |from, to| json!({"id": id(22), "points":[{"x":from,"y":0},{"x":to,"y":0}]});
+    let mut hard_short = fixture.clone();
+    // These phases start at equal voltage, but their ideal constraints diverge with time.
+    hard_short["schematic"]["components"][0]["parameters"]["phaseOffsetDegrees"] = json!(150.0);
+    hard_short["schematic"]["wires"]
+        .as_array_mut()
+        .unwrap()
+        .push(jumper(1, 2));
+    let result = Engine::default().compile(serde_json::from_value(hard_short).unwrap());
+    let CompileResult::Failure { diagnostics } = result else {
+        panic!("directly shorting ideal L1 to L2 should be refused");
+    };
+    let expected = [
+        DiagnosticReference::Component {
+            component_id: StableId::parse(id(0)).unwrap(),
+        },
+        DiagnosticReference::pin(StableId::parse(id(0)).unwrap(), PinId::L1),
+        DiagnosticReference::pin(StableId::parse(id(0)).unwrap(), PinId::L2),
+        DiagnosticReference::Wire {
+            wire_id: StableId::parse(id(22)).unwrap(),
+        },
+    ];
+    assert!(
+        diagnostics.iter().any(|diagnostic| {
+            diagnostic.code == DiagnosticCode::ShortCircuit
+                && expected
+                    .iter()
+                    .all(|reference| diagnostic.references.contains(reference))
+        }),
+        "{diagnostics:?}"
+    );
+
+    let mut bounded_short = fixture;
+    bounded_short["schematic"]["wires"]
+        .as_array_mut()
+        .unwrap()
+        .push(jumper(11, 12));
+    let mut run = Run::compile(serde_json::from_value(bounded_short).unwrap());
+    run.advance(5);
+    let result = run.engine.set_operator_state(SetOperatorStateRequest {
+        run_id: run.snapshot.metadata.run_id.clone(),
+        expected_document_revision: run.snapshot.metadata.document_revision.clone(),
+        document_revision: "switch-closed".into(),
+        component_id: StableId::parse(id(4)).unwrap(),
+        position: OperatorPosition::Closed,
+    });
+    let SetOperatorStateResult::Success { snapshot, .. } = result else {
+        panic!("{result:?}");
+    };
+    run.snapshot = snapshot;
+    let mut peak: f64 = 0.0;
+    for _ in 0..15 {
+        run.advance(1);
+        peak = peak.max(run.value(0, "l1/current").abs());
+    }
+    assert!(peak > 100.0, "expected phase short current, got {peak} A");
 }
 
 struct Run {

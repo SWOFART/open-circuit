@@ -15,6 +15,8 @@ use crate::{
 
 use super::{DeviceModel, measurements::MeasurementState};
 
+const CONTROL_COIL_SENSE_SECONDS: f64 = 0.02;
+
 type PublicStepOutcome = Result<
     (
         Vec<DeviceResult>,
@@ -396,11 +398,21 @@ pub(super) fn circuit_states_from_results(
                         ComponentSpec::Valve { .. } => RelayKind::Valve,
                         _ => RelayKind::Relay,
                     },
-                    detector: result
-                        .extra_values
-                        .iter()
-                        .find(|(key, _)| key.ends_with("/coil/current_squared"))
-                        .map(|(_, value)| *value),
+                    detector: if matches!(component, ComponentSpec::ControlCoil { .. }) {
+                        Some(
+                            previous
+                                .relays
+                                .get(id)
+                                .and_then(|state| state.detector)
+                                .unwrap_or_else(|| result.current_amps.powi(2)),
+                        )
+                    } else {
+                        result
+                            .extra_values
+                            .iter()
+                            .find(|(key, _)| key.ends_with("/coil/current_squared"))
+                            .map(|(_, value)| *value)
+                    },
                     current_amps: result.current_amps,
                     voltage_volts: result.voltage_volts,
                     state: *state,
@@ -675,8 +687,14 @@ pub(super) fn advance_public_steps(
             candidate.ac_source_step_fraction =
                 f64::from(internal_step_index + 1) / f64::from(internal_substeps);
             for component in &schematic.components {
-                let ComponentSpec::ContactorThreePole { id, parameters, .. } = component else {
-                    continue;
+                let (id, sense_seconds, report_detector) = match component {
+                    ComponentSpec::ContactorThreePole { id, parameters, .. } => {
+                        (id, parameters.coil_sense_seconds, true)
+                    }
+                    ComponentSpec::ControlCoil { id, .. } => {
+                        (id, CONTROL_COIL_SENSE_SECONDS, false)
+                    }
+                    _ => continue,
                 };
                 let Some(end) = candidate.relays.get_mut(id) else {
                     continue;
@@ -689,7 +707,7 @@ pub(super) fn advance_public_steps(
                     start.current_amps,
                     end.current_amps,
                     internal_step_seconds,
-                    parameters.coil_sense_seconds,
+                    sense_seconds,
                 ) else {
                     return Err(vec![component_diagnostic(
                         DiagnosticCode::NonFiniteState,
@@ -697,6 +715,9 @@ pub(super) fn advance_public_steps(
                     )]);
                 };
                 end.detector = Some(detector);
+                if !report_detector {
+                    continue;
+                }
                 let result = step_results
                     .iter_mut()
                     .find(|result| result.component_id == *id)
@@ -1004,19 +1025,21 @@ pub(super) fn settle_discrete_events(
                     }
                     _ => relay.state,
                 },
-                ComponentSpec::ControlCoil { parameters, .. } => match relay.state {
-                    RelayContactState::Released
-                        if relay.current_amps.abs() >= parameters.pickup_current_amps =>
-                    {
-                        RelayContactState::Picked
+                ComponentSpec::ControlCoil { parameters, .. } => {
+                    let detector = relay.detector.expect("control coil detector");
+                    if !detector.is_finite() {
+                        return Err(vec![component_diagnostic(
+                            DiagnosticCode::NonFiniteState,
+                            id,
+                        )]);
                     }
-                    RelayContactState::Picked
-                        if relay.current_amps.abs() <= parameters.dropout_current_amps =>
-                    {
-                        RelayContactState::Released
-                    }
-                    _ => relay.state,
-                },
+                    coil_contact_state(
+                        relay.state,
+                        detector,
+                        parameters.pickup_current_amps,
+                        parameters.dropout_current_amps,
+                    )
+                }
                 ComponentSpec::Solenoid { parameters, .. }
                 | ComponentSpec::Valve { parameters, .. } => match relay.state {
                     RelayContactState::Released

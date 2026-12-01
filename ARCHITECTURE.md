@@ -272,7 +272,7 @@ a fixed visual cadence, independent of the simulated shaft speed.
 ### 3.8 Unrealistic circuits and diagnostics
 
 - Sources have a default internal resistance (e.g. 0.1 Ω): a short circuit produces a large current, not `NaN`. More physical, and it is exactly what students should learn.
-- Structured diagnostics include `ShortCircuit`, `FloatingNode`, `NoGroundReference`, and Stage 4's `EventChatter` and `NonFiniteState`. Each unmarked electrical island gets its own local numerical reference; disconnected islands are never joined. The UI highlights the offending parts.
+- Structured diagnostics include `ShortCircuit`, `FloatingNode`, `NoGroundReference`, and Stage 4's `EventChatter` and `NonFiniteState`. Each unmarked electrical island gets its own local numerical reference; disconnected islands are never joined. The Results panel presents the cause and affected references above any retained readings. The editor highlights the referenced parts, conductors and markers without changing the selection.
 
 ### 3.9 Wire currents (for animation)
 
@@ -596,7 +596,7 @@ GPL-3.0-or-later. It allows porting ideas from GPL projects (e.g. Falstad Circui
 
 Stages 6 to 18 each need a contract (a `docs/contracts/` document) before implementation and an acceptance record before stage closure. Their scope is only what the table says; the notes below describe that intent.
 
-- **Stage 6, switches and buttons.** A switch or push button is a contact that is closed or open, with a small closed resistance and no conduction when open. The operator's position (a held push button, a latching switch) is interactive state, like a fuse's state but set by the user, so the contract must decide what is saved in a project, how a change reaches a running simulation without a recompile, and how it is shown. A contact driven by a relay or contactor coil (symbols in the style of `-Q1` with coil pins A1 and A2) follows the relay model of Stage 4. Symbols follow the electrical-schematic convention.
+- **Stage 6, switches and buttons.** A switch or push button is a contact that is closed or open, with a small closed resistance and no conduction when open. The operator's position (a held push button, a latching switch) is interactive state, like a fuse's state but set by the user, so the contract must decide what is saved in a project, how a change reaches a running simulation without a recompile, and how it is shown. A separately drawn control coil (with pins A1 and A2) uses the Stage 6 mean-square detector on AC and DC. Its linked contacts follow the existing relay event rules. Symbols follow the electrical-schematic convention.
 - **Stage 8, supply rails.** The contract is
   [`docs/contracts/stage-8-supply-rails.md`](docs/contracts/stage-8-supply-rails.md)
   (issue #128, human-merged PR #136). A rail is a
@@ -617,7 +617,9 @@ Stages 6 to 18 each need a contract (a `docs/contracts/` document) before implem
   defines ordered pin groups and atomic Engine-owned contact states using the
   existing frame and trace envelopes. The equipment uses time-domain coil and
   protection detectors, coupled transformer banks and a three-winding induction
-  motor with an implicit rotor and shaft solve. The numerical and parameter
+  motor with an implicit rotor and shaft solve. For #387, ordinary motor
+  starters use the contact model’s finite open resistance for inductive
+  interruption, as specified in the Stage 10 contract. The numerical and parameter
   decisions in the proposal require owner acceptance before implementation.
 - **Stage 11, drawer and double-click editing.** The contract is [`docs/contracts/stage-11-drawer-and-editing.md`](docs/contracts/stage-11-drawer-and-editing.md) (issue #182). The categories, search keywords and display names of the drawer come from the Rust catalog (no hand-kept parts list in the interface). Symbol pictures are supplied by the project owner and are placeholders until then; adding a picture changes no model. A double-click on a part opens a parameter editor that uses the same catalog metadata, units, ranges and validation as the inspector and sends the same commands, so a load such as a motor torque or a lamp can be changed live without a second code path. Renaming a part by double-click waits for the names contract of Stage 12.
 - **Stage 12, cabinet drawing exports.** One static drawing page description feeds SVG, PNG, and the native vector PDF writer. On a project without sheets, automatic sizing tries A4, then A3. A size must fit the drawing at 5 mm per grid unit and keep the title block clear. If neither size fits, the user needs sheets. See [Stage 12 contract §§7.4 and 9](docs/contracts/stage-12-cabinet-documentation.md).

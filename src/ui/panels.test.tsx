@@ -198,6 +198,37 @@ describe("ResultPanel", () => {
     expect(markup).not.toContain("diagnostic.singularSystem");
   });
 
+  it("names shorted phases and the marked wire beside a no-result diagnostic", () => {
+    const source = "00000000-0000-4000-8000-000000000001";
+    const wire = "00000000-0000-4000-8000-000000000017";
+    const diagnostic: Diagnostic = {
+      code: "ShortCircuit",
+      severity: "error",
+      localizationKey: "diagnostic.shortCircuit",
+      references: [
+        { kind: "pin", componentId: source, pinId: "l1" },
+        { kind: "pin", componentId: source, pinId: "l2" },
+        { kind: "wire", wireId: wire },
+      ],
+    };
+    const markup = renderToStaticMarkup(
+      <ResultPanel
+        state={{
+          ...initialSimulationState(),
+          status: "failed",
+          diagnostics: [diagnostic],
+        }}
+        labels={new Map([[source, "G1"]])}
+        wireNumbers={new Map([[wire, "17"]])}
+      />,
+    );
+
+    expect(markup).toContain("There is no result");
+    expect(markup).toContain("Remove the direct connection");
+    expect(markup).toContain("G1 L1, G1 L2, wire 17");
+    expect(markup).not.toContain("<dl");
+  });
+
   it("names a detached ground marker or junction so it can be found and fixed", () => {
     const diagnostics: Diagnostic[] = [
       {

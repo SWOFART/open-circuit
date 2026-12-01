@@ -179,6 +179,13 @@ in the UI. Stage 1 uses these semantics:
 | `StaleRun` | error | An operation refers to a run other than the currently compiled run. |
 | `StaleDocumentRevision` | error | The expected revision does not match the active snapshot, or the requested revision is unchanged. |
 
+An ideal star source with two phases joined by a conductor reports
+`ShortCircuit` with the affected source, pins and wires on that conductor.
+A phase connection through finite contact or source resistance is solved
+using that resistance. The Results panel identifies a refused calculation
+as having no result for the attempted step and labels any earlier retained
+readings. The editor marks the drawable objects named in the diagnostics.
+
 Warnings may accompany a valid result; any error prevents that result from being accepted.
 
 ## 5. Result layout and snapshots

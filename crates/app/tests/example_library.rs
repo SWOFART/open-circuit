@@ -153,7 +153,8 @@ fn every_bundled_example_opens_and_reaches_a_known_result() {
             "start-stop" | "linked-start-stop" => {
                 assert!(!picked(&snapshot, 4));
                 operate(&mut engine, &mut snapshot, 3, OperatorPosition::Pressed);
-                advance(&mut engine, &mut snapshot, 5);
+                let linked = id == "linked-start-stop";
+                advance(&mut engine, &mut snapshot, if linked { 30 } else { 5 });
                 operate(&mut engine, &mut snapshot, 3, OperatorPosition::Released);
                 assert!(picked(&snapshot, 4));
                 if id == "linked-start-stop" {
@@ -161,6 +162,9 @@ fn every_bundled_example_opens_and_reaches_a_known_result() {
                 }
                 advance(&mut engine, &mut snapshot, 5);
                 operate(&mut engine, &mut snapshot, 2, OperatorPosition::Pressed);
+                if linked {
+                    advance(&mut engine, &mut snapshot, 45);
+                }
                 assert!(!picked(&snapshot, 4));
                 if id == "linked-start-stop" {
                     assert!(!picked(&snapshot, 12));
@@ -185,7 +189,13 @@ fn every_bundled_example_opens_and_reaches_a_known_result() {
                         .offset;
                     snapshot.values[offset as usize]
                 };
-                assert!(!picked(&snapshot, 5) && speed(&snapshot).abs() < 1e-9);
+                assert!(!picked(&snapshot, 5));
+                // The open power poles pass a small current through their modeled resistance.
+                assert!(
+                    speed(&snapshot).abs() < 0.001,
+                    "idle speed: {}",
+                    speed(&snapshot)
+                );
                 operate(&mut engine, &mut snapshot, 6, OperatorPosition::Closed);
                 advance(&mut engine, &mut snapshot, 100);
                 assert!(picked(&snapshot, 5) && speed(&snapshot) > 5.0);

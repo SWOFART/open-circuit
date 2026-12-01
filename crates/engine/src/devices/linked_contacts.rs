@@ -3,11 +3,14 @@ use crate::{Diagnostic, DiagnosticCode, StableId, pin_groups::PinGroup, slots::g
 use super::{Terminals, component_diagnostic};
 use crate::mna::{MnaSystem, NodeVariables};
 
+pub(crate) const POWER_CONTACT_OPEN_RESISTANCE_OHMS: f64 = 100_000.0;
+
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct LinkedPole {
     pub group: PinGroup,
     pub terminals: Terminals,
     pub closed_when_active: bool,
+    pub open_resistance: Option<f64>,
 }
 
 /// Every pole in a solve sees the same committed or tentative actuator state.
@@ -20,7 +23,7 @@ impl LinkedContacts<'_> {
     pub(crate) fn conducting(&self) -> impl Iterator<Item = Terminals> + '_ {
         self.poles
             .iter()
-            .filter(|pole| pole.closed_when_active == self.active)
+            .filter(|pole| pole.closed_when_active == self.active || pole.open_resistance.is_some())
             .map(|pole| pole.terminals)
     }
 
@@ -31,7 +34,11 @@ impl LinkedContacts<'_> {
         system: &mut MnaSystem,
         variables: &NodeVariables,
     ) -> Result<(), Diagnostic> {
-        for terminals in self.conducting() {
+        for pole in self.poles {
+            let Some(resistance) = self.resistance(pole, resistance) else {
+                continue;
+            };
+            let terminals = pole.terminals;
             if !system.stamp_conductance(
                 variables,
                 terminals.pin1,
@@ -44,6 +51,14 @@ impl LinkedContacts<'_> {
         Ok(())
     }
 
+    fn resistance(&self, pole: &LinkedPole, closed: f64) -> Option<f64> {
+        if self.active == pole.closed_when_active {
+            Some(closed)
+        } else {
+            pole.open_resistance
+        }
+    }
+
     pub(crate) fn append_results(
         &self,
         id: &StableId,
@@ -54,11 +69,9 @@ impl LinkedContacts<'_> {
         let original_len = values.len();
         for pole in self.poles {
             let voltage = node_voltages[pole.terminals.pin1] - node_voltages[pole.terminals.pin2];
-            let current = if self.active == pole.closed_when_active {
-                voltage / resistance
-            } else {
-                0.0
-            };
+            let current = self
+                .resistance(pole, resistance)
+                .map_or(0.0, |r| voltage / r);
             if !voltage.is_finite() || !current.is_finite() {
                 values.truncate(original_len);
                 return Err(component_diagnostic(DiagnosticCode::NonFiniteState, id));
@@ -95,6 +108,7 @@ mod tests {
                 group,
                 terminals,
                 closed_when_active: true,
+                open_resistance: None,
             }
         });
         let voltages = [0.0, 2.0, -4.0, 8.0];
