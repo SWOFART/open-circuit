@@ -13,7 +13,7 @@ mod trace;
 #[path = "transient.rs"]
 mod transient;
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 use uuid::Uuid;
 
@@ -2541,18 +2541,40 @@ fn build_device_specs(
                     continue;
                 }
                 let windings = [winding1, winding2, winding3];
-                if resistance == 0.0 && windings.iter().any(|winding| winding.pin1 == winding.pin2)
-                {
-                    let mut references = vec![DiagnosticReference::Component {
-                        component_id: id.clone(),
-                    }];
-                    for (first_pin, second_pin) in winding_pins {
-                        if node_for_pin(first_pin) == node_for_pin(second_pin) {
-                            references.push(DiagnosticReference::pin(id.clone(), first_pin));
-                            references.push(DiagnosticReference::pin(id.clone(), second_pin));
+                if resistance == 0.0 {
+                    let source_pins = if star {
+                        &[PinId::L1, PinId::L2, PinId::L3, PinId::N][..]
+                    } else {
+                        &[PinId::L1, PinId::L2, PinId::L3][..]
+                    };
+                    let mut references = Vec::new();
+                    let mut shorted_nodes = BTreeSet::new();
+                    for pin in source_pins {
+                        let node = node_for_pin(*pin).expect("source winding pin has a node");
+                        if source_pins
+                            .iter()
+                            .any(|other| other != pin && node_for_pin(*other) == Some(node))
+                        {
+                            references.push(DiagnosticReference::pin(id.clone(), *pin));
+                            shorted_nodes.insert(node);
                         }
                     }
-                    diagnostics.push(Diagnostic::error(DiagnosticCode::ShortCircuit, references));
+                    if !shorted_nodes.is_empty() {
+                        references.push(DiagnosticReference::Component {
+                            component_id: id.clone(),
+                        });
+                        for node in shorted_nodes {
+                            references.extend(
+                                netlist.nodes[node]
+                                    .wire_ids
+                                    .iter()
+                                    .cloned()
+                                    .map(|wire_id| DiagnosticReference::Wire { wire_id }),
+                            );
+                        }
+                        diagnostics
+                            .push(Diagnostic::error(DiagnosticCode::ShortCircuit, references));
+                    }
                 }
                 DeviceModel::ThreePhaseSource {
                     windings,

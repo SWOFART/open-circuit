@@ -152,8 +152,8 @@ export class EditorCore {
   private initialized = false;
   private schematic: Schematic | null = null;
   private labels: ReadonlyMap<StableId, string> | undefined;
-  /** Rails that diagnostics name; drawn as warnings. */
-  private flaggedRails: ReadonlySet<StableId> = new Set();
+  /** Drawing objects that diagnostics name; drawn as warnings. */
+  private flaggedObjects: ReadonlySet<StableId> = new Set();
   // The device states of the run on screen; an empty map draws every part at rest.
   private deviceStates: ReadonlyMap<StableId, DeviceState> = new Map();
   private deviceStatesKey = "";
@@ -249,7 +249,7 @@ export class EditorCore {
       labels,
       geometry: this.geometry,
       states: this.deviceStates,
-      flaggedRails: this.flaggedRails,
+      flaggedObjects: this.flaggedObjects,
       energizedWires: this.energizedWires,
     });
     this.interaction.setScene(this.scene, this.geometry);
@@ -310,24 +310,24 @@ export class EditorCore {
     this.overlayStale = true;
   }
 
-  /** Marks the rails that the Engine's diagnostics name; an empty set clears the marks. */
-  setFlaggedRails(ids: ReadonlySet<StableId>): void {
+  /** Marks the drawing objects that the Engine's diagnostics name; an empty set clears the marks. */
+  setFlaggedObjects(ids: ReadonlySet<StableId>): void {
     const same =
-      ids.size === this.flaggedRails.size &&
-      [...ids].every((id) => this.flaggedRails.has(id));
+      ids.size === this.flaggedObjects.size &&
+      [...ids].every((id) => this.flaggedObjects.has(id));
 
     if (same) {
       return;
     }
 
-    this.flaggedRails = ids;
+    this.flaggedObjects = ids;
 
     if (this.schematic) {
       this.scene = buildScene(this.schematic, this.registry, {
         labels: this.labels,
         geometry: this.geometry,
         states: this.deviceStates,
-        flaggedRails: this.flaggedRails,
+        flaggedObjects: this.flaggedObjects,
         energizedWires: this.energizedWires,
       });
       this.interaction.setScene(this.scene, this.geometry);
@@ -352,7 +352,7 @@ export class EditorCore {
         labels: this.labels,
         geometry: this.geometry,
         states: this.deviceStates,
-        flaggedRails: this.flaggedRails,
+        flaggedObjects: this.flaggedObjects,
         energizedWires: this.energizedWires,
       });
       this.interaction.setScene(this.scene, this.geometry);
@@ -380,7 +380,7 @@ export class EditorCore {
           labels: this.labels,
           geometry: this.geometry,
           states: this.deviceStates,
-          flaggedRails: this.flaggedRails,
+          flaggedObjects: this.flaggedObjects,
           energizedWires: this.energizedWires,
         });
         this.interaction.setScene(this.scene, this.geometry);
@@ -688,7 +688,7 @@ export class EditorCore {
         labels: this.labels,
         geometry,
         states: this.deviceStates,
-        flaggedRails: this.flaggedRails,
+        flaggedObjects: this.flaggedObjects,
         energizedWires: this.energizedWires,
       });
     }
@@ -1070,7 +1070,11 @@ export class EditorCore {
       const label = new Text({
         text: shape.text,
         style: {
-          fill: selected ? this.colors.selectedLabel : this.colors.label,
+          fill: shape.flagged
+            ? this.colors.detached
+            : selected
+              ? this.colors.selectedLabel
+              : this.colors.label,
           fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif",
           // The text of a symbol follows the drawing between a readable minimum and about the size
           // of a designator; the other labels keep their size.
@@ -1086,15 +1090,14 @@ export class EditorCore {
     }
 
     const graphics = new Graphics();
-    // A marker with nothing under it, or a rail that a diagnostic names, is drawn as a
-    // warning, not hidden.
-    const color = selected
-      ? this.colors.selected
-      : shape.detached || shape.flagged
+    const color =
+      shape.detached || shape.flagged
         ? this.colors.detached
-        : energized
-          ? this.colors.wireEnergized
-          : null;
+        : selected
+          ? this.colors.selected
+          : energized
+            ? this.colors.wireEnergized
+            : null;
 
     if (shape.kind === "polyline") {
       const [first, ...rest] = shape.points.map((point) =>

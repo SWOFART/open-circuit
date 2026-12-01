@@ -352,6 +352,15 @@ export function App({
     () => new Map(document.schematic.rails.map((rail) => [rail.id, rail.name])),
     [document.schematic.rails],
   );
+  const wireNumbers = useMemo(
+    () =>
+      new Map(
+        document.schematic.documentation.wireNumbers.map(
+          ({ wireId, number }) => [wireId, number],
+        ),
+      ),
+    [document.schematic.documentation.wireNumbers],
+  );
   const selectedRailId =
     status.selection?.kind === "rail" ? status.selection.id : null;
   // A selected supply terminal stands for its source: the panels of the source follow it.
@@ -939,21 +948,41 @@ export function App({
     }
   }, [state.run, runningMotorSnapshot, state.paused]);
 
-  // The rails that the Engine's diagnostics name are drawn as warnings.
-  const flaggedRails = useMemo(
-    () =>
-      new Set(
-        state.diagnostics.flatMap((diagnostic) =>
-          diagnostic.references.flatMap((reference) =>
-            reference.kind === "rail" ? [reference.railId] : [],
-          ),
-        ),
-      ),
-    [state.diagnostics],
-  );
+  const flaggedObjects = useMemo(() => {
+    const ids = new Set<StableId>();
+    for (const { references } of state.diagnostics) {
+      for (const reference of references) {
+        switch (reference.kind) {
+          case "component":
+          case "pin":
+            ids.add(reference.componentId);
+            break;
+          case "wire":
+            ids.add(reference.wireId);
+            break;
+          case "junction":
+            ids.add(reference.junctionId);
+            break;
+          case "referenceMarker":
+            ids.add(reference.referenceMarkerId);
+            break;
+          case "rail":
+            ids.add(reference.railId);
+            break;
+          case "terminal":
+            ids.add(reference.terminalId);
+            break;
+          case "note":
+            ids.add(reference.noteId);
+            break;
+        }
+      }
+    }
+    return ids;
+  }, [state.diagnostics]);
   useEffect(() => {
-    editorRef.current?.setFlaggedRails(flaggedRails);
-  }, [flaggedRails]);
+    editorRef.current?.setFlaggedObjects(flaggedObjects);
+  }, [flaggedObjects]);
 
   // Every document change reaches the Engine; parameter edits are sent
   // directly by the Inspector, so this then finds nothing new.
@@ -1668,6 +1697,7 @@ export function App({
             labels={labels}
             outputComponentId={DIVIDER_OUTPUT_COMPONENT_ID}
             railNames={railNames}
+            wireNumbers={wireNumbers}
           />
           <DevicePanel
             state={state}

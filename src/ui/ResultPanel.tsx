@@ -18,17 +18,28 @@ export interface ResultPanelProps {
   readonly outputComponentId?: StableId;
   /** Rail names by ID, so a diagnostic can say which rail it names. */
   readonly railNames?: ReadonlyMap<StableId, string>;
+  readonly wireNumbers?: ReadonlyMap<StableId, string>;
 }
 
 function referenceLabel(
   reference: DiagnosticReference,
   labels: ReadonlyMap<StableId, string>,
   railNames: ReadonlyMap<StableId, string>,
+  wireNumbers: ReadonlyMap<StableId, string>,
 ): string | undefined {
   switch (reference.kind) {
     case "component":
-    case "pin":
       return labels.get(reference.componentId);
+    case "pin": {
+      const component = labels.get(reference.componentId);
+      return component === undefined
+        ? undefined
+        : component + " " + reference.pinId.toUpperCase();
+    }
+    case "wire": {
+      const number = wireNumbers.get(reference.wireId);
+      return number === undefined ? "highlighted wire" : "wire " + number;
+    }
     // Markers have no names; say what kind of object is meant.
     case "junction":
       return "junction";
@@ -43,16 +54,19 @@ function referenceLabel(
   }
 }
 
+const NO_WIRE_NUMBERS: ReadonlyMap<StableId, string> = new Map();
 const NO_RAIL_NAMES: ReadonlyMap<StableId, string> = new Map();
 
 function DiagnosticsList({
   diagnostics,
   labels,
   railNames,
+  wireNumbers,
 }: {
   readonly diagnostics: readonly Diagnostic[];
   readonly labels: ReadonlyMap<StableId, string>;
   readonly railNames: ReadonlyMap<StableId, string>;
+  readonly wireNumbers: ReadonlyMap<StableId, string>;
 }) {
   if (diagnostics.length === 0) {
     return null;
@@ -62,7 +76,9 @@ function DiagnosticsList({
     <ul className="diagnostics">
       {diagnostics.map((diagnostic, index) => {
         const affected = diagnostic.references
-          .map((reference) => referenceLabel(reference, labels, railNames))
+          .map((reference) =>
+            referenceLabel(reference, labels, railNames, wireNumbers),
+          )
           .filter((label): label is string => label !== undefined);
 
         return (
@@ -116,6 +132,7 @@ export function ResultPanel({
   labels,
   outputComponentId,
   railNames = NO_RAIL_NAMES,
+  wireNumbers = NO_WIRE_NUMBERS,
 }: ResultPanelProps) {
   const { run, snapshot } = state;
   const validityOffsets = new Map(
@@ -158,10 +175,20 @@ export function ResultPanel({
         </p>
       )}
 
+      {state.status === "ready" && state.stopped && (
+        <p className="panel-error" role="alert">
+          The simulation stopped at step {state.stopped.simulationStep}. There
+          is no new result. The values shown are from the last step before the
+          stop; nothing was calculated after it. Changing a value or editing the
+          circuit lets it go on.
+        </p>
+      )}
+
       <DiagnosticsList
         diagnostics={state.diagnostics}
         labels={labels}
         railNames={railNames}
+        wireNumbers={wireNumbers}
       />
 
       {state.status === "ready" && outputComponentId !== undefined && (
@@ -215,15 +242,6 @@ export function ResultPanel({
       {state.status === "ready" && state.updating && (
         <p className="panel-note" role="status">
           Updating…
-        </p>
-      )}
-
-      {state.status === "ready" && state.stopped && (
-        <p className="panel-error" role="alert">
-          The simulation stopped at step {state.stopped.simulationStep}. The
-          values shown are from the last step before the stop; nothing was
-          calculated after it. Changing a value or editing the circuit lets it
-          go on.
         </p>
       )}
 

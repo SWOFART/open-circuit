@@ -120,7 +120,7 @@ describe("rails in the drawn scene", () => {
       rails: [rail(RAIL, "A", 0, 0, 5), rail(RAIL_B, "B", 3, 0, 5)],
     });
     const flagged = buildScene(two, symbols, {
-      flaggedRails: new Set([RAIL]),
+      flaggedObjects: new Set([RAIL]),
     });
     const flaggedShapes = flagged.shapes.filter(
       (shape) => shape.kind !== "label" && shape.flagged === true,

@@ -399,7 +399,8 @@ const messages: Readonly<Record<string, string>> = {
     "A fault names a missing part, a kind of fault the part cannot have, or a value outside its range.",
   "diagnostic.invalidSchemaVersion":
     "The circuit file version is not supported.",
-  "diagnostic.invalidGeometry": "The circuit geometry is invalid.",
+  "diagnostic.invalidGeometry":
+    "The circuit geometry is invalid. Check the marked pin positions, wire segments, and junctions.",
   "diagnostic.invalidRailName":
     "Use a DC rail name of 1–32 ASCII letters, digits, underscores, plus or minus signs; begin with a letter or digit.",
   "diagnostic.duplicateRailName":
@@ -436,33 +437,38 @@ const messages: Readonly<Record<string, string>> = {
     "Documentation refers to a component or wire that does not exist.",
   "diagnostic.documentationLimitExceeded":
     "The document exceeds a documentation limit (designators, wire numbers, terminals, notes or sheets).",
-  "diagnostic.invalidParameter": "A component parameter is out of range.",
+  "diagnostic.invalidParameter":
+    "A component parameter is out of range. Enter a value within the part’s allowed range.",
   "diagnostic.duplicateId": "Two circuit objects share the same ID.",
   "diagnostic.unknownComponentType":
     "The circuit has an unknown component type.",
   "diagnostic.unknownPin": "A component has a missing or unexpected pin.",
   "diagnostic.detachedReferenceMarker":
-    "A ground marker is not placed on a wire or pin.",
+    "A ground marker is not placed on a wire or pin. Move it onto the conductor it should reference.",
   "diagnostic.noEarthPath":
     "An exposed part has no path to earth, so its touch voltage cannot be read. Add an earth electrode or a ground marker.",
   "diagnostic.exposedPartNotBonded":
     "An exposed part is not connected to a protective earth conductor.",
   "diagnostic.noGroundReference":
-    "A connected part of the circuit has no ground marker.",
-  "diagnostic.floatingNode": "A node is not connected to any reference.",
-  "diagnostic.shortCircuit": "An ideal source is short-circuited.",
+    "A connected part of the circuit has no ground marker. Add a reference marker to that part of the circuit.",
+  "diagnostic.floatingNode":
+    "A node is not connected to any reference. Check the highlighted connections and remove stray wires or connect them to a pin.",
+  "diagnostic.shortCircuit":
+    "An ideal source is short-circuited. Remove the direct connection between the indicated source terminals.",
   "diagnostic.inconsistentIdealConstraint":
-    "Ideal voltage sources in a loop conflict with each other.",
+    "Ideal voltage sources in a loop conflict with each other. Check the indicated sources for opposing or mismatched voltages.",
   "diagnostic.inconsistentState":
     "The circuit cannot preserve a stored current or voltage. Check for an interrupted motor or inductor current path, or conflicting capacitor voltages.",
-  "diagnostic.singularSystem": "The circuit cannot be solved as drawn.",
+  "diagnostic.singularSystem":
+    "The circuit cannot be solved as drawn. Check for missing return paths or conflicting ideal parts.",
   "diagnostic.eventChatter":
-    "A relay or fuse changes state again and again at the same instant, so the circuit cannot settle.",
+    "A relay or fuse changes state again and again at the same instant, so the circuit cannot settle. Check the control wiring and switching thresholds.",
   "diagnostic.nonFiniteState":
-    "A device state, such as a fuse's accumulated I²t or a motor's speed, became too large to represent.",
-  "diagnostic.nonConvergence": "The nonlinear circuit did not converge.",
+    "A device state, such as a fuse's accumulated I²t or a motor's speed, became too large to represent. Check the indicated device values and supply.",
+  "diagnostic.nonConvergence":
+    "The nonlinear circuit did not converge. Check the indicated part values and sources.",
   "diagnostic.modelRangeExceeded":
-    "A junction exceeds the supported model range.",
+    "A junction exceeds the supported model range. Check the indicated junction and reduce its driving voltage or current.",
   "diagnostic.stepAccuracyLimited":
     "The circuit is too fast for the available internal step limit; simulation accuracy may be limited.",
   "diagnostic.ambiguousProbe": "More than one conductor crosses this point.",
