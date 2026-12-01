@@ -1390,6 +1390,7 @@ fn compute_circuit_with_sweep(
     let mut results = Vec::with_capacity(device_specs.len() + open.len());
     // Node -> (island, voltage), for the voltage across an open part's pins.
     let mut solved_nodes = HashMap::<usize, (usize, f64)>::new();
+    let mut wire_references = HashMap::new();
     for (island_index, island) in netlist.islands.iter().enumerate() {
         let island_component_ids = island
             .component_ids
@@ -1415,6 +1416,20 @@ fn compute_circuit_with_sweep(
             netlist.nodes.len(),
             reference_node,
         );
+        if island
+            .node_indices
+            .iter()
+            .any(|&node| !netlist.nodes[node].wire_ids.is_empty())
+        {
+            wire_references.extend(wire_reference_nodes(
+                &island_specs,
+                island,
+                mode,
+                netlist.nodes.len(),
+                reference_node,
+                &domains,
+            ));
+        }
         memory.reference_domains.extend(domains);
         let variables = NodeVariables::for_island(
             netlist.nodes.len(),
@@ -1743,6 +1758,7 @@ fn compute_circuit_with_sweep(
     results.extend(wire_potential_results(
         &netlist,
         &solved_nodes,
+        &wire_references,
         previous_memory,
         &mut memory,
         match mode {
@@ -1814,12 +1830,13 @@ fn add_source_rail_references(
 /// (docs/contracts/wire-energized.md section 4).
 pub(crate) const WIRE_POTENTIAL_TIME_CONSTANT_SECONDS: f64 = 0.01;
 
-/// One result per wire: the RMS potential of its net against the island reference, with the
+/// One result per wire: the RMS potential of its net against the display reference, with the
 /// exponentially weighted mean square kept in the solver memory. Wires of a node in an island
 /// that was not solved (a wire-only island) report 0 V.
 fn wire_potential_results(
     netlist: &Netlist,
     solved_nodes: &HashMap<usize, (usize, f64)>,
+    references: &HashMap<usize, usize>,
     previous: Option<&crate::newton::SolverMemory>,
     memory: &mut crate::newton::SolverMemory,
     step_seconds: Option<f64>,
@@ -1831,16 +1848,28 @@ fn wire_potential_results(
         if node.wire_ids.is_empty() {
             continue;
         }
-        let potential = solved_nodes.get(&node.index).map_or(0.0, |(_, v)| *v);
+        let reference = references.get(&node.index);
+        let potential = reference
+            .and_then(|reference| solved_nodes.get(reference))
+            .zip(solved_nodes.get(&node.index))
+            .map_or(0.0, |((_, baseline), (_, voltage))| voltage - baseline);
         let instant = potential * potential;
         let mean_square = match (
             weight,
-            previous.and_then(|m| m.node_mean_squares.get(&node.index)),
+            reference.zip(previous.and_then(|m| m.node_mean_squares.get(&node.index))),
         ) {
-            (Some(weight), Some(before)) => before + weight * (instant - before),
+            (Some(weight), Some((reference, (before_reference, before))))
+                if reference == before_reference =>
+            {
+                before + weight * (instant - before)
+            }
             _ => instant,
         };
-        memory.node_mean_squares.insert(node.index, mean_square);
+        if let Some(&reference) = reference {
+            memory
+                .node_mean_squares
+                .insert(node.index, (reference, mean_square));
+        }
         for wire_id in &node.wire_ids {
             results.push(DeviceResult {
                 component_id: wire_id.clone(),
@@ -1898,14 +1927,16 @@ fn open_results(
         .collect()
 }
 
+/// Build the device paths used by the numerical solver and the wire display.
 /// A netlist island can contain electrically independent ports of a multi-port
 /// device (the relay coil and contacts are galvanically isolated). Give each
 /// disconnected matrix block its own gauge reference so one port cannot make
 /// another port singular or accidentally tie their potentials together.
-fn local_adjacency(
+fn device_adjacency(
     specs: &[&DeviceSpec],
     mode: SolveMode<'_>,
     node_count: usize,
+    include_leakage: bool,
 ) -> Vec<Vec<usize>> {
     let mut adjacency = vec![Vec::new(); node_count];
     let mut connect = |left: usize, right: usize| {
@@ -1921,9 +1952,13 @@ fn local_adjacency(
             DeviceModel::Diode { .. }
             | DeviceModel::Resistor { .. }
             | DeviceModel::Indicator { .. }
-            | DeviceModel::ExposedPart { .. }
             | DeviceModel::DcVoltageSource { .. } => {
                 connect(spec.terminals.pin1, spec.terminals.pin2);
+            }
+            DeviceModel::ExposedPart { .. } => {
+                if include_leakage {
+                    connect(spec.terminals.pin1, spec.terminals.pin2);
+                }
             }
             DeviceModel::Wattmeter {
                 current_terminals, ..
@@ -2029,7 +2064,8 @@ fn local_adjacency(
             DeviceModel::DrivenContact { poles, .. } => {
                 let picked = control_state(spec, mode).0 == RelayContactState::Picked;
                 for pole in poles.iter().flatten().filter(|pole| {
-                    pole.closed_when_active == picked || pole.open_resistance.is_some()
+                    pole.closed_when_active == picked
+                        || (include_leakage && pole.open_resistance.is_some())
                 }) {
                     connect(pole.terminals.pin1, pole.terminals.pin2);
                 }
@@ -2132,7 +2168,7 @@ fn local_adjacency(
                     }
                 }
                 // The frame's resistor to the island reference holds in every mode.
-                if frame.is_some() {
+                if include_leakage && frame.is_some() {
                     connect(spec.terminals.pin1, spec.terminals.pin2);
                 }
             }
@@ -2158,7 +2194,7 @@ fn local_reference_nodes(
     node_count: usize,
     primary_reference: usize,
 ) -> (HashSet<usize>, HashMap<usize, usize>) {
-    let adjacency = local_adjacency(specs, mode, node_count);
+    let adjacency = device_adjacency(specs, mode, node_count, true);
     let mut extra_references = HashSet::new();
     let mut domains = HashMap::new();
     let mut visited = vec![false; node_count];
@@ -2188,6 +2224,75 @@ fn local_reference_nodes(
         domains.extend(component.into_iter().map(|node| (node, domain)));
     }
     (extra_references, domains)
+}
+
+/// Choose a display baseline only for conductive groups supplied by a source.
+fn wire_reference_nodes(
+    specs: &[&DeviceSpec],
+    island: &ElectricalIsland,
+    mode: SolveMode<'_>,
+    node_count: usize,
+    island_reference: usize,
+    solver_domains: &HashMap<usize, usize>,
+) -> HashMap<usize, usize> {
+    let adjacency = device_adjacency(specs, mode, node_count, false);
+    let mut sources = HashSet::new();
+    let mut neutrals = HashSet::new();
+    for spec in specs {
+        match spec.model {
+            DeviceModel::DcVoltageSource { .. } => {
+                sources.insert(spec.terminals.pin1);
+            }
+            DeviceModel::ThreePhaseSource { windings, star, .. } => {
+                sources.insert(windings[0].pin1);
+                if star {
+                    neutrals.insert(windings[0].pin2);
+                }
+            }
+            DeviceModel::FrequencyConverter {
+                outputs,
+                enabled: true,
+                ..
+            } => {
+                sources.extend(outputs.map(|output| output.pin1));
+            }
+            _ => {}
+        }
+    }
+
+    let mut references = HashMap::new();
+    let mut visited = HashSet::new();
+    for start in island.node_indices.iter().copied() {
+        if !sources.contains(&start) || !visited.insert(start) {
+            continue;
+        }
+        let mut group = vec![start];
+        let mut index = 0;
+        while let Some(&node) = group.get(index) {
+            group.extend(
+                adjacency[node]
+                    .iter()
+                    .copied()
+                    .filter(|node| visited.insert(*node)),
+            );
+            index += 1;
+        }
+        let domain = solver_domains[&start];
+        let mut group_neutrals = group.iter().copied().filter(|node| neutrals.contains(node));
+        let only_neutral = group_neutrals
+            .next()
+            .filter(|_| group_neutrals.next().is_none());
+        let reference = if island.reference_kind
+            == Some(crate::netlist::ReferenceKind::ExplicitMarker)
+            && solver_domains.get(&island_reference) == Some(&domain)
+        {
+            island_reference
+        } else {
+            only_neutral.unwrap_or(domain)
+        };
+        references.extend(group.into_iter().map(|node| (node, reference)));
+    }
+    references
 }
 
 fn build_device_specs(
@@ -4091,7 +4196,12 @@ fn check_initial_state_constraints(
         let mut adjacency = if !has_grouped_fixed_currents {
             vec![Vec::<usize>::new(); node_count]
         } else {
-            local_adjacency(&island_specs, SolveMode::InitialState(states), node_count)
+            device_adjacency(
+                &island_specs,
+                SolveMode::InitialState(states),
+                node_count,
+                true,
+            )
         };
         for spec in island_specs.iter().filter(|_| !has_grouped_fixed_currents) {
             if !matches!(

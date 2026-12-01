@@ -149,3 +149,53 @@ fn an_alternating_wire_reports_a_steady_rms_not_the_instantaneous_value() {
     // The compile snapshot is the instantaneous initial state, exactly the magnitude.
     assert!(potential(&layout, &initial_snapshot, SOURCE_SIDE) >= 0.0);
 }
+
+#[test]
+fn the_star_neutral_references_all_three_phases_with_the_control_switch_open() {
+    let fixture = include_str!("../../../tests/golden/stage-10-linked-motor-starter.request.json");
+    // Make the source sort before and after the other components.
+    for source_suffix in ["000", "099"] {
+        let fixture = fixture.replace(
+            "00000000-0000-4000-8000-000000000000",
+            &format!("00000000-0000-4000-8000-000000000{source_suffix}"),
+        );
+        let mut request: serde_json::Value = from_str(&fixture).unwrap();
+        request["schematic"]["referenceMarkers"] = serde_json::json!([]);
+        let wires = request["schematic"]["wires"].as_array_mut().unwrap();
+        let wire_id = |x| format!("00000000-0000-4000-8000-{:012}", 30 + x);
+        for x in [0, 2, 3, 11, 12, 13] {
+            wires.push(serde_json::json!({
+                "id": wire_id(x),
+                "points": [{"x":x,"y":0},{"x":x,"y":1}],
+            }));
+        }
+        let mut engine = Engine::default();
+        let result = engine.compile(serde_json::from_value(request).unwrap());
+        let CompileResult::Success { run_id, layout, .. } = result else {
+            panic!("{result:?}");
+        };
+        let snapshot = engine
+            .advance(AdvanceRequest {
+                run_id,
+                step_count: 200,
+            })
+            .unwrap();
+        for phase in [
+            "00000000-0000-4000-8000-000000000020",
+            &wire_id(2),
+            &wire_id(3),
+        ] {
+            let rms = potential(&layout, &snapshot, phase);
+            assert!((207.0..253.0).contains(&rms), "{phase}: {rms}");
+        }
+        for dark in [
+            &wire_id(0),
+            &wire_id(11),
+            &wire_id(12),
+            &wire_id(13),
+            "00000000-0000-4000-8000-000000000021",
+        ] {
+            assert!(potential(&layout, &snapshot, dark) < 0.5, "{dark}");
+        }
+    }
+}
