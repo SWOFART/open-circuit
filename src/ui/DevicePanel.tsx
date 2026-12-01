@@ -847,8 +847,7 @@ function describe(
         rows: [
           {
             name: "Angular velocity",
-            value:
-              speed === undefined ? "—" : formatSi(speed, "radian_per_second"),
+            value: formatInductionMotorSpeed(speed),
           },
           {
             name: "Electromagnetic torque",
@@ -882,8 +881,7 @@ function describe(
         rows: [
           {
             name: "Angular velocity",
-            value:
-              speed === undefined ? "—" : formatSi(speed, "radian_per_second"),
+            value: formatInductionMotorSpeed(speed),
           },
           {
             name: "Electromagnetic torque",
@@ -1022,6 +1020,12 @@ function describe(
     default:
       throw new Error(`${component.typeId} is not a device of this panel.`);
   }
+}
+
+function formatInductionMotorSpeed(speed: number | undefined): string {
+  if (speed === undefined) return "—";
+  if (Math.abs(speed) < 0.1) return "0 rad/s";
+  return formatSi(speed, "radian_per_second");
 }
 
 /**

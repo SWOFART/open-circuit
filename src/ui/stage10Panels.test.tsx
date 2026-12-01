@@ -288,6 +288,28 @@ describe("the induction motor readout", () => {
     expect(html).toContain(">-1.5 A<");
   });
 
+  it.each([
+    "induction_motor_three_phase",
+    "induction_motor_three_terminal",
+  ] as const)(
+    "shows %s as stopped below 0.1 rad/s in either direction",
+    (kind) => {
+      const { document, id } = drawn(kind);
+      for (const speed of [-0.099, 0.099]) {
+        const html = panel(
+          document,
+          stateWith(id, [["angular_velocity", "radian_per_second", speed]]),
+        );
+        expect(html).toContain(">0 rad/s<");
+      }
+      const moving = panel(
+        document,
+        stateWith(id, [["angular_velocity", "radian_per_second", 0.1]]),
+      );
+      expect(moving).not.toContain(">0 rad/s<");
+    },
+  );
+
   it("shows no value for a reading the run does not contain", () => {
     const { document, id } = drawn("induction_motor_three_phase");
     const html = panel(document, stateWith(id, []));

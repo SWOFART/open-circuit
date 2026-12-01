@@ -148,6 +148,9 @@ frame decision of section 3 (the motor as a leak frame) and is deferred with it.
   Inspector offers `windingConnection` as a choice between star and delta. The interface
   adds no physics: the connection, the node and the frame are the Engine's.
 
+The three-terminal motor uses the same coast-down model and device-panel stopped
+threshold as the [six-terminal motor](stage-10-three-phase-equipment.md).
+
 ## 7. Delivery and acceptance
 
 1. This contract, and a pointer from `ARCHITECTURE.md`, come before the Engine change.

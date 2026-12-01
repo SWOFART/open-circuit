@@ -576,3 +576,71 @@ fn a_wrong_pin_set_or_connection_value_is_refused() {
             .any(|diagnostic| diagnostic.code == DiagnosticCode::InvalidParameter)
     );
 }
+
+#[test]
+fn the_induction_motor_coasts_after_the_linked_contacts_open() {
+    for (three_terminals, delta) in [(true, false), (true, true), (false, false), (false, true)] {
+        let mut fixture: Value = serde_json::from_str(include_str!(
+            "../../../tests/golden/stage-10-linked-motor-starter.request.json"
+        ))
+        .unwrap();
+        let motor = &mut fixture["schematic"]["components"][1];
+        let mut parameters = if three_terminals {
+            three_terminal(delta)
+        } else {
+            six_terminal()
+        };
+        parameters["rotorInertiaKilogramMetersSquared"] = json!(0.02);
+        parameters["loadTorqueNewtonMeters"] = json!(0);
+        motor["parameters"] = parameters;
+        if !three_terminals {
+            motor["typeId"] = json!("induction_motor_three_phase");
+            let return_nodes = if delta { [12, 13, 11] } else { [15; 3] };
+            let pins = ["u1", "u2", "v1", "v2", "w1", "w2"]
+                .into_iter()
+                .zip([
+                    11,
+                    return_nodes[0],
+                    12,
+                    return_nodes[1],
+                    13,
+                    return_nodes[2],
+                ])
+                .map(|(pin, x)| json!({"pinId":pin,"position":{"x":x,"y":0}}))
+                .collect::<Vec<_>>();
+            fixture["geometry"]["components"][1]["pins"] = json!(pins);
+        }
+        let mut run = Run::compile(serde_json::from_value(fixture).unwrap());
+        let operate = |run: &mut Run, revision: &str, position| {
+            let result = run.engine.set_operator_state(SetOperatorStateRequest {
+                run_id: run.snapshot.metadata.run_id.clone(),
+                expected_document_revision: run.snapshot.metadata.document_revision.clone(),
+                document_revision: revision.into(),
+                component_id: StableId::parse(id(4)).unwrap(),
+                position,
+            });
+            let SetOperatorStateResult::Success { snapshot, .. } = result else {
+                panic!("{result:?}");
+            };
+            run.snapshot = snapshot;
+        };
+        operate(&mut run, "switch-closed", OperatorPosition::Closed);
+        run.advance(150);
+        operate(&mut run, "switch-open", OperatorPosition::Open);
+        run.advance(100);
+        let coast_start = run.snapshot.metadata.simulation_time_seconds;
+        let initial_speed = run.value(1, "angular_velocity");
+        assert!(initial_speed > 10.0, "motor never spun up: {initial_speed}");
+        for _ in 0..4 {
+            run.advance(100);
+            let elapsed = run.snapshot.metadata.simulation_time_seconds - coast_start;
+            // With the contacts open and the electrical transient settled, J/b is 2 s.
+            let expected = initial_speed * (-elapsed / 2.0).exp();
+            let speed = run.value(1, "angular_velocity");
+            assert!(
+                (speed - expected).abs() <= 0.01 * expected,
+                "three terminals={three_terminals}, delta={delta}, t={elapsed}: {speed} vs {expected}",
+            );
+        }
+    }
+}

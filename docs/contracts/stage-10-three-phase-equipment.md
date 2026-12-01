@@ -180,7 +180,7 @@ Set bounds in the Rust catalog. Existing parameter IDs retain their meanings.
 | thermalSenseSeconds, tripScaleSeconds, coolSeconds, resetDose | 0.005–2 s, 0.02; 0.01–10000 s, 10; 0.01–10000 s, 30; 0–0.99, 0.25 |
 | statorResistanceOhms, rotorResistanceOhms | 0.01–10000 Ω, 1 Ω each |
 | statorLeakageHenries, rotorLeakageHenries, magnetizingHenries (motor) | 0.00001–10 H, 0.005 H each leakage and 0.1 H magnetizing |
-| polePairs, rotorInertiaKilogramMetersSquared, viscousFrictionNewtonMeterSecondsPerRadian, loadTorqueNewtonMeters | integer 1–8, 2; 0.0001–100 kg·m², 0.05; 0–100 N·m·s/rad, 0.01; −1000–1000 N·m, 0 |
+| polePairs, rotorInertiaKilogramMetersSquared, viscousFrictionNewtonMeterSecondsPerRadian, loadTorqueNewtonMeters | integer 1–8, 2; 0.0001–100 kg·m², 0.02; 0–100 N·m·s/rad, 0.01; −1000–1000 N·m, 0 |
 | turnsRatio, primaryResistanceOhms, secondaryResistanceOhms | 0.01–100, 2; 0.001–10000 Ω, 0.1 Ω each |
 | primaryLeakageHenries, secondaryLeakageHenries, magnetizingHenries (transformer) | 0.00001–10 H, 0.001 H each leakage and 1 H magnetizing |
 | phase1ResistanceOhms, phase2ResistanceOhms, phase3ResistanceOhms | 0.001–1000000 Ω, 100 Ω each |
@@ -189,6 +189,12 @@ Set bounds in the Rust catalog. Existing parameter IDs retain their meanings.
 Add a generated finite integer domain for polePairs. Engine and
 inspector enforce its catalog bounds. The motor model requires
 |ωm| ≤ 3000 rad/s and each flux coordinate within ±100 V·s.
+
+After the supply opens and the electrical transient settles, the unloaded speed follows
+`ω(t) = ω₀ exp(-bt/J)`. The catalog keeps `b = 0.01 N·m·s/rad` and
+`J = 0.02 kg·m²`, giving a 2 s time constant and less than 1% of the starting speed
+after about 9.2 s. The device panel displays 0 rad/s below 0.1 rad/s in either
+direction. Scope and frame readings retain the computed speed.
 
 ## 7. Atomic updates and numerical behavior
 
