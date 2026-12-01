@@ -173,6 +173,7 @@ in the UI. Stage 1 uses these semantics:
 | `InvalidSchemaVersion`, `InvalidGeometry`, `InvalidParameter`, `DuplicateId`, `UnknownComponentType`, `UnknownPin`, `DetachedReferenceMarker` | error | Input cannot be compiled as specified. |
 | `NoGroundReference` | warning | A connected island has no explicit reference; a local numerical reference was selected. |
 | `FloatingNode` | error | A node voltage remains unconstrained after reference selection and device equations. |
+| `UnconnectedWire` | warning | An isolated group of ordinary wires touches no component pin. It retains its wire references for highlighting and is skipped by the solver. |
 | `ShortCircuit` | error | An ideal zero-resistance source has both terminals on the same conductor; current is indeterminate, and nonzero EMF also conflicts with that conductor constraint. |
 | `InconsistentIdealConstraint` | error | Ideal voltage-source equations conflict in a loop. |
 | `SingularSystem` | error | The MNA system is rank-deficient or underdetermined and no more specific diagnosis is available. |

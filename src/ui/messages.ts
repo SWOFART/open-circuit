@@ -451,6 +451,7 @@ const messages: Readonly<Record<string, string>> = {
     "An exposed part is not connected to a protective earth conductor.",
   "diagnostic.noGroundReference":
     "A connected part of the circuit has no ground marker. Add a reference marker to that part of the circuit.",
+  "diagnostic.unconnectedWire": "This wire is not connected to any component.",
   "diagnostic.floatingNode":
     "A node is not connected to any reference. Check the highlighted connections and remove stray wires or connect them to a pin.",
   "diagnostic.shortCircuit":

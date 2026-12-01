@@ -229,6 +229,27 @@ describe("ResultPanel", () => {
     expect(markup).not.toContain("<dl");
   });
 
+  it("names an unconnected wire in a warning", () => {
+    const wire = "00000000-0000-4000-8000-000000000017";
+    const diagnostic: Diagnostic = {
+      code: "UnconnectedWire",
+      severity: "warning",
+      localizationKey: "diagnostic.unconnectedWire",
+      references: [{ kind: "wire", wireId: wire }],
+    };
+    const markup = renderToStaticMarkup(
+      <ResultPanel
+        state={{ ...initialSimulationState(), diagnostics: [diagnostic] }}
+        labels={new Map()}
+        wireNumbers={new Map([[wire, "17"]])}
+      />,
+    );
+
+    expect(markup).toContain("diagnostic-warning");
+    expect(markup).toContain("This wire is not connected to any component.");
+    expect(markup).toContain("(wire 17)");
+  });
+
   it("names a detached ground marker or junction so it can be found and fixed", () => {
     const diagnostics: Diagnostic[] = [
       {

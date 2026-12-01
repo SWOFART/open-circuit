@@ -3,10 +3,10 @@
 use std::collections::BTreeSet;
 
 use open_circuit_engine::{
-    AdvanceRequest, CompileRequest, CompileResult, DiagnosticSeverity, Engine, ResultLayout,
-    ResultSnapshot, SetOperatorStateRequest, SetOperatorStateResult, SetParameterRequest,
-    SetParameterResult, StableId, TraceBatch, TraceQuery, TraceRequest, decode_project_json,
-    netlist::derive_netlist,
+    AdvanceRequest, CompileRequest, CompileResult, DiagnosticCode, DiagnosticSeverity, Engine,
+    ResultLayout, ResultSnapshot, SetOperatorStateRequest, SetOperatorStateResult,
+    SetParameterRequest, SetParameterResult, StableId, TraceBatch, TraceQuery, TraceRequest,
+    decode_project_json, netlist::derive_netlist,
 };
 use serde_json::Value;
 
@@ -204,6 +204,25 @@ fn handwritten_topology_oracles_match_explicit_wire_baselines_and_permutations()
                 assert_eq!(
                     partitions(&derived.unwrap().nodes),
                     expected_partitions(case),
+                    "{}",
+                    case["id"]
+                );
+            } else if errors.len() == 1 && text(&errors[0]) == "FloatingNode" {
+                // The rail still fails in the rail oracle below. Its ordinary-wire
+                // equivalent is disconnected and is skipped with a warning.
+                let netlist = derived.unwrap();
+                assert!(
+                    netlist.islands.iter().any(|island| {
+                        island.component_ids.is_empty() && island.reference_node.is_none()
+                    }),
+                    "{}",
+                    case["id"]
+                );
+                assert!(
+                    netlist.diagnostics.iter().any(|diagnostic| {
+                        diagnostic.code == DiagnosticCode::UnconnectedWire
+                            && diagnostic.severity == DiagnosticSeverity::Warning
+                    }),
                     "{}",
                     case["id"]
                 );

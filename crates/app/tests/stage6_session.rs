@@ -700,3 +700,120 @@ fn the_project_file_keeps_only_the_initial_position() {
         SwitchPosition::Closed
     );
 }
+
+#[test]
+fn the_relay_starter_streams_after_removing_and_restoring_parts_and_wires() {
+    use common::Capture;
+    use open_circuit_app_lib::{frame::decode_frame, simulation::SimulationCore};
+    use std::time::{Duration, Instant};
+
+    let original: CompileRequest = serde_json::from_str(include_str!(
+        "../../../tests/golden/stage-10-linked-motor-starter.request.json"
+    ))
+    .unwrap();
+    // A coil-only stub is left behind when the coil is deleted.
+    let mut original = serde_json::to_value(original).unwrap();
+    original["geometry"]["components"][2]["pins"][0]["position"]["x"] = json!(8);
+    original["schematic"]["wires"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({
+            "id": "00000000-0000-4000-8000-000000000022",
+            "points": [{"x":8,"y":0},{"x":8,"y":1}],
+        }));
+
+    let mut core = SimulationCore::new(SimulationConfig {
+        frame_interval: Duration::from_millis(1),
+        catch_up_budget: Duration::from_secs(60),
+        ..SimulationConfig::default()
+    });
+    let compile_and_stream = |core: &mut SimulationCore, mut drawing: Value, revision: &str| {
+        drawing["documentRevision"] = json!(revision);
+        let result = core.compile(serde_json::from_value(drawing).unwrap());
+        let CompileResult::Success {
+            run_id,
+            diagnostics,
+            ..
+        } = result
+        else {
+            panic!("{revision}: {result:?}");
+        };
+        let frames = Capture::default();
+        let now = Instant::now();
+        core.start(run_id.clone(), Box::new(frames.clone()), now)
+            .unwrap();
+        core.tick(now + Duration::from_millis(5));
+        let frame = decode_frame(&frames.take().pop().unwrap()).unwrap();
+        assert_eq!(frame.metadata.run_id, run_id);
+        assert_eq!(frame.metadata.document_revision, revision);
+        assert_eq!(frame.metadata.simulation_step, 5);
+        (run_id, diagnostics)
+    };
+    let (mut current, _) = compile_and_stream(&mut core, original.clone(), "original");
+    for (name, index) in [
+        ("coil", 2),
+        ("lamp", 3),
+        ("switch", 4),
+        ("contact", 5),
+        ("wire", 0),
+    ] {
+        let mut edited = original.clone();
+        if name == "wire" {
+            edited["schematic"]["wires"]
+                .as_array_mut()
+                .unwrap()
+                .remove(index);
+        } else {
+            edited["schematic"]["components"]
+                .as_array_mut()
+                .unwrap()
+                .remove(index);
+            edited["geometry"]["components"]
+                .as_array_mut()
+                .unwrap()
+                .remove(index);
+        }
+        if name == "coil" {
+            for part in edited["schematic"]["components"].as_array_mut().unwrap() {
+                part.as_object_mut().unwrap().remove("driverCoilId");
+            }
+        }
+        let (after_edit, diagnostics) =
+            compile_and_stream(&mut core, edited, &format!("remove-{name}"));
+        assert_ne!(after_edit, current);
+        assert_eq!(
+            diagnostics
+                .iter()
+                .any(|d| d.code == DiagnosticCode::UnconnectedWire),
+            name == "coil",
+        );
+        let (restored, _) =
+            compile_and_stream(&mut core, original.clone(), &format!("restore-{name}"));
+        assert_ne!(restored, after_edit);
+        current = restored;
+    }
+
+    // Closing a direct jumper between ideal phases yields a drawable diagnostic.
+    let mut shorted = original;
+    shorted["schematic"]["wires"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({
+            "id": "00000000-0000-4000-8000-000000000023",
+            "points": [{"x":1,"y":0},{"x":2,"y":0}],
+        }));
+    let result = core.compile(serde_json::from_value(shorted).unwrap());
+    let CompileResult::Failure { diagnostics } = result else {
+        panic!("the ideal phase short must be refused");
+    };
+    assert!(diagnostics.iter().any(|diagnostic| {
+        diagnostic.code == DiagnosticCode::ShortCircuit
+            && diagnostic.references.iter().any(|reference| {
+                matches!(
+                    reference,
+                    open_circuit_engine::DiagnosticReference::Wire { wire_id }
+                        if wire_id.as_str().ends_with("000023")
+                )
+            })
+    }));
+}
