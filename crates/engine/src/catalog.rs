@@ -1024,6 +1024,9 @@ fn timed_relay_entry(type_id: ComponentTypeId, name: &str) -> ComponentCatalogEn
 }
 
 /// Returns the authoritative Engine catalog. Values use SI units.
+/// Default inductance of the separate control coil (`control_coil`).
+pub const SEPARATE_COIL_INDUCTANCE_HENRIES: f64 = 0.5;
+
 pub fn component_catalog() -> ComponentCatalog {
     let two_unpolarized_pins = || {
         vec![
@@ -2060,11 +2063,20 @@ pub fn component_catalog() -> ComponentCatalog {
         .find(|entry| entry.type_id == ComponentTypeId::Contactor)
         .expect("catalog includes the Stage 6 contactor");
     let contact_resistance = ParameterId::ClosedContactResistanceOhms;
+    // The separate coil is a realistic contactor coil: 0.5 H. The 10 mH of the combined
+    // contactor gives a rate of R/L = 10 000 1/s, which makes the Engine split every 1 ms step
+    // into the maximum of 64 substeps (about 29 times the cost of a coil of 0.5 H).
     let coil_parameters = contactor
         .parameters
         .iter()
         .filter(|parameter| parameter.id != contact_resistance)
         .cloned()
+        .map(|mut parameter| {
+            if parameter.id == ParameterId::CoilInductanceHenries {
+                parameter.default_value = SEPARATE_COIL_INDUCTANCE_HENRIES;
+            }
+            parameter
+        })
         .collect();
     let contact_parameters: Vec<_> = contactor
         .parameters

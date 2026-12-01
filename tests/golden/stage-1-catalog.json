@@ -1778,7 +1778,7 @@
         {
           "id": "coilInductanceHenries",
           "unit": "henry",
-          "defaultValue": 0.01,
+          "defaultValue": 0.5,
           "domain": "strictly_positive",
           "descriptionKey": "component.contactor.coilInductance",
           "optional": false,
