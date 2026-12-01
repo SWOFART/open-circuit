@@ -345,7 +345,14 @@ pub(crate) fn derive_document_connectivity(
                 );
                 references.extend(node_markers.get(index).into_iter().flatten().cloned());
             }
-            diagnostics.push(Diagnostic::error(DiagnosticCode::FloatingNode, references));
+            let has_rail = node_indices
+                .iter()
+                .any(|&node| !nodes[node].rail_ids.is_empty());
+            diagnostics.push(if has_rail {
+                Diagnostic::error(DiagnosticCode::FloatingNode, references)
+            } else {
+                Diagnostic::warning(DiagnosticCode::UnconnectedWire, references)
+            });
             (None, None)
         } else if let Some(node) = explicit_reference_node {
             (Some(node), Some(ReferenceKind::ExplicitMarker))
@@ -1001,11 +1008,16 @@ mod tests {
         )
         .unwrap();
         let empty_geometry: GeometryEnvelope = from_str(r#"{"components":[]}"#).unwrap();
-        let errors = derive_netlist(&wire_only, &empty_geometry).unwrap_err();
-        assert!(
-            errors
-                .iter()
-                .any(|item| item.code == DiagnosticCode::FloatingNode)
+        let netlist = derive_netlist(&wire_only, &empty_geometry).unwrap();
+        assert!(netlist.islands[0].reference_node.is_none());
+        assert_eq!(
+            netlist.diagnostics,
+            vec![Diagnostic::warning(
+                DiagnosticCode::UnconnectedWire,
+                vec![DiagnosticReference::Wire {
+                    wire_id: wire_only.wires[0].id.clone()
+                }],
+            )]
         );
     }
 

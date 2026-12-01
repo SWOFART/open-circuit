@@ -199,3 +199,101 @@ fn the_star_neutral_references_all_three_phases_with_the_control_switch_open() {
         }
     }
 }
+
+#[test]
+fn the_divider_keeps_running_after_a_part_leaves_an_unconnected_wire() {
+    use open_circuit_engine::{Diagnostic, DiagnosticCode, DiagnosticReference};
+    use serde_json::{Value, json};
+
+    let starter: Value = from_str(include_str!(
+        "../../../tests/golden/stage-10-linked-motor-starter.request.json"
+    ))
+    .unwrap();
+    let wire_id = "00000000-0000-4000-8000-000000000051";
+    for part in [2, 3, 5] {
+        let mut component = starter["schematic"]["components"][part].clone();
+        let mut geometry = starter["geometry"]["components"][part].clone();
+        let part_id = "00000000-0000-4000-8000-000000000050";
+        component["id"] = json!(part_id);
+        component.as_object_mut().unwrap().remove("driverCoilId");
+        component["position"]["y"] = json!(100);
+        geometry["componentId"] = json!(part_id);
+        let pins = geometry["pins"].as_array_mut().unwrap();
+        for pin in pins.iter_mut() {
+            pin["position"]["y"] = json!(100);
+        }
+        let x = pins[0]["position"]["x"].as_i64().unwrap();
+        let mut schematic: Value = from_str(SCHEMATIC_JSON).unwrap();
+        let mut pins: Value = from_str(GEOMETRY_JSON).unwrap();
+        schematic["wires"].as_array_mut().unwrap().push(json!({
+            "id": wire_id,
+            "points": [{"x":x,"y":100},{"x":x,"y":101}],
+        }));
+        schematic["components"]
+            .as_array_mut()
+            .unwrap()
+            .push(component);
+        pins["components"].as_array_mut().unwrap().push(geometry);
+        let mut engine = Engine::default();
+        let compile_request = |schematic, geometry, revision: &str| CompileRequest {
+            schematic: serde_json::from_value(schematic).unwrap(),
+            geometry: serde_json::from_value(geometry).unwrap(),
+            document_revision: revision.to_owned(),
+            faults: None,
+        };
+        let before = engine.compile(compile_request(schematic.clone(), pins.clone(), "before"));
+        let CompileResult::Success {
+            run_id,
+            diagnostics,
+            ..
+        } = before
+        else {
+            panic!("{before:?}");
+        };
+        assert!(
+            !diagnostics
+                .iter()
+                .any(|d| d.code == DiagnosticCode::UnconnectedWire)
+        );
+        engine
+            .advance(AdvanceRequest {
+                run_id,
+                step_count: 1,
+            })
+            .unwrap();
+
+        schematic["components"].as_array_mut().unwrap().pop();
+        pins["components"].as_array_mut().unwrap().pop();
+        let after = engine.compile(compile_request(schematic, pins, "after"));
+        let CompileResult::Success {
+            run_id,
+            layout,
+            diagnostics,
+            ..
+        } = after
+        else {
+            panic!("{after:?}");
+        };
+        assert_eq!(
+            diagnostics,
+            vec![Diagnostic::warning(
+                DiagnosticCode::UnconnectedWire,
+                vec![DiagnosticReference::Wire {
+                    wire_id: StableId::parse(wire_id).unwrap()
+                }],
+            )]
+        );
+        let snapshot = engine
+            .advance(AdvanceRequest {
+                run_id,
+                step_count: 1,
+            })
+            .unwrap();
+        assert_eq!(potential(&layout, &snapshot, wire_id), 0.0);
+        let (_, baseline_layout, baseline) = compile();
+        assert_eq!(
+            potential(&layout, &snapshot, SOURCE_TO_R1),
+            potential(&baseline_layout, &baseline, SOURCE_TO_R1),
+        );
+    }
+}

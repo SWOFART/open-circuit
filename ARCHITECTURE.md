@@ -272,7 +272,7 @@ a fixed visual cadence, independent of the simulated shaft speed.
 ### 3.8 Unrealistic circuits and diagnostics
 
 - Sources have a default internal resistance (e.g. 0.1 Ω): a short circuit produces a large current, not `NaN`. More physical, and it is exactly what students should learn.
-- Structured diagnostics include `ShortCircuit`, `FloatingNode`, `NoGroundReference`, and Stage 4's `EventChatter` and `NonFiniteState`. Each unmarked electrical island gets its own local numerical reference; disconnected islands are never joined. The Results panel presents the cause and affected references above any retained readings. The editor highlights the referenced parts, conductors and markers without changing the selection.
+- Structured diagnostics include `ShortCircuit`, `FloatingNode`, `UnconnectedWire`, `NoGroundReference`, and Stage 4's `EventChatter` and `NonFiniteState`. Each unmarked electrical island with component pins gets its own local numerical reference; disconnected islands are never joined. An ordinary wire island without component pins is skipped with a warning and has no numerical reference. The Results panel presents the cause and affected references above any retained readings. The editor highlights the referenced parts, conductors and markers without changing the selection.
 
 ### 3.9 Wire currents (for animation)
 
