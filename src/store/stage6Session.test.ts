@@ -250,6 +250,61 @@ describe("operating the devices of a drawn circuit", () => {
     expect(panel(controller, store)).toContain(">Open</button>");
   });
 
+  it.each(["switch_spst", "push_button_no"] as const)(
+    "recompiles a live wire gap when inserting, undoing and redoing %s",
+    async (kind) => {
+      const { store, place } = drawnDocument();
+      place("resistor");
+      store.addWire({
+        points: [
+          { x: 1, y: 0 },
+          { x: 7, y: 0 },
+        ],
+      });
+      store.addWire({
+        points: [
+          { x: 9, y: 0 },
+          { x: 13, y: 0 },
+        ],
+      });
+      const adapter = engineDouble(() => store.getState().schematic);
+      const controller = controllerFor(adapter);
+      await controller.start(store.getState().schematic);
+
+      const part = place(kind);
+      await controller.syncDocument(store.getState().schematic);
+      const geometry = adapter.compileRequests.at(-1)!.geometry;
+      expect(
+        geometry.components.find(({ componentId }) => componentId === part)
+          ?.pins,
+      ).toEqual([
+        { pinId: "pin1", position: { x: 7, y: 0 } },
+        { pinId: "pin2", position: { x: 9, y: 0 } },
+      ]);
+
+      for (const action of kind === "switch_spst"
+        ? (["toggle", "toggle", "toggle"] as const)
+        : (["press", "release", "press"] as const)) {
+        await operate(controller, part, action);
+      }
+      expect(controller.getState().snapshot?.states).toContainEqual(
+        expect.objectContaining({ componentId: part, conducting: true }),
+      );
+
+      expect(store.undo()).toBe(true);
+      await controller.syncDocument(store.getState().schematic);
+      expect(controller.getState().snapshot?.states).toEqual([]);
+
+      expect(store.redo()).toBe(true);
+      await controller.syncDocument(store.getState().schematic);
+      expect(controller.getState().snapshot?.states).toContainEqual(
+        expect.objectContaining({ componentId: part, conducting: false }),
+      );
+      expect(adapter.compileRequests).toHaveLength(4);
+      expect(controller.getState().status).toBe("ready");
+    },
+  );
+
   it("keeps the shown position and the document editable when the Engine refuses a request", async () => {
     const { store, place } = drawnDocument();
     const switchId = place("switch_spst");

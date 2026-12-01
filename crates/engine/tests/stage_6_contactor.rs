@@ -653,6 +653,18 @@ fn separate_coil_seals_in_on_dc_and_50_hz_ac_until_stop() {
         run.operate(STOP, OperatorPosition::Pressed);
         run.advance_to(420);
         check(&run, RelayContactState::Released, 420);
+        run.operate(START, OperatorPosition::Pressed);
+        run.advance_to(520);
+        check(&run, RelayContactState::Released, 520);
+
+        // Release both buttons before making a fresh Start request.
+        run.operate(START, OperatorPosition::Released);
+        run.operate(STOP, OperatorPosition::Released);
+        run.advance_to(560);
+        check(&run, RelayContactState::Released, 560);
+        run.operate(START, OperatorPosition::Pressed);
+        run.advance_to(680);
+        check(&run, RelayContactState::Picked, 680);
     }
 }
 
@@ -1124,5 +1136,204 @@ fn refused_live_edit_keeps_both_contacts_and_their_replay() {
                 .map(|value| value.to_bits())
                 .eq(control.snapshot.values.iter().map(|value| value.to_bits()))
         );
+    }
+}
+
+#[test]
+fn cross_wired_contacts_interlock_two_coils_and_control_a_series_lamp() {
+    use open_circuit_engine::schematic::{AcVoltageSourceParameters, LampParameters};
+
+    const QB: &str = "00000000-0000-4000-8000-000000000020";
+    const NC_A: &str = "00000000-0000-4000-8000-000000000021";
+    const NC_B: &str = "00000000-0000-4000-8000-000000000022";
+    const NO_A: &str = "00000000-0000-4000-8000-000000000023";
+    const LAMP_NC_B: &str = "00000000-0000-4000-8000-000000000024";
+    let ground = point(0, 0);
+    let line = point(1, 0);
+    let coil = |name, node| Part {
+        spec: ComponentSpec::ControlCoil {
+            id: id(name),
+            position: node,
+            rotation_deg: 0,
+            mirrored: None,
+            parameters: ControlCoilParameters {
+                coil_resistance_ohms: 100.0,
+                coil_inductance_henries: 0.01,
+                pickup_current_amps: 0.04,
+                dropout_current_amps: 0.02,
+            },
+        },
+        pins: vec![("a1", node), ("a2", ground)],
+    };
+    let contact = |name, driver, normally_open, from, to| {
+        let parameters = DrivenContactParameters {
+            closed_contact_resistance_ohms: 0.1,
+        };
+        let spec = if normally_open {
+            ComponentSpec::DrivenContactNo {
+                id: id(name),
+                position: from,
+                rotation_deg: 0,
+                mirrored: None,
+                driver_coil_id: Some(id(driver)),
+                parameters,
+            }
+        } else {
+            ComponentSpec::DrivenContactNc {
+                id: id(name),
+                position: from,
+                rotation_deg: 0,
+                mirrored: None,
+                driver_coil_id: Some(id(driver)),
+                parameters,
+            }
+        };
+        let throw = if normally_open {
+            "normally_open"
+        } else {
+            "normally_closed"
+        };
+        Part {
+            spec,
+            pins: vec![("common", from), (throw, to)],
+        }
+    };
+    let picked = |run: &Run, name| {
+        run.snapshot.states.iter().any(|state| {
+            matches!(
+                state,
+                DeviceState::Relay { component_id, state: RelayContactState::Picked, .. }
+                    if component_id.as_str() == name
+            )
+        })
+    };
+    for ac in [false, true] {
+        let mut supply = source(SOURCE, 12.0, line, ground);
+        if ac {
+            supply.spec = ComponentSpec::AcVoltageSource {
+                id: id(SOURCE),
+                position: line,
+                rotation_deg: 0,
+                mirrored: None,
+                parameters: AcVoltageSourceParameters {
+                    voltage_rms_volts: 12.0,
+                    frequency_hz: 50.0,
+                    phase_offset_degrees: 0.0,
+                    internal_resistance_ohms: 0.0,
+                },
+            };
+        }
+        let mut run = Run::new(request(
+            vec![
+                supply,
+                button(START, false, line, point(2, 0)),
+                contact(NC_B, QB, false, point(2, 0), point(3, 0)),
+                coil(QA, point(3, 0)),
+                button(STOP, false, line, point(4, 0)),
+                contact(NC_A, QA, false, point(4, 0), point(5, 0)),
+                coil(QB, point(5, 0)),
+                contact(NO_A, QA, true, line, point(6, 0)),
+                contact(LAMP_NC_B, QB, false, point(6, 0), point(7, 0)),
+                Part {
+                    spec: ComponentSpec::Lamp {
+                        id: id(LOAD),
+                        position: point(7, 0),
+                        rotation_deg: 0,
+                        mirrored: None,
+                        parameters: LampParameters {
+                            resistance_ohms: 100.0,
+                        },
+                    },
+                    pins: vec![("p", point(7, 0)), ("n", ground)],
+                },
+            ],
+            &[ground],
+            "interlock",
+        ));
+        let lamp_voltage = |run: &Run| run.value(&format!("{LOAD}/voltageVolts")).abs();
+
+        run.operate(START, OperatorPosition::Pressed);
+        run.advance_to(65); // 50 Hz crest, after coil pickup.
+        assert!(picked(&run, QA) && !picked(&run, QB), "AC={ac}");
+        assert!(lamp_voltage(&run) > 10.0, "AC={ac}");
+        run.operate(STOP, OperatorPosition::Pressed);
+        run.advance_to(125);
+        assert!(picked(&run, QA) && !picked(&run, QB), "AC={ac}");
+
+        run.operate(START, OperatorPosition::Released);
+        run.advance_to(225);
+        assert!(!picked(&run, QA) && picked(&run, QB), "AC={ac}");
+        assert!(lamp_voltage(&run) < 0.05, "AC={ac}");
+        run.operate(START, OperatorPosition::Pressed);
+        run.advance_to(285);
+        assert!(!picked(&run, QA) && picked(&run, QB), "AC={ac}");
+    }
+}
+
+#[test]
+fn the_unloaded_coil_picks_holds_between_thresholds_and_drops_on_dc_and_ac() {
+    use open_circuit_engine::schematic::AcVoltageSourceParameters;
+
+    let ground = point(0, 0);
+    let line = point(1, 0);
+    for ac in [false, true] {
+        let mut supply = source(SOURCE, 3.0, line, ground);
+        let amplitude = if ac {
+            supply.spec = ComponentSpec::AcVoltageSource {
+                id: id(SOURCE),
+                position: line,
+                rotation_deg: 0,
+                mirrored: None,
+                parameters: AcVoltageSourceParameters {
+                    voltage_rms_volts: 3.0,
+                    frequency_hz: 50.0,
+                    phase_offset_degrees: 0.0,
+                    internal_resistance_ohms: 0.0,
+                },
+            };
+            ParameterId::VoltageRmsVolts
+        } else {
+            ParameterId::VoltageVolts
+        };
+        let coil = Part {
+            spec: ComponentSpec::ControlCoil {
+                id: id(QA),
+                position: line,
+                rotation_deg: 0,
+                mirrored: None,
+                parameters: ControlCoilParameters {
+                    coil_resistance_ohms: 100.0,
+                    coil_inductance_henries: 0.01,
+                    pickup_current_amps: 0.04,
+                    dropout_current_amps: 0.02,
+                },
+            },
+            pins: vec![("a1", line), ("a2", ground)],
+        };
+        let mut run = Run::new(request(vec![supply, coil], &[ground], "coil-thresholds"));
+        let check = |run: &Run, expected| {
+            assert!(
+                run.snapshot.states.iter().any(|state| matches!(
+                    state,
+                    DeviceState::Relay { component_id, state, .. }
+                        if component_id.as_str() == QA && *state == expected
+                )),
+                "AC={ac}, step={}: expected {expected:?}",
+                run.step()
+            );
+        };
+        run.advance_to(60);
+        check(&run, RelayContactState::Released);
+        run.set_parameter(SOURCE, amplitude, 6.0);
+        run.advance_to(120);
+        check(&run, RelayContactState::Picked);
+        run.set_parameter(SOURCE, amplitude, 3.0);
+        for step in 121..=220 {
+            run.advance_to(step);
+            check(&run, RelayContactState::Picked);
+        }
+        run.set_parameter(SOURCE, amplitude, 1.0);
+        run.advance_to(280);
+        check(&run, RelayContactState::Released);
     }
 }

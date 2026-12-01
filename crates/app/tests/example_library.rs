@@ -1,9 +1,16 @@
-//! Run the actual bundled drawings with the geometry from the corresponding golden cases.
+//! Run the bundled drawings through the actual simulation bridge and record the
+//! streamed frames for the production front-end decoder and revision guard.
+
+mod common;
+
+use std::{collections::BTreeMap, fs, path::Path};
+
+use common::{Run, hex};
 
 use open_circuit_app_lib::examples::{list_examples, read_example};
 use open_circuit_engine::{
-    AdvanceRequest, CompileRequest, CompileResult, DeviceState, Engine, OperatorPosition,
-    RelayContactState, ResultSnapshot, SetOperatorStateRequest, SetOperatorStateResult, StableId,
+    CompileRequest, DeviceState, OperatorPosition, RelayContactState, ResultSnapshot,
+    SetOperatorStateResult, StableId,
 };
 
 const FIXTURES: &[(&str, &str)] = &[
@@ -41,28 +48,14 @@ fn component(suffix: u8) -> StableId {
     StableId::parse(format!("00000000-0000-4000-8000-{suffix:012}")).unwrap()
 }
 
-fn advance(engine: &mut Engine, snapshot: &mut ResultSnapshot, steps: u32) {
-    *snapshot = engine
-        .advance(AdvanceRequest {
-            run_id: snapshot.metadata.run_id.clone(),
-            step_count: steps,
-        })
-        .unwrap();
+fn advance(run: &mut Run, snapshot: &mut ResultSnapshot, steps: u32) {
+    let step = run.advance(steps);
+    assert_eq!(step, snapshot.metadata.simulation_step + u64::from(steps));
+    *snapshot = run.delivered.last().unwrap().0.clone();
 }
 
-fn operate(
-    engine: &mut Engine,
-    snapshot: &mut ResultSnapshot,
-    suffix: u8,
-    position: OperatorPosition,
-) {
-    let result = engine.set_operator_state(SetOperatorStateRequest {
-        run_id: snapshot.metadata.run_id.clone(),
-        expected_document_revision: snapshot.metadata.document_revision.clone(),
-        document_revision: format!("operator-{}", snapshot.metadata.frame_sequence),
-        component_id: component(suffix),
-        position,
-    });
+fn operate(run: &mut Run, snapshot: &mut ResultSnapshot, suffix: u8, position: OperatorPosition) {
+    let (_, result) = run.set_operator_state(component(suffix).as_str(), position);
     let SetOperatorStateResult::Success { snapshot: next, .. } = result else {
         panic!(
             "operator command {suffix} {position:?} at step {}: {result:?}",
@@ -86,6 +79,7 @@ fn picked(snapshot: &ResultSnapshot, suffix: u8) -> bool {
 fn every_bundled_example_opens_and_reaches_a_known_result() {
     let entries = list_examples().unwrap();
     assert_eq!(entries.len(), 1 + FIXTURES.len());
+    let mut recordings = BTreeMap::new();
     for [id, _, _] in entries {
         let schematic = read_example(&id, false).unwrap();
         let request = if id == "divider" {
@@ -114,16 +108,10 @@ fn every_bundled_example_opens_and_reaches_a_known_result() {
                 ..request
             }
         };
-        let mut engine = Engine::default();
-        let result = engine.compile(request);
-        let CompileResult::Success {
-            layout,
-            initial_snapshot: mut snapshot,
-            ..
-        } = result
-        else {
-            panic!("{id}: {result:?}")
-        };
+        let schematic = request.schematic.clone();
+        let mut run = Run::start_every_step(request);
+        let mut snapshot = run.initial_snapshot.clone();
+        let layout = run.layout.clone();
         let read_voltage = |snapshot: &ResultSnapshot, suffix| {
             let key = format!("{}:voltage", component(suffix).as_str());
             let offset = layout
@@ -134,7 +122,7 @@ fn every_bundled_example_opens_and_reaches_a_known_result() {
                 .offset;
             snapshot.values[offset as usize]
         };
-        advance(&mut engine, &mut snapshot, 5);
+        advance(&mut run, &mut snapshot, 5);
         match id.as_str() {
             "divider" | "rail-circuit" => {
                 assert!((read_voltage(&snapshot, 2) - 5.0 * 1000.0 / 2000.1).abs() < 1e-9);
@@ -152,18 +140,18 @@ fn every_bundled_example_opens_and_reaches_a_known_result() {
             ))),
             "start-stop" | "linked-start-stop" => {
                 assert!(!picked(&snapshot, 4));
-                operate(&mut engine, &mut snapshot, 3, OperatorPosition::Pressed);
+                operate(&mut run, &mut snapshot, 3, OperatorPosition::Pressed);
                 let linked = id == "linked-start-stop";
-                advance(&mut engine, &mut snapshot, if linked { 30 } else { 5 });
-                operate(&mut engine, &mut snapshot, 3, OperatorPosition::Released);
+                advance(&mut run, &mut snapshot, if linked { 30 } else { 5 });
+                operate(&mut run, &mut snapshot, 3, OperatorPosition::Released);
                 assert!(picked(&snapshot, 4));
                 if id == "linked-start-stop" {
                     assert!(picked(&snapshot, 12));
                 }
-                advance(&mut engine, &mut snapshot, 5);
-                operate(&mut engine, &mut snapshot, 2, OperatorPosition::Pressed);
+                advance(&mut run, &mut snapshot, 5);
+                operate(&mut run, &mut snapshot, 2, OperatorPosition::Pressed);
                 if linked {
-                    advance(&mut engine, &mut snapshot, 45);
+                    advance(&mut run, &mut snapshot, 200);
                 }
                 assert!(!picked(&snapshot, 4));
                 if id == "linked-start-stop" {
@@ -171,11 +159,11 @@ fn every_bundled_example_opens_and_reaches_a_known_result() {
                 }
             }
             "three-phase-starter" => {
-                advance(&mut engine, &mut snapshot, 15);
-                operate(&mut engine, &mut snapshot, 4, OperatorPosition::Closed);
-                advance(&mut engine, &mut snapshot, 60);
+                advance(&mut run, &mut snapshot, 15);
+                operate(&mut run, &mut snapshot, 4, OperatorPosition::Closed);
+                advance(&mut run, &mut snapshot, 60);
                 assert!(picked(&snapshot, 9) && !picked(&snapshot, 11));
-                advance(&mut engine, &mut snapshot, 100);
+                advance(&mut run, &mut snapshot, 100);
                 assert!(!picked(&snapshot, 9) && picked(&snapshot, 11));
             }
             "direct-on-line-start" => {
@@ -196,11 +184,37 @@ fn every_bundled_example_opens_and_reaches_a_known_result() {
                     "idle speed: {}",
                     speed(&snapshot)
                 );
-                operate(&mut engine, &mut snapshot, 6, OperatorPosition::Closed);
-                advance(&mut engine, &mut snapshot, 100);
+                operate(&mut run, &mut snapshot, 6, OperatorPosition::Closed);
+                advance(&mut run, &mut snapshot, 100);
                 assert!(picked(&snapshot, 5) && speed(&snapshot) > 5.0);
+                operate(&mut run, &mut snapshot, 6, OperatorPosition::Open);
+                advance(&mut run, &mut snapshot, 100);
+                assert!(!picked(&snapshot, 5));
             }
             _ => panic!("missing known result for {id}"),
         }
+        let frames: Vec<_> = run
+            .delivered
+            .iter()
+            .map(|(snapshot, bytes)| {
+                serde_json::json!({
+                    "hex": hex(bytes),
+                    "revision": snapshot.metadata.document_revision,
+                    "step": snapshot.metadata.simulation_step,
+                })
+            })
+            .collect();
+        recordings.insert(
+            id,
+            serde_json::json!({
+                "schematic": schematic,
+                "runId": run.run_id,
+                "layout": layout,
+                "frames": frames,
+            }),
+        );
     }
+    let path = Path::new(env!("CARGO_TARGET_TMPDIR")).join("bundled-example-frames.json");
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(path, serde_json::to_vec(&recordings).unwrap()).unwrap();
 }
