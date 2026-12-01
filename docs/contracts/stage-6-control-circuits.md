@@ -74,6 +74,20 @@ The two contacts are **independent and isolated** from the coil and from each ot
 
 Unlike the relay's `common`, no pin is shared between the two contacts, so a contactor can switch two separate circuits. Event processing, the same-time re-solve limit, `EventChatter`, and the determinism rules are those of stage-4-components.md section 4, with the contactor counted among the stateful components.
 
+### 3.3 Separately drawn control coil on AC and DC
+
+Issue #388 applies the Stage 10 first-order mean-square detector to the
+separately drawn control coil, with a fixed 20 ms time constant. On each
+advancing substep, the detector integrates the mean of the squared current
+at the two endpoints as a held input. The DC operating point initializes
+the detector to the squared coil current, and same-time event solves keep
+its value. Pickup and dropout compare the detector with the squared current
+thresholds. A momentary AC zero crossing leaves the coil held while the
+detector stays above dropout. Sustained loss of current releases it after
+the detector decays. This also gives a separately drawn coil finite
+operate and release times on DC. The detector is runtime state and
+requires no project, command, or result format changes.
+
 ## 4. Operator state
 
 ### 4.1 What it is

@@ -162,7 +162,7 @@ fn a_live_switch_operates_a_three_phase_starter_with_a_separate_coil() {
     };
     run.snapshot = snapshot;
     assert!(run.value(1, "angular_velocity").abs() > 0.0);
-    run.advance(40);
+    run.advance(75);
     for winding in ["u/current", "v/current", "w/current"] {
         assert!(run.value(1, winding).abs() < 0.01, "{winding}");
     }

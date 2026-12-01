@@ -525,7 +525,7 @@ fn bundled_linked_start_stop_reports_coil_and_contact_through_live_frames() {
         run.set_operator_state(LINKED_START, OperatorPosition::Pressed)
             .1,
     );
-    run.advance(5);
+    run.advance(30);
     success(
         run.set_operator_state(LINKED_START, OperatorPosition::Released)
             .1,
@@ -536,7 +536,7 @@ fn bundled_linked_start_stop_reports_coil_and_contact_through_live_frames() {
         run.set_operator_state(LINKED_STOP, OperatorPosition::Pressed)
             .1,
     );
-    run.advance(5);
+    run.advance(45);
     require_state(
         &run.delivered.last().unwrap().0,
         RelayContactState::Released,
@@ -569,11 +569,11 @@ fn linked_motor_starter_keeps_streaming_after_live_switch_open() {
             .any(|(frame, _)| frame.values[winding].abs() > 1.0)
     );
     success(run.set_operator_state(SWITCH, OperatorPosition::Open).1);
-    for _ in 0..40 {
+    for _ in 0..75 {
         run.advance(1);
     }
     let frame = &run.delivered.last().unwrap().0;
-    assert!(frame.metadata.simulation_step >= 57);
+    assert!(frame.metadata.simulation_step >= 92);
     assert!(frame.states.iter().any(|state| matches!(
         state,
         DeviceState::Switch { component_id, position: SwitchPosition::Open, conducting: false, .. }
@@ -629,7 +629,7 @@ fn bundled_linked_start_stop_lights_the_branch_behind_the_contact_only_while_it_
         run.set_operator_state(LINKED_START, OperatorPosition::Pressed)
             .1,
     );
-    run.advance(5);
+    run.advance(30);
     success(
         run.set_operator_state(LINKED_START, OperatorPosition::Released)
             .1,

@@ -596,7 +596,7 @@ GPL-3.0-or-later. It allows porting ideas from GPL projects (e.g. Falstad Circui
 
 Stages 6 to 18 each need a contract (a `docs/contracts/` document) before implementation and an acceptance record before stage closure. Their scope is only what the table says; the notes below describe that intent.
 
-- **Stage 6, switches and buttons.** A switch or push button is a contact that is closed or open, with a small closed resistance and no conduction when open. The operator's position (a held push button, a latching switch) is interactive state, like a fuse's state but set by the user, so the contract must decide what is saved in a project, how a change reaches a running simulation without a recompile, and how it is shown. A contact driven by a relay or contactor coil (symbols in the style of `-Q1` with coil pins A1 and A2) follows the relay model of Stage 4. Symbols follow the electrical-schematic convention.
+- **Stage 6, switches and buttons.** A switch or push button is a contact that is closed or open, with a small closed resistance and no conduction when open. The operator's position (a held push button, a latching switch) is interactive state, like a fuse's state but set by the user, so the contract must decide what is saved in a project, how a change reaches a running simulation without a recompile, and how it is shown. A separately drawn control coil (with pins A1 and A2) uses the Stage 6 mean-square detector on AC and DC. Its linked contacts follow the existing relay event rules. Symbols follow the electrical-schematic convention.
 - **Stage 8, supply rails.** The contract is
   [`docs/contracts/stage-8-supply-rails.md`](docs/contracts/stage-8-supply-rails.md)
   (issue #128, human-merged PR #136). A rail is a

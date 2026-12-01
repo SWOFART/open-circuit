@@ -103,8 +103,10 @@ only how the editor fills and draws that field.
 
 Add a separate two-terminal coil and three driven contact types (NO, NC and
 changeover). The coil has the Stage 6 contactor resistance, inductance,
-pickup/dropout thresholds and timing. Contacts inherit the existing closed
-resistance domain. A linked normally-open contact uses the finite open
+pickup/dropout thresholds, and uses the mean-square detector in
+[Stage 6 §3.3](stage-6-control-circuits.md#33-separately-drawn-control-coil-on-ac-and-dc).
+Contacts inherit the existing closed resistance domain. A linked
+normally-open contact uses the finite open
 resistance defined by [Stage 10 §3](stage-10-three-phase-equipment.md#3-switching-models).
 Unlinked and other open branches are ideal. Changeover uses a common
 terminal and mutually exclusive NO and NC branches. Preserve the existing

@@ -69,7 +69,7 @@
         },
         "rotationDeg": 0,
         "parameters": {
-          "coilResistanceOhms": 5750,
+          "coilResistanceOhms": 2300,
           "coilInductanceHenries": 0.01,
           "pickupCurrentAmps": 0.04,
           "dropoutCurrentAmps": 0.02
