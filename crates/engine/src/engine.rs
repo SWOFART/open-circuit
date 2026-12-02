@@ -1005,16 +1005,42 @@ impl Engine {
 
         for offset in 1..=request.step_count {
             let current_step = active.snapshot.metadata.simulation_step + u64::from(offset);
+            let first_attempt = advance_public_steps(
+                &active.overlay.schematic,
+                &active.overlay.geometry,
+                &active.open,
+                states.clone(),
+                active.internal_substeps,
+                current_step,
+                1,
+            );
             let (device_results, next_states, next_step_start_states, _diagnostics) =
-                advance_public_steps(
-                    &active.overlay.schematic,
-                    &active.overlay.geometry,
-                    &active.open,
-                    states,
-                    active.internal_substeps,
-                    current_step,
-                    1,
-                )?;
+                match first_attempt {
+                    Ok(done) => done,
+                    // A step the solver cannot converge on (cutting the current of a motor
+                    // through the open resistance of its contacts is such a step) is repeated
+                    // from the same state with a finer internal step before the run is stopped.
+                    Err(failure) if retryable_step_failure(&failure) => {
+                        let mut recovered = None;
+                        for factor in STEP_RETRY_SUBSTEP_FACTORS {
+                            let substeps = active.internal_substeps.saturating_mul(factor);
+                            if let Ok(done) = advance_public_steps(
+                                &active.overlay.schematic,
+                                &active.overlay.geometry,
+                                &active.open,
+                                states.clone(),
+                                substeps,
+                                current_step,
+                                1,
+                            ) {
+                                recovered = Some(done);
+                                break;
+                            }
+                        }
+                        recovered.ok_or(failure)?
+                    }
+                    Err(failure) => return Err(failure),
+                };
             let values = values_for_layout(&active.layout, &device_results)?;
             let simulation_time_seconds = current_step as f64 * SIMULATION_TIMESTEP_SECONDS;
             if !simulation_time_seconds.is_finite()
@@ -1080,6 +1106,16 @@ impl Engine {
             .trace_history
             .read(&request, active.run_id.clone(), &active.layout)
     }
+}
+
+/// How much finer the internal step becomes on each retry of a step that did not converge.
+const STEP_RETRY_SUBSTEP_FACTORS: [u32; 3] = [4, 16, 64];
+
+/// A refusal that a finer step can cure: the solver ran out of iterations.
+fn retryable_step_failure(diagnostics: &[Diagnostic]) -> bool {
+    diagnostics
+        .iter()
+        .any(|diagnostic| diagnostic.code == DiagnosticCode::NonConvergence)
 }
 
 /// The typed state records of a snapshot: the relays and fuses, which the solver owns, and the
@@ -1160,6 +1196,7 @@ fn resolve_switchgear_actions(
             schematic,
             geometry,
             open,
+            netlist: None,
         },
         &mut resolved,
         &mut results,
@@ -1169,7 +1206,13 @@ fn resolve_switchgear_actions(
         &mut diagnostics,
     )?;
     resolved.measurements = states.measurements;
-    measurements::update(schematic, &mut resolved.measurements, &mut results, time)?;
+    measurements::update(
+        schematic,
+        &mut resolved.measurements,
+        &mut results,
+        time,
+        true,
+    )?;
     sort_diagnostics(&mut diagnostics);
     Ok((results, resolved, diagnostics))
 }
@@ -1303,6 +1346,7 @@ fn initialize_circuit(
             schematic,
             geometry,
             open,
+            netlist: None,
         },
         &mut states,
         &mut results,
@@ -1341,13 +1385,26 @@ fn compute_circuit_with_sweep(
     mode: SolveMode<'_>,
     sweep_seed: Option<&crate::newton::SolverMemory>,
 ) -> CircuitSolve {
-    let netlist = derive_netlist_with_open(schematic, geometry, open)?;
+    let netlist = std::sync::Arc::new(derive_netlist_with_open(schematic, geometry, open)?);
+    compute_circuit_with_netlist(schematic, &netlist, open, mode, sweep_seed)
+}
+
+/// Solves with a netlist the caller has already derived. The netlist depends only on the
+/// drawing, its geometry and the open parts, never on the solve mode or the states, so the
+/// substeps of one public step share one (deriving it was 65 % of the time of a substep).
+fn compute_circuit_with_netlist(
+    schematic: &Schematic,
+    netlist: &std::sync::Arc<Netlist>,
+    open: &HashSet<StableId>,
+    mode: SolveMode<'_>,
+    sweep_seed: Option<&crate::newton::SolverMemory>,
+) -> CircuitSolve {
     let mut diagnostics = netlist.diagnostics.clone();
-    let device_specs = match build_device_specs(schematic, &netlist, mode) {
+    let device_specs = match build_device_specs(schematic, netlist, mode) {
         Ok(specs) => specs,
         Err(mut errors) => {
             diagnostics.append(&mut errors);
-            add_source_rail_references(&mut diagnostics, schematic, &netlist);
+            add_source_rail_references(&mut diagnostics, schematic, netlist);
             sort_diagnostics(&mut diagnostics);
             return Err(diagnostics);
         }
@@ -1362,7 +1419,7 @@ fn compute_circuit_with_sweep(
         check_ideal_voltage_constraints(&device_specs, netlist.nodes.len(), mode);
     if !constraint_errors.is_empty() {
         diagnostics.extend(constraint_errors);
-        add_source_rail_references(&mut diagnostics, schematic, &netlist);
+        add_source_rail_references(&mut diagnostics, schematic, netlist);
         sort_diagnostics(&mut diagnostics);
         return Err(diagnostics);
     }
@@ -1375,7 +1432,7 @@ fn compute_circuit_with_sweep(
         );
         if !state_errors.is_empty() {
             diagnostics.extend(state_errors);
-            add_source_rail_references(&mut diagnostics, schematic, &netlist);
+            add_source_rail_references(&mut diagnostics, schematic, netlist);
             sort_diagnostics(&mut diagnostics);
             return Err(diagnostics);
         }
@@ -1749,14 +1806,14 @@ fn compute_circuit_with_sweep(
         }
     }
 
-    add_source_rail_references(&mut diagnostics, schematic, &netlist);
+    add_source_rail_references(&mut diagnostics, schematic, netlist);
     sort_diagnostics(&mut diagnostics);
     if has_errors(&diagnostics) {
         return Err(diagnostics);
     }
-    results.extend(open_results(&netlist, open, &solved_nodes));
+    results.extend(open_results(netlist, open, &solved_nodes));
     results.extend(wire_potential_results(
-        &netlist,
+        netlist,
         &solved_nodes,
         &wire_references,
         previous_memory,
@@ -1766,7 +1823,7 @@ fn compute_circuit_with_sweep(
             SolveMode::OperatingPoint | SolveMode::InitialState(_) => None,
         },
     ));
-    memory.probe_netlist = Some(std::sync::Arc::new(netlist));
+    memory.probe_netlist = Some(std::sync::Arc::clone(netlist));
     results.sort_by(|left, right| left.component_id.as_str().cmp(right.component_id.as_str()));
     Ok((results, diagnostics, memory))
 }
@@ -4287,9 +4344,18 @@ fn check_initial_state_constraints(
             };
             inject(spec.terminals, current_amps);
         }
+        // The currents of a run that has gone on for thousands of steps agree with Kirchhoff's law
+        // only to the accuracy of the solver (NEWTON_RELTOL of the largest current of the island,
+        // NEWTON_BRANCH_ABSTOL), not to the rounding of one operation: a motor carrying 1.5 A drifts
+        // by about 3e-11 A, and a cut of its supply (a contactor dropping out) was then refused
+        // as an inconsistent state and stopped the run.
+        let island_scale = scales.iter().copied().fold(0.0_f64, f64::max);
+        let solver_accuracy = crate::newton::NEWTON_RELTOL * island_scale
+            + crate::newton::NEWTON_BRANCH_ABSTOL * (island_specs.len().max(1) as f64);
         for (group, injection) in injections.iter().enumerate() {
             let tolerance =
-                f64::EPSILON * (island_specs.len().max(1) as f64) * 32.0 * scales[group].max(1.0);
+                (f64::EPSILON * (island_specs.len().max(1) as f64) * 32.0 * scales[group].max(1.0))
+                    .max(solver_accuracy);
             if injection.abs() > tolerance {
                 for (id, windings, currents) in &fixed_motors {
                     if windings.iter().zip(currents).any(|(winding, current)| {

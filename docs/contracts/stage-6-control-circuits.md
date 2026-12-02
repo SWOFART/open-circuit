@@ -77,7 +77,14 @@ Unlike the relay's `common`, no pin is shared between the two contacts, so a con
 ### 3.3 Separately drawn control coil on AC and DC
 
 Issue #388 applies the Stage 10 first-order mean-square detector to the
-separately drawn control coil, with a fixed 20 ms time constant. On each
+separately drawn control coil, with a fixed **5 ms** time constant (it was 20 ms;
+changed for #409 by the owner's permission to change contracts). The release
+after a loss of current takes ln(I^2 / dropout^2) time constants: for a coil of
+1.5 A and a dropout of 20 mA that is 9.5 x 5 ms = 48 ms instead of 190 ms, so a
+Stop press of a normal length releases the circuit. At 50 Hz the detector still
+holds the coil across the zero crossings of the current: its ripple is 30 % of
+the mean square (1/sqrt(1 + (2 omega tau)^2) with omega tau = 1.57), that is
+about 15 % of the current, far inside the 2:1 gap between pickup and dropout. On each
 advancing substep, the detector integrates the mean of the squared current
 at the two endpoints as a held input. The DC operating point initializes
 the detector to the squared coil current, and same-time event solves keep

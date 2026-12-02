@@ -41,16 +41,20 @@ pub(super) fn seed(
         }
         states.insert(component.id().clone(), state);
     }
-    let _ = update(schematic, &mut states, results, time_seconds);
+    let _ = update(schematic, &mut states, results, time_seconds, true);
     states
 }
 
-/// Append the settled internal-substep sample and refresh the result slots for every AC meter.
+/// Append the settled internal-substep sample and, when `analyze` is set, refresh the result
+/// slots for every AC meter. The analysis reads up to two seconds of history (about 130 000
+/// samples at 64 substeps per millisecond), and only the results of the last substep of a public
+/// step are kept, so the substeps before it only record their sample.
 pub(super) fn update(
     schematic: &crate::Schematic,
     states: &mut HashMap<StableId, MeasurementState>,
     results: &mut [DeviceResult],
     time_seconds: f64,
+    analyze: bool,
 ) -> Result<(), Vec<Diagnostic>> {
     let mut diagnostics = Vec::new();
     for component in &schematic.components {
@@ -71,7 +75,10 @@ pub(super) fn update(
                 valid_since_seconds: 0.0,
             });
         push_sample(state, sample_at(time_seconds, result));
-        trim_history(state, time_seconds);
+        trim_history(state, time_seconds, frequency_hz);
+        if !analyze {
+            continue;
+        }
 
         // A touch voltage is read against the earth node: an exposed part whose island is not
         // joined to it has no reading (docs/contracts/stage-13-protection-and-safety.md 7.2).
@@ -312,8 +319,18 @@ fn push_sample(state: &mut MeasurementState, sample: MeasurementSample) {
     }
 }
 
-fn trim_history(state: &mut MeasurementState, time_seconds: f64) {
-    let cutoff = time_seconds - MAX_HISTORY_SECONDS;
+/// Keeps what the readings look back over: two periods of the meter's own frequency (the
+/// frequency estimate reads two, the wattmeter's delayed voltage a period and a quarter), a
+/// little more for the interpolation, and never more than `MAX_HISTORY_SECONDS` (two periods of
+/// the lowest frequency of 1 Hz). The state is cloned for every internal substep, so a 2 s
+/// history at 50 Hz (130 000 samples) made each step slower the longer a run lasted.
+fn trim_history(state: &mut MeasurementState, time_seconds: f64, frequency_hz: f64) {
+    let retained_seconds = if frequency_hz.is_finite() && frequency_hz > 0.0 {
+        (2.01 / frequency_hz).min(MAX_HISTORY_SECONDS)
+    } else {
+        MAX_HISTORY_SECONDS
+    };
+    let cutoff = time_seconds - retained_seconds;
     while state.samples.len() > 2
         && state
             .samples
@@ -567,5 +584,55 @@ fn set_extra(result: &mut DeviceResult, key: String, value: f64) {
         *existing = value;
     } else {
         result.extra_values.push((key, value));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn filled(period_seconds: f64, step_seconds: f64, duration_seconds: f64) -> MeasurementState {
+        let mut state = MeasurementState::default();
+        let mut time = 0.0;
+        while time <= duration_seconds {
+            push_sample(
+                &mut state,
+                MeasurementSample {
+                    time_seconds: time,
+                    voltage_volts: 1.0,
+                    current_amps: 1.0,
+                },
+            );
+            trim_history(&mut state, time, 1.0 / period_seconds);
+            time += step_seconds;
+        }
+        state
+    }
+
+    /// The state is copied for every internal step, so the history must not grow with the run:
+    /// a 50 Hz meter keeps about two periods, not two seconds.
+    #[test]
+    fn a_50_hz_meter_keeps_two_periods_of_samples() {
+        let step = 0.001 / 64.0;
+        let state = filled(0.02, step, 1.0);
+        let kept_seconds = state.samples.back().unwrap().time_seconds
+            - state.samples.front().unwrap().time_seconds;
+        assert!(kept_seconds >= 2.0 * 0.02, "{kept_seconds}");
+        assert!(kept_seconds <= 2.0 * 0.02 + 0.002, "{kept_seconds}");
+        assert!(state.samples.len() < 3_000, "{}", state.samples.len());
+    }
+
+    /// A 1 Hz meter needs two seconds, so the old bound is the limit and the lowest frequency
+    /// loses nothing.
+    #[test]
+    fn a_1_hz_meter_keeps_its_two_periods() {
+        let state = filled(1.0, 0.01, 5.0);
+        let kept_seconds = state.samples.back().unwrap().time_seconds
+            - state.samples.front().unwrap().time_seconds;
+        assert!(kept_seconds >= 2.0, "{kept_seconds}");
+        assert!(
+            kept_seconds <= MAX_HISTORY_SECONDS + 0.011,
+            "{kept_seconds}"
+        );
     }
 }

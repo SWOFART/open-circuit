@@ -15,7 +15,7 @@ use crate::{
 
 use super::{DeviceModel, measurements::MeasurementState};
 
-const CONTROL_COIL_SENSE_SECONDS: f64 = 0.02;
+const CONTROL_COIL_SENSE_SECONDS: f64 = 0.005;
 
 type PublicStepOutcome = Result<
     (
@@ -619,6 +619,8 @@ pub(super) fn advance_public_steps(
         )]);
     }
 
+    // The netlist is the same for every substep of every public step of this call.
+    let netlist = std::sync::Arc::new(derive_netlist_with_open(schematic, geometry, open)?);
     let mut results = Vec::new();
     let mut diagnostics = Vec::new();
     let mut step_start_states = states.clone();
@@ -664,9 +666,9 @@ pub(super) fn advance_public_steps(
             } else {
                 IntegrationMethod::Trapezoidal
             };
-            let (mut step_results, step_diagnostics, memory) = super::compute_circuit(
+            let (mut step_results, step_diagnostics, memory) = super::compute_circuit_with_netlist(
                 schematic,
-                geometry,
+                &netlist,
                 open,
                 SolveMode::Transient {
                     step_seconds: internal_step_seconds,
@@ -675,6 +677,7 @@ pub(super) fn advance_public_steps(
                     phase_advance_fraction: f64::from(internal_step_index + 1)
                         / f64::from(internal_substeps),
                 },
+                None,
             )?;
             diagnostics.extend(step_diagnostics);
             let mut candidate =
@@ -848,6 +851,7 @@ pub(super) fn advance_public_steps(
                     schematic,
                     geometry,
                     open,
+                    netlist: Some(&netlist),
                 },
                 &mut candidate,
                 &mut step_results,
@@ -862,6 +866,7 @@ pub(super) fn advance_public_steps(
                 &mut candidate.measurements,
                 &mut step_results,
                 step_end_time,
+                internal_step_index + 1 == internal_substeps,
             )?;
             states = candidate;
             results = step_results;
@@ -960,6 +965,9 @@ pub(super) struct CircuitInput<'a> {
     pub schematic: &'a Schematic,
     pub geometry: &'a GeometryEnvelope,
     pub open: &'a HashSet<StableId>,
+    /// The netlist of this drawing when the caller has it already (it is the same for every
+    /// solve of one drawing); otherwise it is derived for each solve.
+    pub netlist: Option<&'a std::sync::Arc<crate::netlist::Netlist>>,
 }
 
 pub(super) fn settle_discrete_events(
@@ -975,6 +983,7 @@ pub(super) fn settle_discrete_events(
         schematic,
         geometry,
         open,
+        netlist,
     } = circuit;
     const MAX_SAME_TIME_TRANSITIONS: usize = 16;
     let mut seen = HashSet::new();
@@ -1176,8 +1185,18 @@ pub(super) fn settle_discrete_events(
             sort_diagnostics(diagnostics);
             return Err(diagnostics.clone());
         }
-        let (resolved, event_diagnostics, memory) =
-            super::compute_circuit(schematic, geometry, open, SolveMode::InitialState(states))?;
+        let (resolved, event_diagnostics, memory) = match netlist {
+            Some(netlist) => super::compute_circuit_with_netlist(
+                schematic,
+                netlist,
+                open,
+                SolveMode::InitialState(states),
+                None,
+            )?,
+            None => {
+                super::compute_circuit(schematic, geometry, open, SolveMode::InitialState(states))?
+            }
+        };
         *results = resolved;
         diagnostics.extend(event_diagnostics);
         let mut resolved_states =
