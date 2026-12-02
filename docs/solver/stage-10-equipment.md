@@ -81,26 +81,63 @@ electrical decay rates.
 For each Stage 10 coupled solve block build a conservative interval
 enclosure of the finite dynamic Jacobian after algebraic elimination.
 Include the network's linear dynamic rows and all motor flux and shaft
-rows. Normalize each state coordinate by a fixed positive SI scale for
-its unit before taking row sums. A diagonal change of coordinates
-preserves eigenvalues. The largest sum of entrywise absolute upper
-bounds in any row bounds the magnitude of every finite mode. Take the
-maximum with the existing circuit and source estimates and across every
-reachable contact configuration. Compute from candidate parameters and
-declared state limits at compile and after live parameter changes.
+rows. Normalize each state coordinate by a positive scale before taking
+row sums. A diagonal change of coordinates preserves eigenvalues, and the
+largest sum of entrywise absolute upper bounds in any row bounds the
+magnitude of every finite mode. Take the maximum with the existing
+circuit and source estimates. Compute from candidate parameters at
+compile and after live parameter changes.
 
-Let Φ = 100 V·s and Δ = Ls·Lr − Lm². In each motor's unscaled rows the
-rotation term has flux derivative bounded by p·3000 and speed
-derivative bounded by p·Φ. Write torque as
-−p·Lm/Δ·(λsα·λrβ − λsβ·λrα). Each of its four flux derivatives is
-bounded by p·Lm·Φ/Δ. Include each bound divided by Jm in the shaft
-row, alongside B/Jm. Apply the same coordinate scaling as for the
-linear terms before forming row sums. A configuration that cannot
-produce a finite enclosure uses 64 substeps and reports
-StepAccuracyLimited. A valid enclosure that exceeds the Stage 3
-accuracy threshold follows the same existing cap and warning.
-Reference fixtures verify convergence and accuracy for their actual
-motions and report any conservative accuracy warning.
+**The motor's own rows (issue #411).** The Jacobian of a motor is linear
+in its state, so each entry is largest in absolute value at the state
+limits. The smallest largest-row-sum over all positive diagonal scalings
+of the entrywise absolute Jacobian |J| is its Perron root, and for every
+positive vector x the Collatz–Wielandt quotient max_i (|J|x)_i / x_i is
+an upper bound of it. The Engine iterates x from the ones vector
+(200 iterations, a floor of 1e-12 keeps every coordinate positive) and
+uses the smallest quotient seen: a valid bound at every iterate, and
+never larger than the row sum for any fixed scaling.
+
+The state limits come from the drawing. With ω_min and ω_max the lowest
+and highest angular frequencies of the AC supplies (AC source,
+three-phase sources, frequency converter) and V the highest peak
+voltage between two conductors they produce (a converter's output is
+taken as a phase voltage, so ×√3), a motor of p pole pairs uses the
+speed limit 1.5·ω_max/p (1.5 times the synchronous speed) and the flux
+limit 2·√3·V/ω_min (twice the steady flux at the highest voltage and
+lowest frequency, for the offset of a switching transient, times √3, the
+largest row sum of the power-invariant Clarke transform), each never
+beyond the model's own limits of ±3000 rad/s and ±100 V·s. A drawing
+with no AC supply uses the model's limits. Before issue #411 the bound
+always used the model's limits with a fixed scaling and came to about
+130 000 rad/s for the default motor, which forced 64 substeps and the
+StepAccuracyLimited warning on every motor circuit; the default motor on
+a 230/400 V 50 Hz supply now bounds at about 1 200 to 2 800 rad/s
+(8 to 16 substeps).
+
+**The network seen by the windings.** The driving resistance of the
+network is computed with the winding terminals that only windings
+join (the internal star point of a three-terminal motor, an external
+star node) given references of their own, as for transformer windings,
+and is zero when every winding terminal is tied to an ideal source or a
+reference. A frequency converter is taken as enabled (its outputs joined),
+the configuration a run reaches once its DC input is up, so a motor fed by
+a converter and one fed by the equivalent star source get the same bound. Switching devices (separately drawn coils and the contacts they drive,
+relays, contactors, time relays, fuses, breakers, residual-current
+devices, thermal overloads and selector switches) are part of the
+network with their closed resistances; the inductance of every coil
+enters the existing coil estimate R/L. A network that also holds
+capacitors, inductors, DC motors, transformer windings or semiconductors
+still falls back to the cap. The finite open resistance of a linked
+contact (100 kohm) and an open switch or button are not resolved: a
+branch that conducts only through them is an overdamped mode of
+negligible energy, which the backward-Euler step after every contact
+change damps; resolving it would need more than 64 substeps on every
+motor circuit. A configuration that cannot produce a finite enclosure
+uses 64 substeps and reports StepAccuracyLimited. A valid enclosure that
+exceeds the Stage 3 accuracy threshold follows the same existing cap and
+warning. Reference fixtures verify convergence and accuracy for their
+actual motions and report any conservative accuracy warning.
 
 For the first-order coil and overload detectors with held squared-current
 input u, use x₁ = x₀ + (u − x₀)·(1 − exp(−h/τ)).

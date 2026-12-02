@@ -321,3 +321,26 @@ fn a_coil_with_an_open_branch_never_picks() {
     }
     assert!(run.speed().abs() < 0.1, "{}", run.speed());
 }
+
+/// The starter with a motor on 230/400 V 50 Hz must not be pinned to the 64-substep cap
+/// (issue #411): the rate bound of the motor uses the supply's limits and the coil, the contacts
+/// and the buttons are part of the network it bounds.
+#[test]
+fn a_motor_starter_needs_few_substeps() {
+    let mut engine = Engine::default();
+    let CompileResult::Success {
+        internal_substeps,
+        diagnostics,
+        ..
+    } = engine.compile(request("y", true))
+    else {
+        panic!("the starter must compile");
+    };
+    assert!(internal_substeps <= 16, "{internal_substeps} substeps");
+    assert!(
+        !diagnostics
+            .iter()
+            .any(|diagnostic| format!("{:?}", diagnostic.code) == "StepAccuracyLimited"),
+        "{diagnostics:?}"
+    );
+}

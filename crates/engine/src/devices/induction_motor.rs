@@ -16,6 +16,56 @@ const B: f64 = std::f64::consts::FRAC_1_SQRT_2;
 const C: f64 = 0.577_350_269_189_625_8;
 const CLARKE: [[f64; 3]; 3] = [[A, -A / 2.0, -A / 2.0], [0.0, B, -B], [C; 3]];
 
+/// The flux and speed a motor of a circuit can reach; the rate bound holds within them.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct MotorStateLimits {
+    pub flux_volt_seconds: f64,
+    pub speed_radians_per_second: f64,
+}
+
+impl MotorStateLimits {
+    /// The limits within which the motor model is valid (stage-10 equipment contract, section 4):
+    /// each flux coordinate within ±100 V·s and the shaft speed within ±3000 rad/s.
+    pub(crate) const MODEL: Self = Self {
+        flux_volt_seconds: 100.0,
+        speed_radians_per_second: 3000.0,
+    };
+
+    /// The limits for a motor supplied at angular frequencies from `omega_min` to `omega_max`
+    /// rad/s with winding voltages no higher than `peak_volts`: the speed is at most 1.5 times
+    /// the synchronous speed of the highest frequency, and each flux coordinate at most twice
+    /// (the offset of a switching transient) the steady flux of the highest voltage at the
+    /// lowest frequency, times √3 (the largest row sum of the power-invariant Clarke
+    /// transform). Never beyond the model's own limits.
+    pub(crate) fn supplied(
+        omega_min: f64,
+        omega_max: f64,
+        peak_volts: f64,
+        pole_pairs: f64,
+    ) -> Self {
+        let valid = omega_min.is_finite()
+            && omega_min > 0.0
+            && omega_max.is_finite()
+            && omega_max >= omega_min
+            && peak_volts.is_finite()
+            && peak_volts > 0.0
+            && pole_pairs.is_finite()
+            && pole_pairs > 0.0;
+        if !valid {
+            return Self::MODEL;
+        }
+        Self {
+            flux_volt_seconds: (2.0 * 3.0_f64.sqrt() * peak_volts / omega_min)
+                .min(Self::MODEL.flux_volt_seconds),
+            speed_radians_per_second: (1.5 * omega_max / pole_pairs)
+                .min(Self::MODEL.speed_radians_per_second),
+        }
+    }
+}
+
+const PERRON_ITERATIONS: usize = 200;
+const PERRON_FLOOR: f64 = 1e-12;
+
 #[derive(Clone, Copy)]
 pub(crate) struct MotorParameters {
     pub stator_resistance: f64,
@@ -55,23 +105,45 @@ impl MotorParameters {
             + self.magnetizing_inductance * self.rotor_leakage
     }
 
-    /// Infinity norm in coordinates scaled by the declared flux and speed
-    /// limits. This bound assumes the winding voltages are fixed.
-    pub(crate) fn fixed_voltage_rate_bound(self) -> f64 {
-        let limits = [100.0, 100.0, 100.0, 100.0, 100.0, 3000.0];
-        // The absolute maximum of each derivative is achieved at these
-        // positive endpoints or is independent of the state.
-        let jacobian = self.endpoint(limits, [0.0; 3]).jacobian;
-        jacobian
-            .into_iter()
-            .zip(limits)
-            .map(|(row, scale)| {
-                row.into_iter()
-                    .zip(limits)
-                    .map(|(derivative, input_scale)| derivative.abs() * input_scale / scale)
-                    .sum::<f64>()
-            })
-            .fold(0.0_f64, f64::max)
+    /// A bound of the magnitude of every mode of the motor's own equations, with the winding
+    /// voltages held fixed, while each flux coordinate stays within `limits.flux_volt_seconds`
+    /// and the shaft speed within `limits.speed_radians_per_second`.
+    ///
+    /// The Jacobian is linear in the state, so the absolute value of each entry is largest at
+    /// the limits. For any positive diagonal scaling D, the largest row sum of D·|J|·D⁻¹ bounds
+    /// the spectral radius of J (stage-10 equipment contract, section 7); the smallest such sum
+    /// over all scalings is the Perron root of |J|, which the Collatz–Wielandt quotient
+    /// max_i (|J|x)_i / x_i bounds from above for every positive x. Iterating x from the ones
+    /// vector tightens that upper bound towards the Perron root, and every iterate is a valid
+    /// bound.
+    pub(crate) fn fixed_voltage_rate_bound(self, limits: MotorStateLimits) -> f64 {
+        let flux = limits.flux_volt_seconds;
+        let speed = limits.speed_radians_per_second;
+        let state = [flux, flux, flux, flux, flux, speed];
+        let jacobian = self.endpoint(state, [0.0; 3]).jacobian;
+        let magnitude = jacobian.map(|row| row.map(f64::abs));
+        let mut vector = [1.0_f64; 6];
+        let mut bound = f64::INFINITY;
+        for _ in 0..PERRON_ITERATIONS {
+            let product: [f64; 6] =
+                std::array::from_fn(|row| (0..6).map(|c| magnitude[row][c] * vector[c]).sum());
+            let quotient = product
+                .iter()
+                .zip(&vector)
+                .map(|(next, current)| next / current)
+                .fold(0.0_f64, f64::max);
+            if !quotient.is_finite() {
+                break;
+            }
+            bound = bound.min(quotient);
+            // Keep every coordinate positive so the next quotient is still a valid bound.
+            let largest = product.iter().copied().fold(0.0_f64, f64::max);
+            if largest <= 0.0 {
+                return 0.0;
+            }
+            vector = product.map(|value| value / largest + PERRON_FLOOR);
+        }
+        bound
     }
 
     pub(crate) fn phase_current_gain(self) -> f64 {
@@ -603,6 +675,102 @@ mod tests {
         assert!(
             (electrical_input - winding_losses - stored_power - endpoint.torque * state[5]).abs()
                 < 1e-10
+        );
+    }
+}
+
+#[cfg(test)]
+mod rate_bound_tests {
+    use super::*;
+
+    /// The catalog's default motor (stage-10 equipment contract).
+    fn default_motor() -> MotorParameters {
+        MotorParameters {
+            stator_resistance: 1.0,
+            rotor_resistance: 1.0,
+            stator_leakage: 0.005,
+            rotor_leakage: 0.005,
+            magnetizing_inductance: 0.1,
+            pole_pairs: 2.0,
+            inertia: 0.02,
+            friction: 0.01,
+            load_torque: 0.0,
+        }
+    }
+
+    fn omega_50_hz() -> f64 {
+        std::f64::consts::TAU * 50.0
+    }
+
+    #[test]
+    fn a_400_volt_50_hz_supply_limits_the_flux_and_the_speed_of_the_motor() {
+        let peak = std::f64::consts::SQRT_2 * 400.0;
+        let limits = MotorStateLimits::supplied(omega_50_hz(), omega_50_hz(), peak, 2.0);
+        let flux = 2.0 * 3.0_f64.sqrt() * peak / omega_50_hz();
+        assert!((limits.flux_volt_seconds - flux).abs() < 1e-12);
+        assert!((limits.speed_radians_per_second - 1.5 * omega_50_hz() / 2.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn limits_never_exceed_the_model_and_fall_back_to_it_without_a_supply() {
+        let low = MotorStateLimits::supplied(0.1, 1e6, 1e6, 1.0);
+        assert!(low.flux_volt_seconds <= MotorStateLimits::MODEL.flux_volt_seconds);
+        assert!(low.speed_radians_per_second <= MotorStateLimits::MODEL.speed_radians_per_second);
+        assert_eq!(
+            MotorStateLimits::supplied(0.0, 0.0, 0.0, 2.0),
+            MotorStateLimits::MODEL
+        );
+        assert_eq!(
+            MotorStateLimits::supplied(f64::NAN, 1.0, 1.0, 2.0),
+            MotorStateLimits::MODEL
+        );
+    }
+
+    /// The Perron root of |J| is the smallest scaled row sum, so it can only be below the row
+    /// sum of the scaling the Engine used before (the model's limits as scales), and it is at
+    /// least every diagonal entry and the geometric mean of every pair of opposite entries.
+    #[test]
+    fn the_bound_is_no_larger_than_the_old_scaled_row_sum_and_keeps_the_obligatory_terms() {
+        let motor = default_motor();
+        let model = MotorStateLimits::MODEL;
+        let scales = [100.0, 100.0, 100.0, 100.0, 100.0, 3000.0];
+        let jacobian = motor.endpoint(scales, [0.0; 3]).jacobian;
+        let old = jacobian
+            .iter()
+            .zip(scales)
+            .map(|(row, scale)| {
+                row.iter()
+                    .zip(scales)
+                    .map(|(entry, input)| entry.abs() * input / scale)
+                    .sum::<f64>()
+            })
+            .fold(0.0_f64, f64::max);
+        let bound = motor.fixed_voltage_rate_bound(model);
+        assert!(bound <= old * (1.0 + 1e-9), "{bound} > {old}");
+        for (i, row) in jacobian.iter().enumerate() {
+            assert!(bound >= row[i].abs() * (1.0 - 1e-9), "diagonal {i}");
+            for (j, entry) in row.iter().enumerate() {
+                let pair = (entry.abs() * jacobian[j][i].abs()).sqrt();
+                assert!(bound >= pair * (1.0 - 1e-9), "pair {i} {j}");
+            }
+        }
+    }
+
+    /// The default motor on a 400 V 50 Hz supply needs 16 substeps at most (Stage 3 rule:
+    /// rate x 1 ms / n <= 0.1732), against 64 with the model's limits.
+    #[test]
+    fn the_default_motor_on_a_400_volt_50_hz_supply_needs_few_substeps() {
+        let motor = default_motor();
+        let peak = std::f64::consts::SQRT_2 * 400.0;
+        let limits = MotorStateLimits::supplied(omega_50_hz(), omega_50_hz(), peak, 2.0);
+        let bound = motor.fixed_voltage_rate_bound(limits);
+        // At least the rotation of the rotor flux at the speed limit.
+        assert!(bound >= 2.0 * limits.speed_radians_per_second, "{bound}");
+        assert!(bound * 0.001 / 16.0 <= 0.03_f64.sqrt(), "{bound}");
+        let model_bound = motor.fixed_voltage_rate_bound(MotorStateLimits::MODEL);
+        assert!(
+            model_bound * 0.001 / 32.0 > 0.03_f64.sqrt(),
+            "{model_bound}"
         );
     }
 }
