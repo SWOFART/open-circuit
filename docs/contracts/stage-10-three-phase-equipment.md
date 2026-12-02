@@ -67,8 +67,8 @@ OCT1 keep their existing envelopes and bounds.
 ## 3. Switching models
 
 A closed path follows i = v/Rclosed. An open power pole of a three-pole
-contactor, or a separately drawn normally-open contact assigned to a control
-coil, uses a fixed 100 kΩ resistance. This teaching model gives inductive
+contactor, or a separately drawn contact (normally open, normally closed or
+changeover) assigned to a control coil, uses a fixed 100 kΩ resistance. This teaching model gives inductive
 current a dissipative path at interruption. Pole voltage and current include
 this path, while the contact state still reports open. The model approximates
 interruption and does not resolve contact arcs. Auxiliary poles and other
@@ -188,7 +188,13 @@ Set bounds in the Rust catalog. Existing parameter IDs retain their meanings.
 
 Add a generated finite integer domain for polePairs. Engine and
 inspector enforce its catalog bounds. The motor model requires
-|ωm| ≤ 3000 rad/s and each flux coordinate within ±100 V·s.
+|ωm| ≤ 3000 rad/s and each flux coordinate within ±100 V·s. For the
+substep rate bound (Stage 3 section 4.2) the Engine uses tighter limits
+derived from the drawing's AC supplies (1.5 times the synchronous speed
+and twice the steady flux, times √3), never beyond these, and the
+Perron root of the absolute motor Jacobian; the method and the treatment
+of open contacts are in docs/solver/stage-10-equipment.md section 7
+(issue #411).
 
 After the supply opens and the electrical transient settles, the unloaded speed follows
 `ω(t) = ω₀ exp(-bt/J)`. The catalog keeps `b = 0.01 N·m·s/rad` and

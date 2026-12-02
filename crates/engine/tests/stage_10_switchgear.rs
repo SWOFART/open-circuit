@@ -915,9 +915,12 @@ fn induction_motor_switching_preserves_currents_and_rejects_an_open_cut() {
         else {
             panic!("motor and breaker must compile");
         };
-        assert_eq!(internal_substeps, 64);
+        // Since issue #411 the breaker takes part in the motor's rate bound with its closed
+        // resistance, and the motor's own rows use the supply's limits, so the circuit is no
+        // longer pinned to the 64-substep cap with a warning.
+        assert!(internal_substeps < 64, "{internal_substeps} substeps");
         assert!(
-            diagnostics
+            !diagnostics
                 .iter()
                 .any(|diagnostic| diagnostic.code == DiagnosticCode::StepAccuracyLimited)
         );

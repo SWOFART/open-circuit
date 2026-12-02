@@ -2909,11 +2909,10 @@ fn build_device_specs(
                         group,
                         terminals,
                         closed_when_active,
-                        open_resistance: (matches!(
-                            component,
-                            ComponentSpec::DrivenContactNo { .. }
-                        ) && component.driver_coil_id().is_some())
-                        .then_some(POWER_CONTACT_OPEN_RESISTANCE_OHMS),
+                        open_resistance: component
+                            .driver_coil_id()
+                            .is_some()
+                            .then_some(POWER_CONTACT_OPEN_RESISTANCE_OHMS),
                     })
                 });
                 DeviceModel::DrivenContact {

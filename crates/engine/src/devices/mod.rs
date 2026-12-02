@@ -36,7 +36,7 @@ pub(crate) use fuse::FuseDevice;
 pub(crate) use indicator::{IndicatorDevice, IndicatorRule};
 pub(crate) use induction_motor::{
     FramedMotorDevice, InductionMotorDevice, MotorHistory, MotorInterval, MotorParameters,
-    motor_history,
+    MotorStateLimits, motor_history,
 };
 pub(crate) use inductor::{InductorDevice, InductorMode};
 pub(crate) use linked_contacts::{LinkedContacts, LinkedPole, POWER_CONTACT_OPEN_RESISTANCE_OHMS};

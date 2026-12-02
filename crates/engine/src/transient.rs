@@ -14,6 +14,7 @@ use crate::{
 };
 
 use super::{DeviceModel, measurements::MeasurementState};
+use crate::devices::MotorStateLimits;
 
 const CONTROL_COIL_SENSE_SECONDS: f64 = 0.005;
 
@@ -1299,6 +1300,51 @@ pub(super) fn choose_internal_substeps(
     (substeps, limited)
 }
 
+/// The angular frequencies (lowest and highest) and the highest peak voltage between two
+/// conductors of the AC supplies of a drawing, for the state limits of its motors.
+fn supply_envelope(schematic: &Schematic, open: &HashSet<StableId>) -> Option<(f64, f64, f64)> {
+    let mut omega_min = f64::INFINITY;
+    let mut omega_max = 0.0_f64;
+    let mut peak = 0.0_f64;
+    let sqrt2 = std::f64::consts::SQRT_2;
+    let sqrt3 = 3.0_f64.sqrt();
+    for component in schematic
+        .components
+        .iter()
+        .filter(|component| !open.contains(component.id()))
+    {
+        let (frequency_hz, line_peak_volts) = match component {
+            ComponentSpec::AcVoltageSource { parameters, .. } => (
+                parameters.frequency_hz,
+                sqrt2 * parameters.voltage_rms_volts,
+            ),
+            ComponentSpec::ThreePhaseSourceStar { parameters, .. } => (
+                parameters.frequency_hz,
+                sqrt2 * sqrt3 * parameters.phase_voltage_rms_volts,
+            ),
+            ComponentSpec::ThreePhaseSourceDelta { parameters, .. } => (
+                parameters.frequency_hz,
+                sqrt2 * parameters.line_voltage_rms_volts,
+            ),
+            // The converter's output is taken as a phase voltage, so its line voltage is
+            // larger by √3 (an upper bound either way).
+            ComponentSpec::FrequencyConverter { parameters, .. } => (
+                parameters.frequency_hz,
+                sqrt2 * sqrt3 * parameters.output_rms_volts,
+            ),
+            _ => continue,
+        };
+        if !(frequency_hz.is_finite() && frequency_hz > 0.0 && line_peak_volts.is_finite()) {
+            continue;
+        }
+        let omega = std::f64::consts::TAU * frequency_hz;
+        omega_min = omega_min.min(omega);
+        omega_max = omega_max.max(omega);
+        peak = peak.max(line_peak_volts);
+    }
+    (omega_max > 0.0 && peak > 0.0).then_some((omega_min, omega_max, peak))
+}
+
 /// Bounds the RC/RL/RLC natural rates after eliminating algebraic nodes.
 /// Ideal voltage sources collapse nodes in the small-signal circuit. The
 /// energy-scaled state matrix uses a diagonal similarity transform; its
@@ -1316,6 +1362,7 @@ fn estimate_transient_rate_bound(
         .into_iter()
         .filter(|spec| !open.contains(&spec.component_id))
         .collect::<Vec<_>>();
+    let supply = supply_envelope(schematic, open);
     let mut maximum_rate: f64 = 0.0;
     for spec in &specs {
         if let DeviceModel::RelaySpdt {
@@ -1392,14 +1439,30 @@ fn estimate_transient_rate_bound(
             }
         }
 
-        let includes_windings = island_specs
-            .iter()
-            .any(|spec| matches!(spec.model, DeviceModel::Windings(_)));
+        let includes_windings = island_specs.iter().any(|spec| {
+            matches!(
+                spec.model,
+                DeviceModel::Windings(_) | DeviceModel::InductionMotor { .. }
+            )
+        });
         let mut reference_roots = HashSet::from([sets.find(reference_node)]);
         if includes_windings {
+            // The bound covers the configurations a run can reach: a frequency converter that is
+            // still disabled at compile (its DC input not yet up) joins its outputs once enabled.
+            let reachable_specs = island_specs
+                .iter()
+                .map(|spec| {
+                    let mut spec = (*spec).clone();
+                    if let DeviceModel::FrequencyConverter { enabled, .. } = &mut spec.model {
+                        *enabled = true;
+                    }
+                    spec
+                })
+                .collect::<Vec<_>>();
+            let reachable = reachable_specs.iter().collect::<Vec<_>>();
             reference_roots.extend(
                 super::local_reference_nodes(
-                    &island_specs,
+                    &reachable,
                     island,
                     SolveMode::OperatingPoint,
                     netlist.nodes.len(),
@@ -1762,7 +1825,10 @@ fn estimate_transient_rate_bound(
                 DeviceModel::InductionMotor {
                     parameters, frame, ..
                 } => {
-                    maximum_rate = maximum_rate.max(parameters.fixed_voltage_rate_bound());
+                    let limits = supply.map_or(MotorStateLimits::MODEL, |(low, high, peak)| {
+                        MotorStateLimits::supplied(low, high, peak, parameters.pole_pairs)
+                    });
+                    maximum_rate = maximum_rate.max(parameters.fixed_voltage_rate_bound(limits));
                     if frame.is_some() {
                         add_laplacian(
                             &mut conductance,
@@ -1807,8 +1873,13 @@ fn estimate_transient_rate_bound(
         }) {
             // For a static linear network eliminate the node voltages and
             // bound the extra winding-voltage derivatives from its driving
-            // resistance. Mixed dynamic and switching networks fall back to
-            // the cap when a joint enclosure cannot be established.
+            // resistance. Switching devices take part with their closed
+            // resistances (the coil inductances are in the coil rates above);
+            // the open resistance of a contact is not resolved (it leaves only
+            // an overdamped mode that the backward-Euler step after each
+            // change damps). Networks with other dynamic or nonlinear parts
+            // (capacitors, inductors, DC motors, transformer windings,
+            // semiconductors) fall back to the cap.
             if island_specs.iter().any(|spec| {
                 !matches!(
                     spec.model,
@@ -1820,15 +1891,17 @@ fn estimate_transient_rate_bound(
                         | DeviceModel::DcVoltageSource { .. }
                         | DeviceModel::ThreePhaseSource { .. }
                         | DeviceModel::Wattmeter { .. }
-                ) || schematic.components.iter().any(|component| {
-                    component.id() == &spec.component_id
-                        && matches!(
-                            component,
-                            ComponentSpec::SwitchSpst { .. }
-                                | ComponentSpec::PushButtonNo { .. }
-                                | ComponentSpec::PushButtonNc { .. }
-                        )
-                })
+                        | DeviceModel::ControlCoil { .. }
+                        | DeviceModel::DrivenContact { .. }
+                        | DeviceModel::RelaySpdt { .. }
+                        | DeviceModel::Contactor { .. }
+                        | DeviceModel::TimeRelay { .. }
+                        | DeviceModel::Fuse { .. }
+                        | DeviceModel::Breaker { .. }
+                        | DeviceModel::Rcd { .. }
+                        | DeviceModel::Overload { .. }
+                        | DeviceModel::Selector { .. }
+                )
             }) {
                 return None;
             }
@@ -1843,13 +1916,19 @@ fn estimate_transient_rate_bound(
                 let right = root_to_variable.get(&sets.find(winding.pin2)).copied();
                 add_incidence(&mut branches, left, right, index)?;
             }
-            let inverse = invert_matrix(conductance.clone())?;
-            let response = multiply_matrices(&inverse, &branches)?;
-            let driving = multiply_matrices(&transpose(&branches), &response)?;
-            let resistance_norm = driving
-                .iter()
-                .map(|row| row.iter().map(|value| value.abs()).sum::<f64>())
-                .fold(0.0_f64, f64::max);
+            // With every winding terminal tied to an ideal source or a reference there is no node
+            // voltage left to eliminate and the windings see no network resistance at all.
+            let resistance_norm = if dimension == 0 {
+                0.0
+            } else {
+                let inverse = invert_matrix(conductance.clone())?;
+                let response = multiply_matrices(&inverse, &branches)?;
+                let driving = multiply_matrices(&transpose(&branches), &response)?;
+                driving
+                    .iter()
+                    .map(|row| row.iter().map(|value| value.abs()).sum::<f64>())
+                    .fold(0.0_f64, f64::max)
+            };
             let current_gain = induction_windings
                 .iter()
                 .map(|(_, parameters)| parameters.phase_current_gain())
