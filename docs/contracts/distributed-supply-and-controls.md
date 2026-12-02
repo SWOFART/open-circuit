@@ -103,7 +103,14 @@ only how the editor fills and draws that field.
 
 Add a separate two-terminal coil and three driven contact types (NO, NC and
 changeover). The coil has the Stage 6 contactor resistance, inductance,
-pickup/dropout thresholds, and uses the mean-square detector in
+pickup/dropout thresholds, with one difference of default: its inductance is
+**0.5 H** (a realistic contactor coil), not the 10 mH of the combined `contactor`.
+The Engine splits each 1 ms step so that the fastest natural rate times the
+internal step stays under the accuracy limit, and a coil of 100 Ω and 10 mH
+(10 000 1/s) forces the maximum of 64 substeps per step, which made a starter
+with it run 20 to 27 times slower than real time (issues #408 and #411). The
+parameter stays editable and saved drawings keep the value they have. The coil
+uses the mean-square detector in
 [Stage 6 §3.3](stage-6-control-circuits.md#33-separately-drawn-control-coil-on-ac-and-dc).
 Contacts inherit the existing closed resistance domain. A linked
 normally-open contact uses the finite open
