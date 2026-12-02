@@ -118,6 +118,9 @@ struct Stream {
     sink: Box<dyn FrameSink>,
     /// Wall time up to which whole physics steps have been taken.
     advanced_to: Instant,
+    /// The last tick stopped at its budget with whole steps still due. The next tick follows at
+    /// once (after any queued command), instead of waiting for the next frame.
+    catching_up: bool,
     next_frame_at: Instant,
     last_sent_sequence: Option<u64>,
     in_flight: VecDeque<(u64, Instant)>,
@@ -292,6 +295,7 @@ impl SimulationCore {
             run_id,
             sink,
             advanced_to: now,
+            catching_up: false,
             next_frame_at: now,
             last_sent_sequence: None,
             in_flight: VecDeque::new(),
@@ -477,6 +481,9 @@ impl SimulationCore {
         {
             return None;
         }
+        if active.catching_up {
+            return Some(active.advanced_to);
+        }
         Some(active.next_frame_at)
     }
 
@@ -494,6 +501,7 @@ impl SimulationCore {
             return;
         };
 
+        active.catching_up = false;
         let elapsed = now.saturating_duration_since(active.advanced_to);
         let due = elapsed.as_nanos() / step_interval.as_nanos();
 
@@ -521,6 +529,7 @@ impl SimulationCore {
             }
             // As with the step-count cap, discard excess wall-clock debt rather
             // than immediately entering another unbounded catch-up batch.
+            active.catching_up = u128::from(advanced) < due && advanced < steps;
             active.advanced_to = if u128::from(advanced) < due {
                 now
             } else {
