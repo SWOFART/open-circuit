@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { ResultLayout } from "../generated/ResultLayout";
 import type { ResultSnapshot } from "../generated/ResultSnapshot";
-import { advanceMotorAngle, motorDirections } from "./motorRotation";
+import {
+  advanceMotorAngle,
+  motorDirections,
+  STOPPED_SPEED_RADIANS_PER_SECOND,
+} from "./motorRotation";
 
 const layout: ResultLayout = {
   layoutVersion: 1,
@@ -71,6 +75,28 @@ describe("motor rotation markers", () => {
         ["dc", -1],
       ]),
     );
+  });
+
+  it("shows no marker below the stopped speed, in either direction", () => {
+    // A motor behind open contacts, rounding noise, the tail of a run-down.
+    for (const speed of [3.6e-6, -4.7e-21, 0.099, -0.099]) {
+      expect(
+        motorDirections(layout, snapshot([0, speed, 0, 0])),
+        `${speed}`,
+      ).toEqual(new Map());
+    }
+    expect(
+      motorDirections(
+        layout,
+        snapshot([0, STOPPED_SPEED_RADIANS_PER_SECOND, 0, 0]),
+      ),
+    ).toEqual(new Map([["ac", 1]]));
+    expect(
+      motorDirections(
+        layout,
+        snapshot([0, -STOPPED_SPEED_RADIANS_PER_SECOND, 0, 0]),
+      ),
+    ).toEqual(new Map([["ac", -1]]));
   });
 
   it("omits zero, absent and nonfinite speed even with nonzero current", () => {

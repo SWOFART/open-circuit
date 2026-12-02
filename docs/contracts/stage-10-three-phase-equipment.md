@@ -194,7 +194,7 @@ After the supply opens and the electrical transient settles, the unloaded speed 
 `ω(t) = ω₀ exp(-bt/J)`. The catalog keeps `b = 0.01 N·m·s/rad` and
 `J = 0.02 kg·m²`, giving a 2 s time constant and less than 1% of the starting speed
 after about 9.2 s. The device panel displays 0 rad/s below 0.1 rad/s in either
-direction. Scope and frame readings retain the computed speed.
+direction. Scope and frame readings retain the computed speed. The rotation marker on the drawing follows the same threshold: below 0.1 rad/s in either direction it is not drawn, so a run-down tail, a motor behind open linked contacts (micro-radians per second through their open resistance) and rounding noise on a motor whose terminals share one potential do not look like rotation (issue #407).
 
 ## 7. Atomic updates and numerical behavior
 

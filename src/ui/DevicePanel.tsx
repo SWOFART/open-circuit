@@ -1,3 +1,4 @@
+import { STOPPED_SPEED_RADIANS_PER_SECOND } from "../editor/motorRotation";
 import type { OperateAction } from "../editor/interaction";
 import type { ComponentSpec } from "../generated/ComponentSpec";
 import type { DeviceState } from "../generated/DeviceState";
@@ -1024,7 +1025,7 @@ function describe(
 
 function formatInductionMotorSpeed(speed: number | undefined): string {
   if (speed === undefined) return "—";
-  if (Math.abs(speed) < 0.1) return "0 rad/s";
+  if (Math.abs(speed) < STOPPED_SPEED_RADIANS_PER_SECOND) return "0 rad/s";
   return formatSi(speed, "radian_per_second");
 }
 
