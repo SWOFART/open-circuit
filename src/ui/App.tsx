@@ -110,6 +110,7 @@ import {
   terminalOwnerId,
 } from "../editor/supplyTerminals";
 import { DistributedSupplyPanel } from "./DistributedSupplyPanel";
+import { ButtonPresses, MAX_PRESS_HOLD_MILLISECONDS } from "./pressHold";
 import { SelectionSummary } from "./SelectionSummary";
 import { Oscilloscope } from "./Oscilloscope";
 import { operatorPosition } from "./operatorPosition";
@@ -698,30 +699,66 @@ export function App({
   >(() => {});
   // Push buttons this interface has pressed and not yet released. A release is always
   // sent for one of them, even if the snapshot on screen no longer has the device's state.
-  const pressedButtons = useRef(new Set<StableId>());
+  const presses = useRef(new ButtonPresses());
+  const releaseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const shownStep = state.snapshot
+    ? Number(state.snapshot.metadata.simulationStep)
+    : 0;
+  const sendRelease = (componentId: StableId) => {
+    void controller?.setOperatorState(componentId, "released");
+  };
   operateHandler.current = (componentId, action) => {
     const deviceState = state.snapshot?.states.find(
       (entry) => entry.componentId === componentId,
     );
-    const position =
-      action === "release" && pressedButtons.current.has(componentId)
-        ? "released"
-        : operatorPosition(action, deviceState);
+    const heldByUs = action === "release" && presses.current.has(componentId);
+    const position = heldByUs
+      ? "released"
+      : operatorPosition(action, deviceState);
 
     if (
       action === "press" &&
       position === "pressed" &&
       deviceState?.kind !== "emergencyStop"
     ) {
-      pressedButtons.current.add(componentId);
-    } else if (position === "released") {
-      pressedButtons.current.delete(componentId);
+      // The press is sent now; its release waits until the model has been pressed for the
+      // minimum time (pressHold.ts), so a short click still breaks a seal-in circuit.
+      presses.current.press(componentId, shownStep);
+    }
+    if (heldByUs) {
+      presses.current.release(componentId, shownStep, sendRelease);
+      if (presses.current.hasWaiting() && releaseTimer.current === null) {
+        // The model may not reach that time (a stopped run): release anyway after a while.
+        releaseTimer.current = setTimeout(() => {
+          releaseTimer.current = null;
+          presses.current.flush(sendRelease);
+        }, MAX_PRESS_HOLD_MILLISECONDS);
+      }
+      return;
     }
 
     if (position !== null) {
       void controller?.setOperatorState(componentId, position);
     }
   };
+  // Each new frame may bring a waiting release to the time it needs.
+  useEffect(() => {
+    if (!presses.current.hasWaiting()) return;
+    presses.current.onStep(shownStep, sendRelease);
+    if (!presses.current.hasWaiting() && releaseTimer.current !== null) {
+      clearTimeout(releaseTimer.current);
+      releaseTimer.current = null;
+    }
+  }, [shownStep]);
+  // A new run starts with every button released.
+  const runId = state.run?.runId ?? null;
+  useEffect(() => {
+    presses.current.clear();
+    if (releaseTimer.current !== null) {
+      clearTimeout(releaseTimer.current);
+      releaseTimer.current = null;
+    }
+  }, [runId]);
   useEffect(() => {
     commandHandler.current = (command) => {
       if (projectBusy || pendingActionRef.current !== null) return;
