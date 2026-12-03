@@ -32,7 +32,7 @@ describe("the contactor body", () => {
     expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(0.6);
   });
 
-  it("draws the blades between the contact points, 1.4 units apart", () => {
+  it("draws the blades between the contact points, 0.7 units apart", () => {
     for (const state of ["picked", "released"] as const) {
       const marks = contactorSymbol.drawn!({
         kind: "contactor",
@@ -42,8 +42,8 @@ describe("the contactor body", () => {
         (mark) =>
           mark.kind === "polyline" &&
           mark.points.length === 2 &&
-          mark.points.some((point) => Math.abs(point.y) === 0.7) &&
-          mark.points.every((point) => Math.abs(point.y) <= 0.7),
+          mark.points.some((point) => Math.abs(point.y) === 0.35) &&
+          mark.points.every((point) => Math.abs(point.y) <= 0.35),
       );
       expect(blades, state).toHaveLength(2);
     }
@@ -55,7 +55,7 @@ describe("the push buttons", () => {
     ["normally open", pushButtonNoSymbol],
     ["normally closed", pushButtonNcSymbol],
   ])(
-    "%s: carry the manual-operation mark and move it down when pressed",
+    "%s: carry the manual-operation mark and move it towards the blade when pressed",
     (_n, symbol) => {
       const top = (pressed: boolean) =>
         Math.min(
@@ -68,8 +68,8 @@ describe("the push buttons", () => {
           ).map((point) => point.y),
         );
 
-      // The E stands above the bridge, and the finger presses it down.
-      expect(top(false)).toBeLessThanOrEqual(-1.4);
+      // The E stands above the blade, and the finger presses it towards the blade.
+      expect(top(false)).toBeLessThanOrEqual(-0.9);
       expect(top(true)).toBeGreaterThan(top(false));
     },
   );
@@ -81,8 +81,7 @@ describe("the manual-operation link", () => {
       (mark) =>
         mark.kind === "polyline" &&
         mark.points.length === 2 &&
-        mark.points[0]!.x === 0 &&
-        mark.points[1]!.x === 0 &&
+        mark.points[0]!.x === mark.points[1]!.x &&
         Math.abs(mark.points[1]!.y - mark.points[0]!.y) <= 0.11,
     );
 

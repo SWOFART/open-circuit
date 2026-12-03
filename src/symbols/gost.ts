@@ -80,7 +80,7 @@ export const gostPushButtonNc: SymbolDefinition = {
   drawn: (state) => pushButton(true, state),
 };
 
-export const gostRelay: SymbolDefinition = {
+const gostRelayStatic: SymbolDefinition = {
   ...relaySpdtSymbol,
   // GOST 2.756-76, Table 1 item 1 (coil), and GOST 2.755-87 §1.3 (changeover).
   primitives: [
@@ -101,6 +101,13 @@ export const gostRelay: SymbolDefinition = {
     line([2.4, 0.55], [2.4, 1], [3, 1]),
     line([2.4, -0.4], [2.4, -1], [3, -1]),
   ],
+};
+
+// The GOST relay is a static drawing: it must not take on the state-following drawing of the
+// IEC relay it is built on.
+export const gostRelay: SymbolDefinition = {
+  ...gostRelayStatic,
+  drawn: () => gostRelayStatic.primitives,
 };
 
 export const gostPmdcMotor: SymbolDefinition = {

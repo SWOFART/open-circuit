@@ -1,4 +1,5 @@
 import type { DeviceState } from "../generated/DeviceState";
+import { pole } from "./iecSwitch";
 import type { LocalPoint, SymbolDefinition, SymbolPrimitive } from "./types";
 
 // The Stage 10 power equipment (docs/contracts/stage-10-three-phase-equipment.md section 2).
@@ -17,29 +18,21 @@ export const dot = (x: number, y: number, radius = 0.08): SymbolPrimitive => ({
 });
 
 /**
- * One contact between `(x, -2)` and `(x, 2)`: leads to two contact points and a blade that lies
- * on them when the contact is closed and swings away when it is open. A normally closed contact
- * carries a bar across the blade, and a power switching device a small cross on its lead.
+ * One contact between `(x, -2)` and `(x, 2)` as in the IEC tables (`pole` in iecSwitch.ts): a
+ * make contact whose blade lies on the fixed contact when closed and stands off it when open, or,
+ * when `normallyClosed`, a break contact with the hook. A power switching device carries a small
+ * cross on its lead.
  */
 export function contact(
   x: number,
   closed: boolean,
-  options: { readonly normallyClosed?: boolean; readonly cross?: boolean } = {},
+  options: {
+    readonly normallyClosed?: boolean;
+    readonly cross?: boolean;
+    readonly contactor?: boolean;
+  } = {},
 ): SymbolPrimitive[] {
-  return [
-    line([x, -2], [x, -1]),
-    line([x, 1], [x, 2]),
-    dot(x, -1),
-    dot(x, 1),
-    closed ? line([x, -1], [x, 1]) : line([x, -1], [x - 0.7, 0.75]),
-    ...(options.normallyClosed ? [line([x - 0.3, 0], [x + 0.3, 0])] : []),
-    ...(options.cross
-      ? [
-          line([x - 0.2, -1.8], [x + 0.2, -1.4]),
-          line([x + 0.2, -1.8], [x - 0.2, -1.4]),
-        ]
-      : []),
-  ];
+  return pole(x, options.normallyClosed ? "break" : "make", closed, options);
 }
 
 /** A dashed horizontal mechanical link from `from` to `to` at height `y`. */
@@ -123,19 +116,16 @@ function contactorPrimitives(
   const picked = state?.kind === "contactor" && state.state === "picked";
 
   return [
-    // The coil box and its leads to A1 and A2, with the positive mark beside A1.
-    line([-3, -1], [-1, -1], [-1, 1], [-3, 1], [-3, -1]),
-    line([-2, -2], [-2, -1]),
-    line([-2, 1], [-2, 2]),
-    line([-1.7, -1.8], [-1.4, -1.8]),
-    line([-1.55, -1.95], [-1.55, -1.65]),
+    // The coil: a small landscape box and its leads to A1 and A2, with the positive mark.
+    line([-2.6, -0.3], [-1.4, -0.3], [-1.4, 0.3], [-2.6, 0.3], [-2.6, -0.3]),
+    line([-2, -2], [-2, -0.3]),
+    line([-2, 0.3], [-2, 2]),
+    line([-1.7, -1.5], [-1.4, -1.5]),
+    line([-1.55, -1.65], [-1.55, -1.35]),
     // The dashed link from the coil to every contact.
-    ...dashedLink(-1, 10.2),
-    ...POLE_XS.flatMap((x) => [
-      ...contact(x, picked),
-      // IEC S00284 / GOST 2.755-87 Table 1: contactor function on the fixed lead.
-      line([x - 0.24, 1.48], [x, 1.27], [x + 0.24, 1.48]),
-    ]),
+    ...dashedLink(-1.2, 10.2),
+    // IEC S00284 / GOST 2.755-87 Table 1: the half circle of a contactor on the fixed lead.
+    ...POLE_XS.flatMap((x) => contact(x, picked, { contactor: true })),
     ...contact(8, picked),
     ...contact(10, !picked, { normallyClosed: true }),
   ];
@@ -206,17 +196,17 @@ function overloadPrimitives(
   return [
     // Three series sensing elements, each a box on its pole.
     ...[0, 2, 4].flatMap((x) => [
-      line([x, -2], [x, -1]),
+      line([x, -2], [x, -0.5]),
       line(
-        [x - 0.35, -1],
-        [x + 0.35, -1],
-        [x + 0.35, 1],
-        [x - 0.35, 1],
-        [x - 0.35, -1],
+        [x - 0.2, -0.5],
+        [x + 0.2, -0.5],
+        [x + 0.2, 0.5],
+        [x - 0.2, 0.5],
+        [x - 0.2, -0.5],
       ),
-      line([x, 1], [x, 2]),
+      line([x, 0.5], [x, 2]),
       // The bimetal strip.
-      line([x - 0.2, 0.6], [x + 0.2, -0.6]),
+      line([x - 0.12, 0.3], [x + 0.12, -0.3]),
     ]),
     ...dashedLink(0.4, 8.2),
     // Tripping closes the normally open contact and opens the normally closed one.
