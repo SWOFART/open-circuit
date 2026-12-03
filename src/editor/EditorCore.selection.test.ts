@@ -104,12 +104,8 @@ it("rebuilds the canvas scene when the notation changes on an open document", ()
     core.setSymbolRegistry(symbolRegistries.gost);
     const gost = scene.mock.lastCall?.[0];
 
-    expect(iec?.shapes).toContainEqual(
-      expect.objectContaining({
-        kind: "circle",
-        center: { x: -0.5, y: 0 },
-      }),
-    );
+    // The IEC switch has no contact circles; the GOST one does.
+    expect(iec?.shapes.some((shape) => shape.kind === "circle")).toBe(false);
     expect(gost?.shapes).toContainEqual(
       expect.objectContaining({
         kind: "circle",

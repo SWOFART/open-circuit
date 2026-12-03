@@ -65,6 +65,14 @@ describe("schematic notation", () => {
     },
   );
 
+  it("keeps the GOST relay a GOST drawing when the Engine reports its state", () => {
+    const gost = symbolRegistries.gost.relay_spdt;
+    for (const state of ["released", "picked"] as const) {
+      const marks = gost.drawn?.({ kind: "relay", state } as never);
+      expect(marks).toEqual(gost.primitives);
+    }
+  });
+
   it("draws distinct motor symbols with a lead at every pin in both modes", () => {
     for (const typeId of [
       "pmdc_motor",

@@ -1,4 +1,5 @@
 import type { DeviceState } from "../generated/DeviceState";
+import { pole } from "./iecSwitch";
 import type { SymbolDefinition, SymbolPrimitive } from "./types";
 
 const line = (...points: [number, number][]): SymbolPrimitive => ({
@@ -7,31 +8,10 @@ const line = (...points: [number, number][]): SymbolPrimitive => ({
 });
 
 /**
- * One contact on the line `x`, between the pins at `(x, -2)` and `(x, 2)`: leads to two
- * contact points, and a blade that lies on them when the contact is closed and swings away
- * when it is open. A normally closed contact carries a bar across the blade. The contact is
- * drawn within 1.4 grid units, like a resistor; the leads run on to the pins.
- */
-function contact(
-  x: number,
-  closed: boolean,
-  normallyClosed: boolean,
-): SymbolPrimitive[] {
-  return [
-    line([x, -2], [x, -0.7]),
-    line([x, 0.7], [x, 2]),
-    { kind: "circle", center: { x, y: -0.7 }, radius: 0.08 },
-    { kind: "circle", center: { x, y: 0.7 }, radius: 0.08 },
-    closed ? line([x, -0.7], [x, 0.7]) : line([x, -0.7], [x - 0.5, 0.55]),
-    ...(normallyClosed ? [line([x - 0.25, 0], [x + 0.25, 0])] : []),
-  ];
-}
-
-/**
  * The drawing of a contactor: a small coil on the left, then the normally open contact and
- * the normally closed contact, joined to the coil by a dashed mechanical link. The contacts
- * follow the state the Engine reported: picked closes the normally open one and opens the
- * normally closed one. The pins keep the positions of the Stage 6 contract; only the body
+ * the normally closed contact (the make and break contacts of IEC 60617), joined to the coil by a
+ * dashed mechanical link. The contacts follow the state the Engine reported: picked closes the
+ * normally open one and opens the normally closed one. The pins keep the positions of the Stage 6 contract; only the body
  * is at the scale of the other parts.
  */
 export function contactorPrimitives(
@@ -56,8 +36,8 @@ export function contactorPrimitives(
     line([2.9, 0], [3.3, 0]),
     line([3.6, 0], [4, 0]),
     line([4.3, 0], [4.7, 0]),
-    ...contact(2, picked, false),
-    ...contact(5, !picked, true),
+    ...pole(2, "make", picked),
+    ...pole(5, "break", !picked),
   ];
 }
 
