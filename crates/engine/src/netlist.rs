@@ -54,6 +54,12 @@ pub struct Netlist {
     /// when the drawing has an earth electrode: the one node every electrode reaches through its
     /// resistance, joined to the ground markers' reference.
     pub earth_node: Option<usize>,
+    /// The node of every pin, for the solver: the netlist is derived once per run, the lookup
+    /// would otherwise be rebuilt for every one of the thousands of solves of a second.
+    pub pin_nodes: HashMap<PinRef, usize>,
+    /// The islands each component belongs to (a part joining two islands is in both), in island
+    /// order.
+    pub component_islands: HashMap<StableId, Vec<usize>>,
 }
 
 /// Derive conductor nodes, electrical islands, and numerical references.
@@ -427,11 +433,25 @@ pub(crate) fn derive_document_connectivity(
     islands.sort_by_key(|island| island.node_indices.first().copied().unwrap_or(usize::MAX));
     nodes.shrink_to_fit();
     sort_diagnostics(&mut diagnostics);
+    let mut pin_nodes = HashMap::new();
+    for node in &nodes {
+        for pin in &node.pins {
+            pin_nodes.insert(pin.clone(), node.index);
+        }
+    }
+    let mut component_islands = HashMap::<StableId, Vec<usize>>::new();
+    for (index, island) in islands.iter().enumerate() {
+        for id in &island.component_ids {
+            component_islands.entry(id.clone()).or_default().push(index);
+        }
+    }
     Ok(Netlist {
         nodes,
         islands,
         diagnostics,
         earth_node,
+        pin_nodes,
+        component_islands,
     })
 }
 
@@ -702,7 +722,8 @@ fn sort_diagnostics(diagnostics: &mut Vec<Diagnostic>) {
     for diagnostic in diagnostics.iter_mut() {
         sort_references(&mut diagnostic.references);
     }
-    diagnostics.sort_by_key(|diagnostic| format!("{diagnostic:?}"));
+    // The key is a formatted string: compute it once per diagnostic, not once per comparison.
+    diagnostics.sort_by_cached_key(|diagnostic| format!("{diagnostic:?}"));
     diagnostics.dedup();
 }
 
