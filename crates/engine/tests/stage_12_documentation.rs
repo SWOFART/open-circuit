@@ -463,6 +463,8 @@ fn every_catalog_part_has_a_valid_default_designator_prefix() {
         ("limit_switch", "S"),
         ("emergency_stop", "S"),
         ("selector_switch", "S"),
+        ("switch_changeover", "S"),
+        ("push_button_changeover", "S"),
         ("key_switch", "S"),
         ("pmdc_motor", "M"),
         ("induction_motor_three_phase", "M"),

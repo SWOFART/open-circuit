@@ -22,6 +22,8 @@ const PREFIXES: Readonly<Record<ComponentTypeId, string>> = {
   emergency_stop: "S",
   selector_switch: "S",
   key_switch: "S",
+  switch_changeover: "S",
+  push_button_changeover: "S",
   relay_on_delay: "K",
   relay_off_delay: "K",
   lamp: "P",

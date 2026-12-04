@@ -46,15 +46,18 @@ Use the Stage 6 operator request, stale-run validation and event ordering. Each 
 | `emergency_stop` | Two-pin | `armed` closed, `latched` open. Press latches; releasing does nothing; a distinct reset rearms. Starts armed. | Redundancy, safety ratings, contacts with forced guidance and restart interlocking. |
 | `selector_switch` | Two-throw. Branches `throw1`, `throw2`. | `left`, `center`, `right`. Connects common only to the selected throw; center opens both. Optional initial integer position 0/1/2, default 1. | Mechanical transit speed, contact overlap and bounce. |
 | `key_switch` | Two-pin | `off` open, `on` closed. Optional initial integer position 0/1, default 0. | Key authentication, key-removal position and mechanical interlocks. |
+| `switch_changeover` (Umschalter) | Three pins `com`, `throw1`, `throw2`; branches `throw1`, `throw2`. | `left` (joins `com` to `throw1`) and `right` (`throw2`). Latching: it stays where it is put. Optional initial integer position 0/1, default 0. `center` and the push-button actions are refused. | The neutral position (use `selector_switch`), mechanical transit speed, overlap and bounce. |
+| `push_button_changeover` (Wechsler-Taster) | Three pins `com`, `throw1` (normally open), `throw2` (normally closed); branches `throw1`, `throw2`. | `released` joins `com` to `throw2`; `pressed` joins it to `throw1`. Spring return: it starts released and has no saved initial input. Exactly one throw conducts at any time (break before make). | Overlap of the two throws, mechanical travel and bounce. |
 
-Each type reports its operator position as a discrete state. There are no additional scalar slots. Test the complete position tables on a divider, both transition directions, reset, an invalid action, no topology change on emergency-stop release, selector branch isolation, and a same-time relay transition before reporting a settled frame.
+Each type reports its operator position as a discrete state; `switch_changeover` reports the `selectorSwitch` record (`left` or `right`) and `push_button_changeover` the `limitSwitch` record (`released` or `pressed`). There are no additional scalar slots. Test the complete position tables on a divider, both transition directions, reset, an invalid action, no topology change on emergency-stop release, selector branch isolation, and a same-time relay transition before reporting a settled frame.
 
 The existing request object and command name stay the same. Extend Rust's
 `OperatorPosition` and regenerate its TypeScript union with lowercase values
 `left`, `center`, `right`, and `reset`. Limit switch accepts `released`
 and `pressed`. Emergency stop accepts `pressed` (latch), `released`
 (successful no-op), and `reset` (rearm), in either state. Selector accepts
-only `left`, `center`, and `right`. Key switch accepts `open` (off)
+only `left`, `center`, and `right`. The change-over switch accepts only `left` and
+`right`, and the change-over push button only `released` and `pressed`. Key switch accepts `open` (off)
 and `closed` (on). Other device/action pairs use the existing invalid-position
 rejection path. Existing devices keep their valid actions. The optional
 saved parameter for selector and key switch is `initialPosition`.

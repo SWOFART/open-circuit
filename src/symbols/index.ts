@@ -41,6 +41,8 @@ import {
   keySwitchSymbol,
   limitSwitchSymbol,
   selectorSwitchSymbol,
+  changeoverSwitchSymbol,
+  pushButtonChangeoverSymbol,
 } from "./operatorContacts";
 import { pushButtonNcSymbol, pushButtonNoSymbol } from "./pushButton";
 import { relaySpdtSymbol } from "./relay";
@@ -109,6 +111,8 @@ export const symbols: SymbolRegistry = {
   limit_switch: limitSwitchSymbol,
   emergency_stop: emergencyStopSymbol,
   selector_switch: selectorSwitchSymbol,
+  switch_changeover: changeoverSwitchSymbol,
+  push_button_changeover: pushButtonChangeoverSymbol,
   key_switch: keySwitchSymbol,
   lamp: lampSymbol,
   indicator: indicatorSymbol,

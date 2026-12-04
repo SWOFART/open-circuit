@@ -876,6 +876,26 @@ pub enum ComponentSpec {
         mirrored: Option<bool>,
         parameters: PositionContactParameters,
     },
+    SwitchChangeover {
+        id: StableId,
+        position: GridPoint,
+        #[ts(type = "0 | 90 | 180 | 270")]
+        rotation_deg: u16,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        mirrored: Option<bool>,
+        parameters: PositionContactParameters,
+    },
+    PushButtonChangeover {
+        id: StableId,
+        position: GridPoint,
+        #[ts(type = "0 | 90 | 180 | 270")]
+        rotation_deg: u16,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        mirrored: Option<bool>,
+        parameters: PositionContactParameters,
+    },
     Led {
         id: StableId,
         position: GridPoint,
@@ -1327,6 +1347,8 @@ impl ComponentSpec {
             | Self::LimitSwitch { id, .. }
             | Self::EmergencyStop { id, .. }
             | Self::SelectorSwitch { id, .. }
+            | Self::SwitchChangeover { id, .. }
+            | Self::PushButtonChangeover { id, .. }
             | Self::KeySwitch { id, .. }
             | Self::FrequencyConverter { id, .. }
             | Self::Led { id, .. }
@@ -1386,6 +1408,8 @@ impl ComponentSpec {
             | Self::LimitSwitch { position, .. }
             | Self::EmergencyStop { position, .. }
             | Self::SelectorSwitch { position, .. }
+            | Self::SwitchChangeover { position, .. }
+            | Self::PushButtonChangeover { position, .. }
             | Self::KeySwitch { position, .. }
             | Self::FrequencyConverter { position, .. }
             | Self::Led { position, .. }
@@ -1445,6 +1469,8 @@ impl ComponentSpec {
             | Self::LimitSwitch { rotation_deg, .. }
             | Self::EmergencyStop { rotation_deg, .. }
             | Self::SelectorSwitch { rotation_deg, .. }
+            | Self::SwitchChangeover { rotation_deg, .. }
+            | Self::PushButtonChangeover { rotation_deg, .. }
             | Self::KeySwitch { rotation_deg, .. }
             | Self::FrequencyConverter { rotation_deg, .. }
             | Self::Led { rotation_deg, .. }
@@ -1507,6 +1533,8 @@ impl ComponentSpec {
             | Self::LimitSwitch { mirrored, .. }
             | Self::EmergencyStop { mirrored, .. }
             | Self::SelectorSwitch { mirrored, .. }
+            | Self::SwitchChangeover { mirrored, .. }
+            | Self::PushButtonChangeover { mirrored, .. }
             | Self::KeySwitch { mirrored, .. }
             | Self::FrequencyConverter { mirrored, .. }
             | Self::Led { mirrored, .. }
@@ -1567,6 +1595,8 @@ impl ComponentSpec {
             Self::LimitSwitch { .. } => ComponentTypeId::LimitSwitch,
             Self::EmergencyStop { .. } => ComponentTypeId::EmergencyStop,
             Self::SelectorSwitch { .. } => ComponentTypeId::SelectorSwitch,
+            Self::SwitchChangeover { .. } => ComponentTypeId::SwitchChangeover,
+            Self::PushButtonChangeover { .. } => ComponentTypeId::PushButtonChangeover,
             Self::KeySwitch { .. } => ComponentTypeId::KeySwitch,
             Self::FrequencyConverter { .. } => ComponentTypeId::FrequencyConverter,
             Self::Led { .. } => ComponentTypeId::Led,
@@ -1982,7 +2012,9 @@ impl ComponentSpec {
                     parameters.closed_resistance_ohms,
                 )]
             }
-            Self::SelectorSwitch { parameters, .. } | Self::KeySwitch { parameters, .. } => {
+            Self::SelectorSwitch { parameters, .. }
+            | Self::KeySwitch { parameters, .. }
+            | Self::SwitchChangeover { parameters, .. } => {
                 let mut values = vec![(
                     ParameterId::ClosedResistanceOhms,
                     parameters.closed_resistance_ohms,
@@ -1992,6 +2024,12 @@ impl ComponentSpec {
                 }
                 values
             }
+            // The press of a change-over push button reaches the solver's private copy of the
+            // schematic as an initial position; it is no parameter of the part.
+            Self::PushButtonChangeover { parameters, .. } => vec![(
+                ParameterId::ClosedResistanceOhms,
+                parameters.closed_resistance_ohms,
+            )],
             Self::Led { parameters, .. } => vec![
                 (
                     ParameterId::SaturationCurrentAmps,
@@ -2332,6 +2370,8 @@ impl Schematic {
             | ComponentSpec::LimitSwitch { rotation_deg, .. }
             | ComponentSpec::EmergencyStop { rotation_deg, .. }
             | ComponentSpec::SelectorSwitch { rotation_deg, .. }
+            | ComponentSpec::SwitchChangeover { rotation_deg, .. }
+            | ComponentSpec::PushButtonChangeover { rotation_deg, .. }
             | ComponentSpec::KeySwitch { rotation_deg, .. }
             | ComponentSpec::FrequencyConverter { rotation_deg, .. }
             | ComponentSpec::Led { rotation_deg, .. }

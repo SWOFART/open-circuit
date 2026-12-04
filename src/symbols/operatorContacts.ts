@@ -112,3 +112,104 @@ export const selectorSwitchSymbol: SymbolDefinition = {
   primitives: drawSelector(undefined),
   drawn: drawSelector,
 };
+
+type Mark = readonly [number, number];
+
+/**
+ * The change-over contact of the IEC table with an actuator: a blade on the pivot `com`, two
+ * contacts at the top (standing) that it rests against, the actuator joined to the middle of the
+ * blade by a dashed line. Turned to lie between the pins `com` (-2, 0), `throw1` (2, -1) and
+ * `throw2` (2, 1). The left stem is `throw1`.
+ */
+function changeoverDrawing(options: {
+  readonly onLeft: boolean;
+  readonly hookOnLeft: boolean;
+  readonly actuator: "manual" | "push";
+  readonly detent: boolean;
+  readonly pressedBy?: number;
+}): readonly SymbolPrimitive[] {
+  const pivot: Mark = [0, 0.6];
+  const leftEnd: Mark = options.hookOnLeft ? [-0.7, -0.6] : [-1, -0.6];
+  const tip: Mark = options.onLeft ? leftEnd : [0.7, -0.6];
+  const middle: Mark = [tip[0] / 2, (pivot[1] + tip[1]) / 2];
+  return lying([
+    line([
+      [0, 2],
+      [0, pivot[1]],
+    ]),
+    options.hookOnLeft
+      ? line([
+          [-1, -2],
+          [-1, -0.6],
+          [-0.7, -0.6],
+        ])
+      : line([
+          [-1, -2],
+          [-1, -0.6],
+        ]),
+    line([
+      [1, -2],
+      [1, -0.6],
+      [0.7, -0.6],
+    ]),
+    line([pivot, tip]),
+    ...actuator(options.actuator, middle, {
+      detent: options.detent,
+      x: -1.45 + (options.pressedBy ?? 0),
+    }),
+  ]);
+}
+
+const changeoverPins = [
+  { id: "com" as const, local: { x: -2, y: 0 } },
+  { id: "throw1" as const, local: { x: 2, y: -1 } },
+  { id: "throw2" as const, local: { x: 2, y: 1 } },
+];
+
+const drawChangeoverSwitch: NonNullable<SymbolDefinition["drawn"]> = (
+  state: DeviceState | undefined,
+) =>
+  changeoverDrawing({
+    onLeft: !(state?.kind === "selectorSwitch" && state.position === "right"),
+    hookOnLeft: true,
+    actuator: "manual",
+    detent: true,
+  });
+
+/**
+ * The change-over switch (Umschalter, IEC 60617): latching, two positions, the manual actuator
+ * and the detent. The blade rests against `throw1` (left) or `throw2` (right), as reported.
+ */
+export const changeoverSwitchSymbol: SymbolDefinition = {
+  typeId: "switch_changeover",
+  pins: changeoverPins,
+  primitives: drawChangeoverSwitch(undefined),
+  drawn: drawChangeoverSwitch,
+  operatingArea: { center: { x: 0, y: -1 }, radius: 1 },
+};
+
+const drawChangeoverPushButton: NonNullable<SymbolDefinition["drawn"]> = (
+  state: DeviceState | undefined,
+) => {
+  const pressed = state?.kind === "limitSwitch" && state.position === "pressed";
+  return changeoverDrawing({
+    onLeft: pressed,
+    hookOnLeft: false,
+    actuator: "push",
+    detent: false,
+    pressedBy: pressed ? 0.3 : 0,
+  });
+};
+
+/**
+ * The change-over push button (Wechsler-Taster): spring return. `throw1` is the normally open
+ * contact, joined to `com` while the button is pressed; `throw2`, with the hook, is the normally
+ * closed one, which the blade rests against until then.
+ */
+export const pushButtonChangeoverSymbol: SymbolDefinition = {
+  typeId: "push_button_changeover",
+  pins: changeoverPins,
+  primitives: drawChangeoverPushButton(undefined),
+  drawn: drawChangeoverPushButton,
+  operatingArea: { center: { x: 0, y: -1 }, radius: 1 },
+};

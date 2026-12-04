@@ -123,6 +123,15 @@ describe("the position a user action asks for", () => {
     ).toBe("open");
   });
 
+  it("changes a change-over switch over to its other throw and leaves a neutral selector alone", () => {
+    const at = (position: "left" | "center" | "right") =>
+      ({ kind: "selectorSwitch", componentId: id, position }) as const;
+
+    expect(operatorPosition("toggle", at("left"))).toBe("right");
+    expect(operatorPosition("toggle", at("right"))).toBe("left");
+    expect(operatorPosition("toggle", at("center"))).toBeNull();
+  });
+
   it("presses and releases a push button", () => {
     const button = {
       kind: "pushButton",

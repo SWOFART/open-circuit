@@ -179,6 +179,8 @@ const STATE_KIND_OF_TYPE: Readonly<
   emergency_stop: "emergencyStop",
   selector_switch: "selectorSwitch",
   key_switch: "keySwitch",
+  switch_changeover: "selectorSwitch",
+  push_button_changeover: "limitSwitch",
   relay_on_delay: "relayOnDelay",
   relay_off_delay: "relayOffDelay",
   lamp: "lamp",
