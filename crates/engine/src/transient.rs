@@ -604,14 +604,18 @@ pub(super) fn circuit_states_from_results(
 }
 
 pub(super) fn advance_public_steps(
-    schematic: &Schematic,
-    geometry: &GeometryEnvelope,
-    open: &HashSet<StableId>,
+    circuit: CircuitInput<'_>,
     mut states: CircuitStates,
     internal_substeps: u32,
     first_public_step: u64,
     public_step_count: u32,
 ) -> PublicStepOutcome {
+    let CircuitInput {
+        schematic,
+        geometry,
+        open,
+        netlist: derived_netlist,
+    } = circuit;
     let internal_step_seconds = SIMULATION_TIMESTEP_SECONDS / f64::from(internal_substeps);
     if !internal_step_seconds.is_finite() || internal_step_seconds <= 0.0 {
         return Err(vec![Diagnostic::error(
@@ -620,8 +624,12 @@ pub(super) fn advance_public_steps(
         )]);
     }
 
-    // The netlist is the same for every substep of every public step of this call.
-    let netlist = std::sync::Arc::new(derive_netlist_with_open(schematic, geometry, open)?);
+    // The netlist is the same for every substep of every public step of this call, and for every
+    // call until the circuit or its open set changes: the run keeps it.
+    let netlist = match derived_netlist {
+        Some(netlist) => std::sync::Arc::clone(netlist),
+        None => std::sync::Arc::new(derive_netlist_with_open(schematic, geometry, open)?),
+    };
     let mut results = Vec::new();
     let mut diagnostics = Vec::new();
     let mut step_start_states = states.clone();
@@ -680,7 +688,12 @@ pub(super) fn advance_public_steps(
                 },
                 None,
             )?;
-            diagnostics.extend(step_diagnostics);
+            // The warnings of a circuit repeat in every substep; one copy of each is enough.
+            for diagnostic in step_diagnostics {
+                if !diagnostics.contains(&diagnostic) {
+                    diagnostics.push(diagnostic);
+                }
+            }
             let mut candidate =
                 circuit_states_from_results(schematic, &step_results, step_end_time, &states);
             // The requested recovery method was consumed by this interval. A new
@@ -2343,6 +2356,7 @@ fn sort_diagnostics(diagnostics: &mut Vec<Diagnostic>) {
             .sort_by_key(|reference| format!("{reference:?}"));
         diagnostic.references.dedup();
     }
-    diagnostics.sort_by_key(|diagnostic| format!("{diagnostic:?}"));
+    // The key is a formatted string: compute it once per diagnostic, not once per comparison.
+    diagnostics.sort_by_cached_key(|diagnostic| format!("{diagnostic:?}"));
     diagnostics.dedup();
 }

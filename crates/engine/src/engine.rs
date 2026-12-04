@@ -71,6 +71,9 @@ struct CompiledRun {
     /// The components whose branch is left out: the open faults and every contact that does not
     /// conduct in its position.
     open: HashSet<StableId>,
+    /// The netlist of `overlay`, `geometry` and `open`, derived at the first step after any of them
+    /// changed. It depends on nothing a step changes (not on states, time or parameters values).
+    netlist: Option<std::sync::Arc<Netlist>>,
     geometry: GeometryEnvelope,
     layout: ResultLayout,
     snapshot: ResultSnapshot,
@@ -408,6 +411,7 @@ impl Engine {
             internal_substeps,
             trace_history,
             stopped: None,
+            netlist: None,
             probe_graph: std::sync::OnceLock::new(),
         });
 
@@ -512,9 +516,12 @@ impl Engine {
                 }
             } else {
                 match advance_public_steps(
-                    &candidate_overlay.schematic,
-                    &geometry,
-                    &candidate_open,
+                    CircuitInput {
+                        schematic: &candidate_overlay.schematic,
+                        geometry: &geometry,
+                        open: &candidate_open,
+                        netlist: None,
+                    },
                     previous_step_states,
                     internal_substeps,
                     simulation_step,
@@ -603,6 +610,7 @@ impl Engine {
         active.schematic = candidate;
         active.overlay = candidate_overlay;
         active.open = candidate_open;
+        active.netlist = None;
         active.stopped = None;
         active.snapshot = snapshot.clone();
         active.states = states.clone();
@@ -720,9 +728,12 @@ impl Engine {
                 let mut previous_step_states = active.step_start_states.clone();
                 previous_step_states.backward_euler_next_step = true;
                 advance_public_steps(
-                    solver_schematic,
-                    &geometry,
-                    &open,
+                    CircuitInput {
+                        schematic: solver_schematic,
+                        geometry: &geometry,
+                        open: &open,
+                        netlist: None,
+                    },
                     previous_step_states,
                     internal_substeps,
                     simulation_step,
@@ -799,6 +810,7 @@ impl Engine {
         }
         active.operator = operator;
         active.open = open;
+        active.netlist = None;
         active.stopped = None;
         active.snapshot = snapshot.clone();
         active.states = states.clone();
@@ -1002,13 +1014,29 @@ impl Engine {
         })?;
         let document_revision = active.snapshot.metadata.document_revision.clone();
         let mut final_values = None;
+        let netlist = match &active.netlist {
+            Some(netlist) => std::sync::Arc::clone(netlist),
+            None => {
+                let derived = std::sync::Arc::new(derive_netlist_with_open(
+                    &active.overlay.schematic,
+                    &active.overlay.geometry,
+                    &active.open,
+                )?);
+                active.netlist = Some(std::sync::Arc::clone(&derived));
+                derived
+            }
+        };
 
         for offset in 1..=request.step_count {
             let current_step = active.snapshot.metadata.simulation_step + u64::from(offset);
+            let circuit = CircuitInput {
+                schematic: &active.overlay.schematic,
+                geometry: &active.overlay.geometry,
+                open: &active.open,
+                netlist: Some(&netlist),
+            };
             let first_attempt = advance_public_steps(
-                &active.overlay.schematic,
-                &active.overlay.geometry,
-                &active.open,
+                circuit,
                 states.clone(),
                 active.internal_substeps,
                 current_step,
@@ -1025,9 +1053,7 @@ impl Engine {
                         for factor in STEP_RETRY_SUBSTEP_FACTORS {
                             let substeps = active.internal_substeps.saturating_mul(factor);
                             if let Ok(done) = advance_public_steps(
-                                &active.overlay.schematic,
-                                &active.overlay.geometry,
-                                &active.open,
+                                circuit,
                                 states.clone(),
                                 substeps,
                                 current_step,
@@ -1448,16 +1474,18 @@ fn compute_circuit_with_netlist(
     // Node -> (island, voltage), for the voltage across an open part's pins.
     let mut solved_nodes = HashMap::<usize, (usize, f64)>::new();
     let mut wire_references = HashMap::new();
+    // The devices of each island, in the order of the specs: one pass over the specs instead of a
+    // set of ids and a scan of the specs for every island.
+    let mut specs_of_island = vec![Vec::new(); netlist.islands.len()];
+    for spec in &device_specs {
+        if let Some(islands) = netlist.component_islands.get(&spec.component_id) {
+            for &island in islands {
+                specs_of_island[island].push(spec);
+            }
+        }
+    }
     for (island_index, island) in netlist.islands.iter().enumerate() {
-        let island_component_ids = island
-            .component_ids
-            .iter()
-            .map(|id| id.as_str())
-            .collect::<HashSet<_>>();
-        let island_specs = device_specs
-            .iter()
-            .filter(|spec| island_component_ids.contains(spec.component_id.as_str()))
-            .collect::<Vec<_>>();
+        let island_specs = std::mem::take(&mut specs_of_island[island_index]);
         if island_specs.is_empty() {
             continue;
         }
@@ -2357,12 +2385,7 @@ fn build_device_specs(
     netlist: &Netlist,
     mode: SolveMode<'_>,
 ) -> Result<Vec<DeviceSpec>, Vec<Diagnostic>> {
-    let mut pin_to_node = HashMap::<PinRef, usize>::new();
-    for node in &netlist.nodes {
-        for pin in &node.pins {
-            pin_to_node.insert(pin.clone(), node.index);
-        }
-    }
+    let pin_to_node = &netlist.pin_nodes;
 
     let mut components = schematic.components.iter().collect::<Vec<_>>();
     components.sort_by(|left, right| left.id().as_str().cmp(right.id().as_str()));
@@ -4990,7 +5013,8 @@ fn sort_diagnostics(diagnostics: &mut Vec<Diagnostic>) {
             .sort_by(|left, right| left.sort_key().cmp(&right.sort_key()));
         diagnostic.references.dedup();
     }
-    diagnostics.sort_by_key(|diagnostic| format!("{diagnostic:?}"));
+    // The key is a formatted string: compute it once per diagnostic, not once per comparison.
+    diagnostics.sort_by_cached_key(|diagnostic| format!("{diagnostic:?}"));
     diagnostics.dedup();
 }
 
