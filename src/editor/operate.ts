@@ -36,7 +36,9 @@ export function operatingTargets(
     targets.push({
       componentId: component.id,
       kind:
-        component.typeId === "switch_spst" || component.typeId === "key_switch"
+        component.typeId === "switch_spst" ||
+        component.typeId === "key_switch" ||
+        component.typeId === "switch_changeover"
           ? "switch"
           : component.typeId === "emergency_stop"
             ? "emergencyStop"

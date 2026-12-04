@@ -2436,7 +2436,12 @@ fn build_device_specs(
                 | ComponentSpec::Buzzer { .. }
         ) {
             (PinId::P, PinId::N)
-        } else if matches!(component, ComponentSpec::SelectorSwitch { .. }) {
+        } else if matches!(
+            component,
+            ComponentSpec::SelectorSwitch { .. }
+                | ComponentSpec::SwitchChangeover { .. }
+                | ComponentSpec::PushButtonChangeover { .. }
+        ) {
             (PinId::Com, PinId::Throw1)
         } else if matches!(component, ComponentSpec::FrequencyConverter { .. }) {
             (PinId::InP, PinId::InN)
@@ -3065,7 +3070,9 @@ fn build_device_specs(
                     poles,
                 }
             }
-            ComponentSpec::SelectorSwitch { parameters, .. } => {
+            ComponentSpec::SelectorSwitch { parameters, .. }
+            | ComponentSpec::SwitchChangeover { parameters, .. }
+            | ComponentSpec::PushButtonChangeover { parameters, .. } => {
                 let Some(pin) = node_for_pin(PinId::Throw2) else {
                     diagnostics.push(component_diagnostic(
                         DiagnosticCode::InvalidGeometry,
@@ -3073,10 +3080,20 @@ fn build_device_specs(
                     ));
                     continue;
                 };
-                let selected = match parameters.initial_position {
-                    Some(0.0) => Some(0),
-                    Some(2.0) => Some(1),
-                    _ => None,
+                let selected = match component {
+                    // Left, centre (none) or right.
+                    ComponentSpec::SelectorSwitch { .. } => match parameters.initial_position {
+                        Some(0.0) => Some(0),
+                        Some(2.0) => Some(1),
+                        _ => None,
+                    },
+                    // The change-over switch is on throw 1 (left, 0) or throw 2 (right, 1).
+                    ComponentSpec::SwitchChangeover { .. } => {
+                        Some(usize::from(parameters.initial_position == Some(1.0)))
+                    }
+                    // The change-over push button joins throw 1 (normally open) while pressed
+                    // and throw 2 (normally closed) while released, never both.
+                    _ => Some(usize::from(parameters.initial_position != Some(1.0))),
                 };
                 DeviceModel::Selector {
                     throws: [terminals, Terminals { pin1, pin2: pin }],
@@ -4748,6 +4765,8 @@ pub(crate) fn update_parameter(
         | ComponentSpec::LimitSwitch { .. }
         | ComponentSpec::EmergencyStop { .. }
         | ComponentSpec::SelectorSwitch { .. }
+        | ComponentSpec::SwitchChangeover { .. }
+        | ComponentSpec::PushButtonChangeover { .. }
         | ComponentSpec::KeySwitch { .. } => return false,
         ComponentSpec::ContactorThreePole { parameters, .. } => match parameter_id {
             ParameterId::PickupCurrentAmps => parameters.pickup_current_amps = value,

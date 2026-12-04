@@ -11,6 +11,12 @@ const messages: Readonly<Record<string, string>> = {
   "component.selectorSwitch.keywords": "selector three position center off",
   "component.keySwitch.name": "Key switch",
   "component.keySwitch.keywords": "key maintained contact",
+  "component.switchChangeover.name": "Change-over switch",
+  "component.switchChangeover.keywords":
+    "umschalter changeover toggle two position throw",
+  "component.pushButtonChangeover.name": "Push button (change-over)",
+  "component.pushButtonChangeover.keywords":
+    "wechsler taster changeover momentary spring return",
   "component.operatorContact.closedResistance": "Closed contact resistance",
   "component.operatorContact.initialPosition": "Initial position",
   "component.lamp.name": "Lamp",

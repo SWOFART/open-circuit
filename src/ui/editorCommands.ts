@@ -72,6 +72,8 @@ const LIVE_PARAMETERS_BY_TYPE: Readonly<
   emergency_stop: [],
   selector_switch: [],
   key_switch: [],
+  switch_changeover: [],
+  push_button_changeover: [],
   lamp: [],
   indicator: [],
   solenoid: [],

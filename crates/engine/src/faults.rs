@@ -116,6 +116,8 @@ pub fn supported_fault_kinds(type_id: ComponentTypeId) -> &'static [FaultKind] {
         | ComponentTypeId::LimitSwitch
         | ComponentTypeId::EmergencyStop
         | ComponentTypeId::SelectorSwitch
+        | ComponentTypeId::SwitchChangeover
+        | ComponentTypeId::PushButtonChangeover
         | ComponentTypeId::KeySwitch
         | ComponentTypeId::Lamp
         | ComponentTypeId::Indicator

@@ -41,6 +41,8 @@ describe("the drawer list", () => {
       "emergency_stop",
       "selector_switch",
       "key_switch",
+      "switch_changeover",
+      "push_button_changeover",
       "relay_on_delay",
       "relay_off_delay",
       "contactor",

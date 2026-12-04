@@ -259,7 +259,7 @@ describe("the editor restrictions of an assignment", () => {
       findFault: false,
     });
     expect(allAssignmentTypes?.componentTypes).toHaveLength(
-      catalog.componentTypes.length - 38,
+      catalog.componentTypes.length - 40,
     );
     expect(
       allAssignmentTypes?.componentTypes.some(

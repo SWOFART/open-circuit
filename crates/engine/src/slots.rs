@@ -222,7 +222,9 @@ pub(crate) fn slot_definitions(type_id: ComponentTypeId) -> Vec<SlotDefinition> 
             ),
             slot(Current, Unit::Amp, '/', "currentAmps", CurrentIntoPin1),
         ],
-        ComponentTypeId::SelectorSwitch => vec![
+        ComponentTypeId::SelectorSwitch
+        | ComponentTypeId::SwitchChangeover
+        | ComponentTypeId::PushButtonChangeover => vec![
             slot(
                 Voltage,
                 Unit::Volt,

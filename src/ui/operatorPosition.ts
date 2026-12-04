@@ -16,6 +16,13 @@ export function operatorPosition(
     case "toggle":
       if (state?.kind === "keySwitch")
         return state.position === "on" ? "open" : "closed";
+      // The change-over switch changes over between its two throws.
+      if (state?.kind === "selectorSwitch")
+        return state.position === "left"
+          ? "right"
+          : state.position === "right"
+            ? "left"
+            : null;
       return state?.kind === "switch"
         ? state.position === "closed"
           ? "open"

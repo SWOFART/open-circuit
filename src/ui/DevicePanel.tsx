@@ -28,6 +28,8 @@ const DEVICE_TYPES: ReadonlySet<ComponentSpec["typeId"]> = new Set([
   "emergency_stop",
   "selector_switch",
   "key_switch",
+  "switch_changeover",
+  "push_button_changeover",
   "relay_on_delay",
   "relay_off_delay",
   "lamp",
@@ -166,12 +168,19 @@ function describe(
     case "limit_switch":
     case "emergency_stop":
     case "selector_switch":
-    case "key_switch": {
+    case "key_switch":
+    case "switch_changeover":
+    case "push_button_changeover": {
+      // The two change-over parts report the state record of the part they behave like: the
+      // change-over switch that of a selector (left or right), the push button that of a limit
+      // switch (pressed or released).
       const kind = {
         limit_switch: "limitSwitch",
         emergency_stop: "emergencyStop",
         selector_switch: "selectorSwitch",
         key_switch: "keySwitch",
+        switch_changeover: "selectorSwitch",
+        push_button_changeover: "limitSwitch",
       }[component.typeId] as
         "limitSwitch" | "emergencyStop" | "selectorSwitch" | "keySwitch";
       const contact = stateOf(snapshot, id, kind);
@@ -181,7 +190,10 @@ function describe(
         position === undefined
           ? undefined
           : kind === "selectorSwitch"
-            ? (["left", "center", "right"] as const).map((positionName) => ({
+            ? (component.typeId === "switch_changeover"
+                ? (["left", "right"] as const)
+                : (["left", "center", "right"] as const)
+              ).map((positionName) => ({
                 action: positionName,
                 label: positionName,
                 selected: position === positionName,
@@ -194,7 +206,13 @@ function describe(
               : undefined;
       return {
         id,
-        title: `${name} ${message(`component.${kind}.name`)}`,
+        title: `${name} ${message(
+          component.typeId === "switch_changeover"
+            ? "component.switchChangeover.name"
+            : component.typeId === "push_button_changeover"
+              ? "component.pushButtonChangeover.name"
+              : `component.${kind}.name`,
+        )}`,
         badge: position ? { text: position, tone: "off" } : undefined,
         actions,
         control:
@@ -211,7 +229,8 @@ function describe(
                   }
                 : undefined,
         rows:
-          kind === "selectorSwitch"
+          kind === "selectorSwitch" ||
+          component.typeId === "push_button_changeover"
             ? [
                 {
                   name: "Throw 1 current",

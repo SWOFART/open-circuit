@@ -376,7 +376,7 @@ impl CompiledRun {
                 ("noCurrentAmps", TimerNo1, TimerNo2),
                 ("ncCurrentAmps", TimerNc1, TimerNc2),
             ]),
-            SelectorSwitch => branches(&[
+            SelectorSwitch | SwitchChangeover | PushButtonChangeover => branches(&[
                 ("throw1CurrentAmps", Com, Throw1),
                 ("throw2CurrentAmps", Com, Throw2),
             ]),

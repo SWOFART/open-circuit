@@ -24,6 +24,8 @@ pub enum ComponentTypeId {
     EmergencyStop,
     SelectorSwitch,
     KeySwitch,
+    SwitchChangeover,
+    PushButtonChangeover,
     Lamp,
     Indicator,
     Solenoid,
@@ -545,7 +547,14 @@ fn transistor_entry(type_id: ComponentTypeId, name: &str) -> ComponentCatalogEnt
 
 fn operator_contact_entry(type_id: ComponentTypeId, name: &str) -> ComponentCatalogEntry {
     let selector = type_id == ComponentTypeId::SelectorSwitch;
-    let pins: &[PinId] = if selector {
+    // The selector and the two change-over parts join `com` to one of two throws.
+    let changeover_pins = matches!(
+        type_id,
+        ComponentTypeId::SelectorSwitch
+            | ComponentTypeId::SwitchChangeover
+            | ComponentTypeId::PushButtonChangeover
+    );
+    let pins: &[PinId] = if changeover_pins {
         &[PinId::Com, PinId::Throw1, PinId::Throw2]
     } else {
         &[PinId::P, PinId::N]
@@ -561,7 +570,12 @@ fn operator_contact_entry(type_id: ComponentTypeId, name: &str) -> ComponentCata
         minimum_value: Some(1e-6),
         maximum_value: Some(100.0),
     }];
-    if selector || type_id == ComponentTypeId::KeySwitch {
+    if matches!(
+        type_id,
+        ComponentTypeId::SelectorSwitch
+            | ComponentTypeId::KeySwitch
+            | ComponentTypeId::SwitchChangeover
+    ) {
         parameters.push(ParameterDefinition {
             id: ParameterId::InitialPosition,
             unit: Unit::Dimensionless,
@@ -1528,6 +1542,11 @@ pub fn component_catalog() -> ComponentCatalog {
             operator_contact_entry(ComponentTypeId::EmergencyStop, "emergencyStop"),
             operator_contact_entry(ComponentTypeId::SelectorSwitch, "selectorSwitch"),
             operator_contact_entry(ComponentTypeId::KeySwitch, "keySwitch"),
+            operator_contact_entry(ComponentTypeId::SwitchChangeover, "switchChangeover"),
+            operator_contact_entry(
+                ComponentTypeId::PushButtonChangeover,
+                "pushButtonChangeover",
+            ),
             load_entry(
                 ComponentTypeId::Lamp,
                 "lamp",

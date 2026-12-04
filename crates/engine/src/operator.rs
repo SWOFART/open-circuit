@@ -48,6 +48,11 @@ enum AdditionalPosition {
     Limit(PushButtonPosition),
     Emergency(EmergencyStopPosition),
     Selector(SelectorPosition),
+    /// The change-over switch: `Left` or `Right`, never `Center`.
+    Changeover(SelectorPosition),
+    /// The change-over push button. Unlike `Limit` it is never left out of the circuit: released,
+    /// it joins `com` to its normally closed throw.
+    Spring(PushButtonPosition),
     Key(KeySwitchPosition),
 }
 
@@ -106,6 +111,19 @@ impl OperatorState {
                             Some(2.0) => SelectorPosition::Right,
                             _ => SelectorPosition::Center,
                         })
+                    }
+                    ComponentSpec::SwitchChangeover { parameters, .. } => {
+                        AdditionalPosition::Changeover(
+                            if parameters.initial_position == Some(1.0) {
+                                SelectorPosition::Right
+                            } else {
+                                SelectorPosition::Left
+                            },
+                        )
+                    }
+                    // A change-over push button springs back: it starts released.
+                    ComponentSpec::PushButtonChangeover { .. } => {
+                        AdditionalPosition::Spring(PushButtonPosition::Released)
                     }
                     ComponentSpec::KeySwitch { parameters, .. } => {
                         AdditionalPosition::Key(if parameters.initial_position == Some(1.0) {
@@ -174,6 +192,25 @@ impl OperatorState {
                     SelectorPosition::Right => 2.0,
                 });
             }
+            // The change-over switch is on the right throw (1) or the left one (0); the
+            // change-over push button is pressed (1) or released (0).
+            if let ComponentSpec::SwitchChangeover { id, parameters, .. } = component
+                && let Some(AdditionalContact {
+                    position: AdditionalPosition::Changeover(position),
+                    ..
+                }) = self.additional.get(id)
+            {
+                parameters.initial_position = Some(f64::from(*position == SelectorPosition::Right));
+            }
+            if let ComponentSpec::PushButtonChangeover { id, parameters, .. } = component
+                && let Some(AdditionalContact {
+                    position: AdditionalPosition::Spring(position),
+                    ..
+                }) = self.additional.get(id)
+            {
+                parameters.initial_position =
+                    Some(f64::from(*position == PushButtonPosition::Pressed));
+            }
         }
     }
 
@@ -193,6 +230,12 @@ impl OperatorState {
                 (AdditionalPosition::Limit(_), OperatorPosition::Released) => {
                     AdditionalPosition::Limit(PushButtonPosition::Released)
                 }
+                (AdditionalPosition::Spring(_), OperatorPosition::Pressed) => {
+                    AdditionalPosition::Spring(PushButtonPosition::Pressed)
+                }
+                (AdditionalPosition::Spring(_), OperatorPosition::Released) => {
+                    AdditionalPosition::Spring(PushButtonPosition::Released)
+                }
                 (AdditionalPosition::Emergency(_), OperatorPosition::Pressed) => {
                     AdditionalPosition::Emergency(EmergencyStopPosition::Latched)
                 }
@@ -208,6 +251,12 @@ impl OperatorState {
                 }
                 (AdditionalPosition::Selector(_), OperatorPosition::Right) => {
                     AdditionalPosition::Selector(SelectorPosition::Right)
+                }
+                (AdditionalPosition::Changeover(_), OperatorPosition::Left) => {
+                    AdditionalPosition::Changeover(SelectorPosition::Left)
+                }
+                (AdditionalPosition::Changeover(_), OperatorPosition::Right) => {
+                    AdditionalPosition::Changeover(SelectorPosition::Right)
                 }
                 (AdditionalPosition::Key(_), OperatorPosition::Open) => {
                     AdditionalPosition::Key(KeySwitchPosition::Off)
@@ -276,17 +325,24 @@ impl OperatorState {
             let component_id = id.clone();
             let last_transition_time_seconds = contact.last_transition_time_seconds;
             match contact.position {
-                AdditionalPosition::Limit(position) => DeviceState::LimitSwitch {
-                    component_id,
-                    position,
-                    last_transition_time_seconds,
-                },
+                AdditionalPosition::Limit(position) | AdditionalPosition::Spring(position) => {
+                    DeviceState::LimitSwitch {
+                        component_id,
+                        position,
+                        last_transition_time_seconds,
+                    }
+                }
                 AdditionalPosition::Emergency(position) => DeviceState::EmergencyStop {
                     component_id,
                     position,
                     last_transition_time_seconds,
                 },
                 AdditionalPosition::Selector(position) => DeviceState::SelectorSwitch {
+                    component_id,
+                    position,
+                    last_transition_time_seconds,
+                },
+                AdditionalPosition::Changeover(position) => DeviceState::SelectorSwitch {
                     component_id,
                     position,
                     last_transition_time_seconds,
