@@ -51,6 +51,7 @@ import {
   type SceneModel,
   type SceneShape,
 } from "./scene";
+import { shapeColor } from "./shapeColor";
 import { screenToGridPoint, toScreen, type ViewTransform } from "./view";
 
 /** The canvas colors, from the theme's tokens: numbers for strokes, strings for text. */
@@ -67,6 +68,7 @@ interface CanvasColors {
   readonly selected: number;
   readonly selectedLabel: string;
   readonly detached: number;
+  readonly flagged: number;
   readonly cursor: number;
   readonly preview: number;
   readonly probeFirst: number;
@@ -87,6 +89,7 @@ function canvasColors(tokens: ThemeTokens): CanvasColors {
     selected: colorNumber(tokens["canvas-selected"]),
     selectedLabel: tokens["canvas-selected-label"],
     detached: colorNumber(tokens["canvas-detached"]),
+    flagged: colorNumber(tokens["canvas-flagged"]),
     cursor: colorNumber(tokens["canvas-cursor"]),
     preview: colorNumber(tokens["canvas-preview"]),
     probeFirst: colorNumber(tokens["canvas-probe-first"]),
@@ -1071,7 +1074,7 @@ export class EditorCore {
         text: shape.text,
         style: {
           fill: shape.flagged
-            ? this.colors.detached
+            ? this.colors.flagged
             : selected
               ? this.colors.selectedLabel
               : this.colors.label,
@@ -1090,14 +1093,7 @@ export class EditorCore {
     }
 
     const graphics = new Graphics();
-    const color =
-      shape.detached || shape.flagged
-        ? this.colors.detached
-        : selected
-          ? this.colors.selected
-          : energized
-            ? this.colors.wireEnergized
-            : null;
+    const color = shapeColor(shape, selected, this.colors);
 
     if (shape.kind === "polyline") {
       const [first, ...rest] = shape.points.map((point) =>
