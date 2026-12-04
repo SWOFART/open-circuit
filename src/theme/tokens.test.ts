@@ -70,6 +70,7 @@ const CANVAS_GRAPHICS: readonly TokenName[] = [
   "canvas-junction",
   "canvas-selected",
   "canvas-detached",
+  "canvas-flagged",
   "canvas-cursor",
   "canvas-preview",
   "canvas-probe-first",
@@ -161,8 +162,21 @@ describe.each(THEME_NAMES)("the %s theme", (name) => {
       "canvas-wire",
       "canvas-selected",
       "canvas-detached",
+      "canvas-flagged",
     ] as const) {
       expect(tokens["canvas-wire-energized"]).not.toBe(tokens[other]);
+    }
+  });
+
+  it("draws a part that a diagnostic names in a colour of its own, never the energized red", () => {
+    for (const other of [
+      "canvas-wire",
+      "canvas-wire-energized",
+      "canvas-selected",
+      "canvas-detached",
+      "canvas-symbol",
+    ] as const) {
+      expect(tokens["canvas-flagged"], other).not.toBe(tokens[other]);
     }
   });
 });
