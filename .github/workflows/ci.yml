@@ -73,6 +73,17 @@ jobs:
             libwebkit2gtk-4.1-dev build-essential curl wget file \
             libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
 
+      # apt runs as root and leaves a root-only lock file and the 700 `partial` directory of the
+      # `_apt` user in the cache directory. The cache action archives it as the runner user and
+      # fails on both (tar exits with 2), so only the downloaded packages are kept, owned by the
+      # runner. The Prepare step above recreates `partial` on every run.
+      - name: Make the APT cache saveable
+        if: runner.os == 'Linux'
+        run: |
+          cache_dir="$RUNNER_TEMP/apt-cache"
+          sudo rm -rf "$cache_dir/partial" "$cache_dir/lock"
+          sudo chown -R "$(id -u):$(id -g)" "$cache_dir"
+
       # The pnpm version comes from "packageManager" in package.json.
       - name: Set up pnpm
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
