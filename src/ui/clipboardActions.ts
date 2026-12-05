@@ -70,7 +70,18 @@ export async function runClipboardAction(
         // Nothing is deleted when the copy did not reach the clipboard.
         return "The clipboard could not be written, so nothing was cut.";
       }
-      return deletion ? host.apply(deletion) : null;
+      if (!deletion) {
+        return null;
+      }
+      // The document may have changed while the clipboard was being written (the write is
+      // awaited): the deletion is built again from the document as it is now, so it neither
+      // names a part that is already gone nor misses a wire that was drawn to a selected part.
+      const current = commandForIntent(
+        { kind: "deleteSelection", targets },
+        host.schematic(),
+        host.registry,
+      );
+      return current ? host.apply(current) : null;
     }
     case "paste": {
       const catalog = host.catalog();

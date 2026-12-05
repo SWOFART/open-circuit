@@ -12,6 +12,7 @@ import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { EditorCommand } from "../editor/commands";
 import { isDrivenContact } from "../editor/linkedControls";
+import type { ComponentTypeId } from "../generated/ComponentTypeId";
 import type { GridPoint } from "../generated/GridPoint";
 import type { AssignmentError } from "../generated/AssignmentError";
 import type { ParameterId } from "../generated/ParameterId";
@@ -275,6 +276,16 @@ export function App({
   );
   // Names stay with their components through edits, undo, and redo.
   const labels = document.labels;
+  // The catalog name of a type for the search field, one function while the catalog is the same.
+  const searchTypeName = useCallback(
+    (typeId: ComponentTypeId): string => {
+      const entry = state.catalog?.componentTypes.find(
+        (item) => item.typeId === typeId,
+      );
+      return entry ? message(entry.displayNameKey) : typeId;
+    },
+    [state.catalog],
+  );
   const hint = toolHint(status);
   const drawer = usePartsDrawer({
     catalog: state.catalog,
@@ -611,6 +622,8 @@ export function App({
   // the window of keyboard shortcuts (section 10). Both are bindings of the table in
   // src/editor/shortcuts.ts, taken from a text field only if the field does not use the key.
   const [searchOpen, setSearchOpen] = useState(false);
+  // Ctrl/Cmd+F again while the field is open brings the focus back to it.
+  const [searchFocusRequest, setSearchFocusRequest] = useState(0);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   useEffect(() => {
     const platform = detectPlatform();
@@ -624,6 +637,7 @@ export function App({
       if (id === "find.open") {
         event.preventDefault();
         setSearchOpen(true);
+        setSearchFocusRequest((count) => count + 1);
       } else if (id === "help.shortcuts") {
         event.preventDefault();
         setShortcutsOpen(true);
@@ -1336,12 +1350,8 @@ export function App({
             <CanvasSearch
               schematic={document.schematic}
               labels={labels}
-              typeName={(typeId) => {
-                const entry = state.catalog?.componentTypes.find(
-                  (item) => item.typeId === typeId,
-                );
-                return entry ? message(entry.displayNameKey) : typeId;
-              }}
+              typeName={searchTypeName}
+              focusRequest={searchFocusRequest}
               onChoose={(result) =>
                 editorRef.current?.reveal({
                   kind: result.kind,

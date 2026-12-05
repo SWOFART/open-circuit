@@ -163,6 +163,18 @@ describe("the keys of the search field", () => {
     });
   });
 
+  it("takes none of its keys when Ctrl or Cmd is held with it, so no application key is shadowed", () => {
+    for (const key of ["ArrowDown", "ArrowUp", "Enter", "Escape"]) {
+      for (const held of [{ ctrlKey: true }, { metaKey: true }]) {
+        expect(searchKeyAction({ key, ...held }, 0, 3), key).toBeNull();
+      }
+    }
+    // Alt is not a modifier of any of them either.
+    expect(
+      searchKeyAction({ key: "ArrowDown", altKey: true }, 0, 3),
+    ).toBeNull();
+  });
+
   it("ignores other keys and a move with nothing to move through", () => {
     expect(searchKeyAction({ key: "a" }, 0, 3)).toBeNull();
     expect(searchKeyAction({ key: "ArrowDown" }, 0, 0)).toBeNull();
