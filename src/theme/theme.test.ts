@@ -148,7 +148,43 @@ describe("no component hard-codes a color", () => {
     });
   }
 
-  it("keeps hex and rgb colors in the tokens and the fixed export colors only", () => {
+  // A color given by name as the value of a color property, in a stylesheet or in a style object.
+  // `transparent`, `currentColor` and `inherit` are no colors of their own.
+  const NAMED_COLORS = [
+    "white",
+    "black",
+    "red",
+    "green",
+    "blue",
+    "yellow",
+    "orange",
+    "purple",
+    "gray",
+    "grey",
+    "silver",
+    "gold",
+    "pink",
+    "cyan",
+    "magenta",
+    "lime",
+    "navy",
+    "teal",
+    "maroon",
+    "olive",
+    "aqua",
+    "fuchsia",
+    "brown",
+    "crimson",
+    "coral",
+    "tomato",
+    "salmon",
+  ];
+  const NAMED_COLOR_VALUE = new RegExp(
+    String.raw`(?:\bcolor|background(?:-color)?|\bfill|\bstroke|border(?:-[a-z]+)?(?:-color)?|outline(?:-color)?)\s*[:=]\s*["']?(?:${NAMED_COLORS.join("|")})\b`,
+    "i",
+  );
+
+  it("keeps hex, rgb, hsl and named colors in the tokens and the fixed export colors only", () => {
     const offenders = files(source)
       .filter((path) => !allowed.has(relative(process.cwd(), path)))
       .filter((path) => {
@@ -156,7 +192,8 @@ describe("no component hard-codes a color", () => {
         return (
           /#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b(?![0-9a-fA-F])/.test(text) ||
           /0x[0-9a-fA-F]{6}\b/.test(text) ||
-          /\brgba?\(/.test(text)
+          /\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(/.test(text) ||
+          NAMED_COLOR_VALUE.test(text)
         );
       })
       .map((path) => relative(process.cwd(), path).split(sep).join("/"));

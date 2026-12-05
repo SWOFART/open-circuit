@@ -48,6 +48,11 @@ const TEXT_ON: readonly (readonly [TokenName, TokenName])[] = [
   ["text-success", "surface-success"],
   ["canvas-label", "canvas-background"],
   ["canvas-selected-label", "canvas-background"],
+  // The surfaces of a badge (`surface-faint`), of a hovered control (`surface-track`) and of a
+  // dragged handle (`surface-control`): the text that can sit on them.
+  ["text-soft", "surface-faint"],
+  ["text", "surface-track"],
+  ["text", "surface-control"],
 ];
 /** Lines that outline a control, a state or a focused element. */
 const LINES: readonly TokenName[] = [

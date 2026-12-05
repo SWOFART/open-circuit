@@ -38,6 +38,8 @@ function setup(
     text?: string;
     readFails?: boolean;
     writeFails?: boolean;
+    /** Runs while the clipboard write is pending, as an edit made during the await. */
+    duringWrite?: (store: SchematicDocumentStore) => void;
   } = {},
 ) {
   const store = new SchematicDocumentStore(dividerSchematic, nextId);
@@ -58,6 +60,7 @@ function setup(
     writeText: async (text) => {
       if (options.writeFails) throw new Error("denied");
       clip.text = text;
+      options.duringWrite?.(store);
     },
     refusal: (command: EditorCommand) => {
       const verdict = commandVerdict(command, restrictions);
@@ -134,6 +137,27 @@ describe("cut", () => {
     store.undo();
     expect(store.getState().schematic).toEqual(dividerSchematic);
     expect(store.getState().canUndo).toBe(false);
+  });
+
+  it("builds the deletion from the document as it is after the clipboard write", async () => {
+    // The part is deleted by another action while the clipboard write is pending: the cut then
+    // finds nothing left to delete, instead of applying a stale command that names it.
+    const { store, host } = setup({
+      duringWrite: (during) =>
+        applyRestrictedCommand(
+          during,
+          { kind: "deleteComponent", componentId: R1 },
+          catalog,
+          null,
+        ),
+    });
+
+    const message = await runClipboardAction("cut", [part(R1)], host);
+
+    expect(message).toBeNull();
+    expect(
+      store.getState().schematic.components.some(({ id }) => id === R1),
+    ).toBe(false);
   });
 
   it("deletes nothing when the clipboard cannot be written", async () => {

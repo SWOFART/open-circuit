@@ -12,6 +12,11 @@ export interface CanvasSearchProps {
   readonly schematic: Schematic;
   readonly labels: ReadonlyMap<StableId, string>;
   readonly typeName: (typeId: ComponentTypeId) => string;
+  /**
+   * Counts how many times Ctrl/Cmd+F was pressed while the field was open: each new value puts
+   * the focus back into the field and selects its text, as when it opens.
+   */
+  readonly focusRequest?: number;
   /** Selects the result and centers the view on it. */
   readonly onChoose: (result: SearchResult) => void;
   /** Closes the field; the selection is kept. */
@@ -33,6 +38,7 @@ export function CanvasSearch({
   schematic,
   labels,
   typeName,
+  focusRequest = 0,
   onChoose,
   onClose,
 }: CanvasSearchProps) {
@@ -50,7 +56,7 @@ export function CanvasSearch({
   useEffect(() => {
     input.current?.focus();
     input.current?.select();
-  }, []);
+  }, [focusRequest]);
 
   const onKeyDown = (event: React.KeyboardEvent): void => {
     const step = searchKeyAction(event, current, results.length);
