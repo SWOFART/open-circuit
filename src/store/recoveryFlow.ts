@@ -38,6 +38,8 @@ export async function restoreRecovery(
   document: SchematicDocumentStore,
   files: Pick<ProjectFilePort, "clearPath">,
 ): Promise<void> {
-  await files.clearPath();
+  // The restored document has no save path, but later recovery files still name the project it
+  // came from, so a second crash is offered under the same name.
+  await files.clearPath(offer.sourcePath);
   document.replaceDocument(offer.schematic, { unsaved: true });
 }

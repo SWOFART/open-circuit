@@ -23,6 +23,10 @@ const MAX_PROJECT_BYTES: u64 = 16 * 1024 * 1024;
 #[derive(Clone, Default)]
 pub struct ProjectSession {
     path: Arc<Mutex<Option<PathBuf>>>,
+    /// The project a restored recovery file came from. A restored document has no save path (a
+    /// plain save must never overwrite the original project), but the next recovery file written
+    /// for it still names where it came from, so a second crash is offered under the same name.
+    recovery_source: Arc<Mutex<Option<PathBuf>>>,
 }
 
 impl ProjectSession {
@@ -33,12 +37,36 @@ impl ProjectSession {
             .map_err(|_| "The project session is unavailable.".to_owned())
     }
 
+    /// The project a recovery file is written for: the active path, or else the project that a
+    /// restored recovery file came from.
+    pub fn recovery_origin(&self) -> Result<Option<PathBuf>, String> {
+        if let Some(path) = self.current_path()? {
+            return Ok(Some(path));
+        }
+        self.recovery_source
+            .lock()
+            .map(|source| source.clone())
+            .map_err(|_| "The project session is unavailable.".to_owned())
+    }
+
+    /// Forgets the active path and the recovery source: a new document, or an example.
     pub fn clear_path(&self) -> Result<(), String> {
+        self.clear_path_keeping(None)
+    }
+
+    /// Forgets the active path and sets the project that recovery files name (a restored
+    /// document: no save path, but a known origin).
+    pub fn clear_path_keeping(&self, recovery_source: Option<PathBuf>) -> Result<(), String> {
         let mut path = self
             .path
             .lock()
             .map_err(|_| "The project session is unavailable.".to_owned())?;
+        let mut source = self
+            .recovery_source
+            .lock()
+            .map_err(|_| "The project session is unavailable.".to_owned())?;
         *path = None;
+        *source = recovery_source;
         Ok(())
     }
 
@@ -242,6 +270,38 @@ mod tests {
 
     fn project_path(directory: &tempfile::TempDir, name: &str) -> PathBuf {
         directory.path().join(format!("{name}.ocircuit"))
+    }
+
+    #[test]
+    fn a_restored_document_has_no_save_path_but_keeps_the_origin_for_recovery() {
+        let session = ProjectSession::default();
+        let original = PathBuf::from("C:/work/lab.ocircuit");
+        session.set_path(original.clone()).unwrap();
+        assert_eq!(session.recovery_origin().unwrap(), Some(original.clone()));
+
+        // Restore: no path to save to, the original still named for the next recovery file.
+        session.clear_path_keeping(Some(original.clone())).unwrap();
+        assert_eq!(session.current_path().unwrap(), None);
+        assert_eq!(session.recovery_origin().unwrap(), Some(original));
+
+        // A save gives the document a path, which then wins.
+        let saved = PathBuf::from("C:/work/copy.ocircuit");
+        session.set_path(saved.clone()).unwrap();
+        assert_eq!(session.recovery_origin().unwrap(), Some(saved));
+
+        // A new document forgets both.
+        session.clear_path().unwrap();
+        assert_eq!(session.recovery_origin().unwrap(), None);
+    }
+
+    #[test]
+    fn a_new_document_after_a_restore_forgets_the_origin() {
+        let session = ProjectSession::default();
+        session
+            .clear_path_keeping(Some(PathBuf::from("C:/work/lab.ocircuit")))
+            .unwrap();
+        session.clear_path().unwrap();
+        assert_eq!(session.recovery_origin().unwrap(), None);
     }
 
     #[test]
