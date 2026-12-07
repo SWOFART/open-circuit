@@ -126,6 +126,31 @@ describe("putting a theme on the page", () => {
 
     expect(new Map(properties)).toEqual(dark);
   });
+
+  it("gives the theme-color of the page the page color of the theme", () => {
+    const { root } = fakeRoot();
+    const meta = { content: "" };
+
+    applyTheme(root, "light", meta);
+    expect(meta.content).toBe(THEMES.light["surface-page"]);
+    applyTheme(root, "dark", meta);
+    expect(meta.content).toBe(THEMES.dark["surface-page"]);
+  });
+
+  it("starts the page with the theme-color of the dark theme, which the first paint shows", () => {
+    const html = readFileSync("index.html", "utf8");
+    const content = /<meta name="theme-color" content="([^"]+)"/.exec(
+      html,
+    )?.[1];
+
+    expect(content).toBe(THEMES.dark["surface-page"]);
+  });
+
+  it("does nothing about the theme-color when the page has no such element", () => {
+    const { root } = fakeRoot();
+
+    expect(() => applyTheme(root, "dark", null)).not.toThrow();
+  });
 });
 
 describe("no component hard-codes a color", () => {

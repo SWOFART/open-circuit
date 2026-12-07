@@ -15,18 +15,37 @@ export interface ThemeRoot {
   readonly dataset: Record<string, string | undefined>;
 }
 
+/** The `theme-color` meta element of the page: the color the browser or window chrome takes. */
+export interface ThemeColorMeta {
+  content: string;
+}
+
+function documentThemeColorMeta(): ThemeColorMeta | null {
+  return typeof document === "undefined"
+    ? null
+    : document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+}
+
 /**
  * Sets every token of `theme` as a CSS custom property on `root`, and marks the root with the
- * theme's name and color scheme (so the controls the browser draws follow it). Applying a theme
- * only changes how things look: it touches no document and restarts nothing.
+ * theme's name and color scheme (so the controls the browser draws follow it). The `theme-color`
+ * of the page takes the page color of the theme. Applying a theme only changes how things look:
+ * it touches no document and restarts nothing.
  */
-export function applyTheme(root: ThemeRoot, theme: ThemeName): void {
+export function applyTheme(
+  root: ThemeRoot,
+  theme: ThemeName,
+  themeColor: ThemeColorMeta | null = documentThemeColorMeta(),
+): void {
   const tokens = THEMES[theme];
   for (const name of TOKEN_NAMES) {
     root.style.setProperty(cssVariable(name), tokens[name]);
   }
   root.style.colorScheme = theme;
   root.dataset.theme = theme;
+  if (themeColor) {
+    themeColor.content = tokens["surface-page"];
+  }
 }
 
 /**
