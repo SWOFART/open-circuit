@@ -24,7 +24,11 @@ export interface ProjectFilePort {
   open(options?: OpenOptions): Promise<Schematic | null>;
   save(schematic: Schematic): Promise<boolean>;
   saveAs(schematic: Schematic): Promise<boolean>;
-  clearPath(): Promise<void>;
+  /**
+   * Forgets the file location. `recoverySource` is the project a restored recovery file came
+   * from: it is not a save path, only the name later recovery files carry.
+   */
+  clearPath(recoverySource?: string | null): Promise<void>;
 }
 
 async function invokeProject<T>(
@@ -59,7 +63,10 @@ export const tauriProjectFiles: ProjectFilePort = {
   save: (schematic) => invokeProject<boolean>("save_project", { schematic }),
   saveAs: (schematic) =>
     invokeProject<boolean>("save_project_as", { schematic }),
-  clearPath: () => invokeProject<void>("clear_project_path"),
+  clearPath: (recoverySource) =>
+    invokeProject<void>("clear_project_path", {
+      recoverySource: recoverySource ?? null,
+    }),
 };
 
 export function saveDrawing(

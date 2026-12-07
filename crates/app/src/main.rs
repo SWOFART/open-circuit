@@ -467,7 +467,7 @@ async fn write_recovery(
     schematic: Schematic,
 ) -> Result<(), String> {
     let store = recovery_store(&app)?;
-    let source = session.current_path()?;
+    let source = session.recovery_origin()?;
     run_project_blocking(move || {
         store.write(&schematic, source.as_deref(), env!("CARGO_PKG_VERSION"))
     })
@@ -494,10 +494,14 @@ async fn discard_recovery(app: tauri::AppHandle) -> Result<(), String> {
     run_project_blocking(move || store.discard()).await
 }
 
-/// Clears the Rust-owned file location after New or Open Example succeeds.
+/// Clears the Rust-owned file location after New or Open Example succeeds. A restored recovery
+/// file passes the project it came from, which later recovery files keep naming.
 #[tauri::command]
-fn clear_project_path(session: State<'_, ProjectSession>) -> Result<(), String> {
-    session.clear_path()
+fn clear_project_path(
+    session: State<'_, ProjectSession>,
+    recovery_source: Option<String>,
+) -> Result<(), String> {
+    session.clear_path_keeping(recovery_source.map(std::path::PathBuf::from))
 }
 
 fn choose_project_save_path(app: &tauri::AppHandle) -> Result<Option<std::path::PathBuf>, String> {

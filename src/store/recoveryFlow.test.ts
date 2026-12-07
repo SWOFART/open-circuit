@@ -80,13 +80,15 @@ describe("the look at start", () => {
 describe("restoring", () => {
   function files() {
     const calls: string[] = [];
+    const sources: (string | null | undefined)[] = [];
     const port: Pick<ProjectFilePort, "clearPath"> = {
-      clearPath: () => {
+      clearPath: (recoverySource) => {
         calls.push("clearPath");
+        sources.push(recoverySource);
         return Promise.resolve();
       },
     };
-    return { port, calls };
+    return { port, calls, sources };
   }
 
   it("opens the recovered document as an unsaved document with no path", async () => {
@@ -99,6 +101,22 @@ describe("restoring", () => {
     expect(store.getState().schematic).toEqual(edited);
     // It has changes to save: a plain save is a Save As and the original project is not replaced.
     expect(store.getState().isDirty).toBe(true);
+  });
+
+  it("passes the project the file came from, so a second crash is offered under its name", async () => {
+    const store = new SchematicDocumentStore(dividerSchematic);
+    const named = files();
+    await restoreRecovery(
+      { ...offer, sourcePath: "C:/work/lab.ocircuit" },
+      store,
+      named.port,
+    );
+    expect(named.sources).toEqual(["C:/work/lab.ocircuit"]);
+
+    // A document that was never saved has no project to name.
+    const unnamed = files();
+    await restoreRecovery({ ...offer, sourcePath: null }, store, unnamed.port);
+    expect(unnamed.sources).toEqual([null]);
   });
 
   it("starts a fresh history for the restored document", async () => {
