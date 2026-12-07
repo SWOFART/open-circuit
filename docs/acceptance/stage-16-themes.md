@@ -46,13 +46,12 @@ a state, read against the component that uses it:
 | Autosave notice, editor error, panel error | a failure | red, amber text | the message text |
 | Energized wires | carries voltage | rose red | 1.75 times the width (docs/contracts/wire-energized.md) |
 | Parts a diagnostic names | flagged | violet (since #423) | the diagnostic itself, listed in the Diagnostics panel |
-| Oscilloscope traces | signals 1 to 4 | four colors | **none for two signals of one unit**: the lanes are per unit, so two voltages share a lane and a solid line, and the legend swatch is hidden from assistive technology. A gap, issue #433. Signals of different units are told apart by their lanes and the unit of the axis |
+| Oscilloscope traces | signals 1 to 8 | eight colors | a dash pattern of its own for each of the eight slots, on the trace and on the swatch of the legend (`src/ui/traceStyle.ts`; fixed by issue 433). Signals of different units also have lanes and axis units of their own |
 | Selection | selected | amber | the heavier stroke (3 px against 2 px) |
 
-One state is shown by color alone: two traces of the same unit on the oscilloscope (issue #433, open). Every
-other row has a second cue. Two rows lean on the cue being nearby rather than on the item itself: the flagged
-parts (the cue is the Diagnostics list, not the part) and the check rows (the cue is the first word of the row).
-A student who cannot tell the colors apart still reads both.
+No state is shown by color alone. Two rows lean on the cue being nearby rather than on the item itself: the
+flagged parts (the cue is the Diagnostics list, not the part) and the check rows (the cue is the first word of
+the row). A student who cannot tell the colors apart still reads both.
 
 The `theme-color` of the page (the color the browser or the window chrome takes) follows the theme: `applyTheme`
 sets it to the page color of the theme, and the static value in `index.html` is the dark one the first paint

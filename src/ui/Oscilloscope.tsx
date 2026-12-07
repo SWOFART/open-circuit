@@ -24,6 +24,7 @@ import {
 } from "./scopeAxis";
 import { axisName, slotLabel } from "./slotLabels";
 import { formatSi, formatWithSymbol, unitSymbols } from "./units";
+import { dashBackground, traceDash } from "./traceStyle";
 
 export interface OscilloscopeProps {
   readonly simulation: SimulationState;
@@ -47,6 +48,23 @@ function colorAt(index: number): string {
   return traceVariable(index);
 }
 
+/** A short piece of the trace line, in the color and the dash pattern of the trace. */
+function TraceSwatch({
+  color,
+  dash,
+}: {
+  readonly color: string;
+  readonly dash: string | undefined;
+}) {
+  return (
+    <span
+      className="scope-swatch"
+      style={{ background: dashBackground(color, dash) }}
+      aria-hidden="true"
+    />
+  );
+}
+
 function formatSeconds(seconds: number): string {
   return formatWithSymbol(seconds, "s");
 }
@@ -55,6 +73,8 @@ interface LaneProps {
   readonly unit: Unit;
   readonly signals: readonly ScopeSignalData[];
   readonly colors: ReadonlyMap<string, string>;
+  /** The dash pattern of each trace, so two traces on one axis differ by more than color. */
+  readonly dashes: ReadonlyMap<string, string | undefined>;
   readonly window: TimeWindow;
   readonly envelope: boolean;
   /** The bottom lane carries the time labels. */
@@ -66,6 +86,7 @@ function ScopeLane({
   unit,
   signals,
   colors,
+  dashes,
   window,
   envelope,
   showTime,
@@ -144,6 +165,7 @@ function ScopeLane({
       {signals.flatMap((signal) => {
         return pointSegmentsInWindow(signal, window).map((points) => {
           const color = colors.get(signal.key) ?? colorAt(0);
+          const dash = dashes.get(signal.key);
 
           if (points.length === 1) {
             const [point] = points;
@@ -185,6 +207,7 @@ function ScopeLane({
                 fill="none"
                 stroke={color}
                 strokeWidth={1.5}
+                strokeDasharray={dash}
                 strokeLinejoin="round"
               />
               {envelope && (
@@ -193,6 +216,7 @@ function ScopeLane({
                   fill="none"
                   stroke={color}
                   strokeWidth={1.5}
+                  strokeDasharray={dash}
                   strokeLinejoin="round"
                 />
               )}
@@ -228,6 +252,9 @@ function ScopeDisplay({
   const colors = new Map(
     scope.selectedKeys.map((key, index) => [key, colorAt(index)] as const),
   );
+  const dashes = new Map(
+    scope.selectedKeys.map((key, index) => [key, traceDash(index)] as const),
+  );
   const groups = groupByUnit(shown);
   const hasPoints = shown.some(
     (signal) => pointsInWindow(signal, window).length > 0,
@@ -251,10 +278,9 @@ function ScopeDisplay({
 
           return (
             <li key={signal.key}>
-              <span
-                className="scope-swatch"
-                style={{ background: colors.get(signal.key) }}
-                aria-hidden="true"
+              <TraceSwatch
+                color={colors.get(signal.key) ?? colorAt(0)}
+                dash={dashes.get(signal.key)}
               />
               {slot ? slotLabel(slot, labels) : signal.key} (
               {unitSymbols[signal.unit]})
@@ -268,6 +294,7 @@ function ScopeDisplay({
           unit={group.unit}
           signals={group.signals}
           colors={colors}
+          dashes={dashes}
           window={window}
           envelope={envelope}
           showTime={index === groups.length - 1}
@@ -375,10 +402,9 @@ export function Oscilloscope({
                     onChange={() => onToggleSignal(slot.key)}
                   />
                   {selected && (
-                    <span
-                      className="scope-swatch"
-                      style={{ background: colorAt(index) }}
-                      aria-hidden="true"
+                    <TraceSwatch
+                      color={colorAt(index)}
+                      dash={traceDash(index)}
                     />
                   )}
                   {slotLabel(slot, labels)}

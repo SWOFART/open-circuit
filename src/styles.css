@@ -500,9 +500,9 @@ input {
 .scope-swatch {
   display: inline-block;
   flex: none;
-  width: 10px;
-  height: 10px;
-  border-radius: 2px;
+  width: 28px;
+  height: 3px;
+  vertical-align: middle;
 }
 
 .scope-window {
