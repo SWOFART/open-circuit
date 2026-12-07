@@ -26,6 +26,7 @@ import {
   type ScopeState,
 } from "../store/traces";
 import { Oscilloscope } from "./Oscilloscope";
+import { TRACE_DASHES } from "./traceStyle";
 
 const schematic = rcCharge as Schematic;
 const labels = componentLabels(schematic);
@@ -239,6 +240,31 @@ describe("the plot", () => {
 
     expect(html.match(/<svg/g)).toHaveLength(1);
     expect(html.match(/<polyline/g)).toHaveLength(2);
+  });
+
+  it("tells two traces on one axis apart by more than color: the second is dashed, and so is its legend swatch", () => {
+    const html = render(
+      readySimulation(),
+      scopeState({
+        selectedKeys: [VC, VR],
+        data: dataFor([
+          signalData(VC, "volt", 101, chargeVoltage),
+          signalData(VR, "volt", 101, (t) => 5 - chargeVoltage(t)),
+        ]),
+      }),
+    );
+    const polylines = html.match(/<polyline[^>]*>/g) ?? [];
+
+    // The first trace is solid, the second carries the dash pattern of its slot.
+    expect(polylines[0]).not.toContain("stroke-dasharray");
+    expect(polylines[1]).toContain(`stroke-dasharray="${TRACE_DASHES[1]}"`);
+    // Each swatch is drawn with the pattern of its trace, in the signal list and in the legend:
+    // two solid bars (the first trace) and two dashed ones (the second).
+    const swatches = html.match(/<span class="scope-swatch"[^>]*>/g) ?? [];
+    expect(swatches).toHaveLength(4);
+    expect(
+      swatches.filter((swatch) => swatch.includes("repeating-linear-gradient")),
+    ).toHaveLength(2);
   });
 
   it("reports sparse public sampling for a high-frequency source", () => {
