@@ -1,6 +1,7 @@
 import { HISTORY_LIMIT } from "../editor/historyLabel";
 import type { HistorySummary } from "../store/document";
 import { historyLabelText } from "./historyLabels";
+import { formatMessage, message } from "./messages";
 
 export interface HistoryPanelProps {
   readonly history: HistorySummary;
@@ -23,16 +24,16 @@ export function HistoryPanel({ history, disabled, onGo }: HistoryPanelProps) {
 
   return (
     <section className="side-panel" aria-labelledby="history-heading">
-      <h2 id="history-heading">History</h2>
+      <h2 id="history-heading">{message("history.heading")}</h2>
       {history.dropped && (
         <p className="panel-note" role="status">
-          Older entries were dropped: the last {HISTORY_LIMIT} are kept.
+          {formatMessage("history.dropped", { limit: HISTORY_LIMIT })}
         </p>
       )}
       {rows.length === 0 ? (
-        <p className="panel-note">No edits yet.</p>
+        <p className="panel-note">{message("history.empty")}</p>
       ) : (
-        <ol className="history-list" aria-label="Edits, newest first">
+        <ol className="history-list" aria-label={message("history.listLabel")}>
           {rows.map(({ label, index }) => {
             const undone = index > current;
             return (
@@ -47,7 +48,11 @@ export function HistoryPanel({ history, disabled, onGo }: HistoryPanelProps) {
                   onClick={() => onGo(index)}
                 >
                   {historyLabelText(label)}
-                  {undone && <span className="history-mark"> (undone)</span>}
+                  {undone && (
+                    <span className="history-mark">
+                      {message("history.undoneMark")}
+                    </span>
+                  )}
                 </button>
               </li>
             );

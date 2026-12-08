@@ -3,6 +3,38 @@ import type { DraftEvaluation } from "./units";
 
 // User-facing prose lives in the UI. The Engine sends only stable keys.
 const messages: Readonly<Record<string, string>> = {
+  // The theme control.
+  "theme.label": "Theme",
+  "theme.mode.system": "System",
+  "theme.mode.light": "Light",
+  "theme.mode.dark": "Dark",
+  // The history panel.
+  "history.heading": "History",
+  "history.dropped": "Older entries were dropped: the last {limit} are kept.",
+  "history.empty": "No edits yet.",
+  "history.listLabel": "Edits, newest first",
+  "history.undoneMark": " (undone)",
+  // The search field of the canvas.
+  "search.label": "Search the drawing",
+  "search.placeholder": "Search parts, rails and notes",
+  "search.resultsLabel": "Search results",
+  "search.nothingFound": "Nothing found",
+  "search.kind.component": "Part",
+  "search.kind.rail": "Rail",
+  "search.kind.note": "Note",
+  // The window of keyboard shortcuts.
+  "shortcuts.title": "Keyboard shortcuts",
+  "shortcuts.groupsLabel": "Shortcuts by group",
+  "shortcuts.or": " or ",
+  "shortcuts.close": "Close",
+  "shortcuts.group.File": "File",
+  "shortcuts.group.Edit": "Edit",
+  "shortcuts.group.Transform": "Transform",
+  "shortcuts.group.Find": "Find",
+  "shortcuts.group.Parts": "Parts",
+  "shortcuts.group.Wiring": "Wiring",
+  "shortcuts.group.View": "View",
+  "shortcuts.group.Help": "Help",
   "component.limitSwitch.name": "Limit switch",
   "component.limitSwitch.keywords": "travel limit sensor momentary",
   "component.emergencyStop.name": "Emergency stop",
@@ -530,6 +562,16 @@ const messages: Readonly<Record<string, string>> = {
 /** Looks up a localization key, falling back to the key itself. */
 export function message(key: string): string {
   return messages[key] ?? key;
+}
+
+/** A message with `{name}` placeholders filled from `values`. */
+export function formatMessage(
+  key: string,
+  values: Readonly<Record<string, string | number>>,
+): string {
+  return message(key).replace(/\{(\w+)\}/g, (placeholder, name: string) =>
+    name in values ? String(values[name]) : placeholder,
+  );
 }
 
 export function describeDiagnostic(diagnostic: Diagnostic): string {

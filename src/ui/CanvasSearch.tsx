@@ -7,6 +7,7 @@ import {
 import type { ComponentTypeId } from "../generated/ComponentTypeId";
 import type { Schematic } from "../generated/Schematic";
 import type { StableId } from "../generated/StableId";
+import { message } from "./messages";
 
 export interface CanvasSearchProps {
   readonly schematic: Schematic;
@@ -22,12 +23,6 @@ export interface CanvasSearchProps {
   /** Closes the field; the selection is kept. */
   readonly onClose: () => void;
 }
-
-const KIND_NAMES: Readonly<Record<SearchResult["kind"], string>> = {
-  component: "Part",
-  rail: "Rail",
-  note: "Note",
-};
 
 /**
  * The search field of the canvas (stage 16 contract, section 7). Enter or a click on a result
@@ -81,14 +76,14 @@ export function CanvasSearch({
         ref={input}
         type="search"
         role="combobox"
-        aria-label="Search the drawing"
+        aria-label={message("search.label")}
         aria-expanded={results.length > 0}
         aria-controls={listId}
         aria-autocomplete="list"
         aria-activedescendant={
           results.length > 0 ? `${listId}-${current}` : undefined
         }
-        placeholder="Search parts, rails and notes"
+        placeholder={message("search.placeholder")}
         value={query}
         onChange={(event) => {
           setQuery(event.target.value);
@@ -96,7 +91,11 @@ export function CanvasSearch({
         }}
         onKeyDown={onKeyDown}
       />
-      <ul id={listId} role="listbox" aria-label="Search results">
+      <ul
+        id={listId}
+        role="listbox"
+        aria-label={message("search.resultsLabel")}
+      >
         {results.map((result, index) => (
           <li
             key={`${result.kind}-${result.id}`}
@@ -108,7 +107,9 @@ export function CanvasSearch({
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => onChoose(result)}
           >
-            <span className="search-kind">{KIND_NAMES[result.kind]}</span>{" "}
+            <span className="search-kind">
+              {message(`search.kind.${result.kind}`)}
+            </span>{" "}
             <span className="search-name">{result.name}</span>
             {result.typeName && (
               <span className="search-type"> ({result.typeName})</span>
@@ -118,7 +119,7 @@ export function CanvasSearch({
       </ul>
       {!empty && results.length === 0 && (
         <p className="panel-note" role="status">
-          Nothing found
+          {message("search.nothingFound")}
         </p>
       )}
     </div>
