@@ -426,6 +426,83 @@ describe("placement tool", () => {
     ]);
   });
 
+  it("turns the placement preview a half with Shift+R, and the part is placed as it is shown", () => {
+    const { interaction, intents } = withIntents();
+    interaction.setTool({
+      kind: "place",
+      typeId: "dc_voltage_source",
+      rotationDeg: 90,
+    });
+
+    interaction.rotate("half");
+    interaction.pointerDown(at(interaction, { x: 0, y: 6 }));
+
+    expect(intents).toEqual([
+      {
+        kind: "place",
+        typeId: "dc_voltage_source",
+        position: { x: 0, y: 6 },
+        rotationDeg: 270,
+      },
+    ]);
+  });
+
+  it("mirrors the placement preview with M, and mirroring twice shows the part as it was", () => {
+    const { interaction, intents, changes } = withIntents();
+    interaction.setTool({
+      kind: "place",
+      typeId: "dc_voltage_source",
+      rotationDeg: 0,
+    });
+    changes.length = 0;
+
+    interaction.mirror();
+    expect(changes).toContain("tool");
+    expect(interaction.tool).toEqual({
+      kind: "place",
+      typeId: "dc_voltage_source",
+      rotationDeg: 0,
+      mirrored: true,
+    });
+    interaction.pointerDown(at(interaction, { x: 0, y: 6 }));
+    expect(intents).toEqual([
+      {
+        kind: "place",
+        typeId: "dc_voltage_source",
+        position: { x: 0, y: 6 },
+        rotationDeg: 0,
+        mirrored: true,
+      },
+    ]);
+
+    // Mirrored again, the intent carries no flag, as an unmirrored part has no field.
+    intents.length = 0;
+    interaction.mirror();
+    interaction.pointerDown(at(interaction, { x: 0, y: 8 }));
+    expect(intents).toEqual([
+      {
+        kind: "place",
+        typeId: "dc_voltage_source",
+        position: { x: 0, y: 8 },
+        rotationDeg: 0,
+      },
+    ]);
+  });
+
+  it("keeps the mirror of the preview when it is turned", () => {
+    const { interaction } = withIntents();
+    interaction.setTool({
+      kind: "place",
+      typeId: "resistor",
+      rotationDeg: 0,
+      mirrored: true,
+    });
+
+    interaction.rotate();
+
+    expect(interaction.tool).toMatchObject({ rotationDeg: 90, mirrored: true });
+  });
+
   it("returns to Select mode on Escape", () => {
     const { interaction, intents } = withIntents();
     interaction.setTool({ kind: "place", typeId: "resistor", rotationDeg: 0 });

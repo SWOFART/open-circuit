@@ -101,6 +101,48 @@ describe("the pivot", () => {
   });
 });
 
+describe("turning twice", () => {
+  const SECOND = "00000000-0000-4000-8000-0000000000a3";
+  const junctionsAt = (xs: [number, number]): Schematic => ({
+    ...divider,
+    junctions: [
+      { id: JUNCTION, position: { x: xs[0], y: 0 } },
+      { id: SECOND, position: { x: xs[1], y: 0 } },
+    ],
+  });
+  const both = [
+    { kind: "junction", id: JUNCTION },
+    { kind: "junction", id: SECOND },
+  ] as const;
+  const xsOf = (schematic: Schematic) =>
+    schematic.junctions.map((junction) => junction.position.x);
+
+  it.each(["mirror", "half"] as const)(
+    "%s twice is the identity when the center of the bounds is a grid point",
+    (turn) => {
+      const start = junctionsAt([0, 4]);
+      const once = turned(start, both, turn).schematic;
+      const twice = turned(once, both, turn).schematic;
+
+      expect(xsOf(once)).not.toEqual(xsOf(start));
+      expect(xsOf(twice)).toEqual(xsOf(start));
+    },
+  );
+
+  it.each(["mirror", "half"] as const)(
+    "%s twice moves the selection two units when the center is a half-integer, because the pivot is rounded up each time",
+    (turn) => {
+      const start = junctionsAt([0, 3]);
+      const once = turned(start, both, turn).schematic;
+      const twice = turned(once, both, turn).schematic;
+
+      // The bounds [0, 3] turn about 2 to [1, 4]; their center 2.5 is rounded up to 3.
+      expect(xsOf(once).sort((a, b) => a - b)).toEqual([1, 4]);
+      expect(xsOf(twice).sort((a, b) => a - b)).toEqual([2, 5]);
+    },
+  );
+});
+
 describe("every member is carried by the same map", () => {
   const group = [component(R1), component(R2), wire(WIRE_5)];
 
