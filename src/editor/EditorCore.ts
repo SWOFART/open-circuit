@@ -33,6 +33,7 @@ import {
 import type { SelectionTarget } from "./hitTest";
 import { linkedCoil } from "./linkedControls";
 import { operatingTargets } from "./operate";
+import { turnPastePlacement } from "./pasteTurn";
 import { advanceMotorAngle, type RotationDirection } from "./motorRotation";
 import {
   CanvasInteraction,
@@ -622,6 +623,17 @@ export class EditorCore {
 
     if (intent.kind === "clipboard") {
       this.host.onClipboard?.(intent.action, intent.targets);
+      return;
+    }
+
+    if (intent.kind === "turnPaste") {
+      const placement = this.interaction.pastePlacement;
+      const turned = placement
+        ? turnPastePlacement(placement, intent.turn, this.registry)
+        : null;
+      if (turned) {
+        this.interaction.updatePaste(turned);
+      }
       return;
     }
 

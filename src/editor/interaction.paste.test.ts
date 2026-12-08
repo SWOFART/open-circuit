@@ -121,6 +121,38 @@ describe("placing a paste", () => {
     expect(intents).toEqual([]);
   });
 
+  it.each([
+    ["quarter", (interaction: CanvasInteraction) => interaction.rotate()],
+    ["half", (interaction: CanvasInteraction) => interaction.rotate("half")],
+    ["mirror", (interaction: CanvasInteraction) => interaction.mirror()],
+  ] as const)(
+    "asks the host to turn the paste (%s) with R, Shift+R and M, and takes the answer",
+    (turn, press) => {
+      const { interaction, intents } = setup();
+      interaction.startPaste(PLACEMENT);
+
+      press(interaction);
+
+      expect(intents).toEqual([{ kind: "turnPaste", turn }]);
+      // The tool stays, and the host's answer replaces the paste without ending it.
+      const answer = { ...PLACEMENT, anchor: { x: 1, y: 1 } };
+      interaction.updatePaste(answer);
+      expect(interaction.tool).toEqual({ kind: "paste" });
+      expect(interaction.pastePlacement).toEqual(answer);
+    },
+  );
+
+  it("turns nothing when no paste is being placed", () => {
+    const { interaction, intents } = setup();
+
+    interaction.rotate();
+    interaction.mirror();
+    interaction.updatePaste(PLACEMENT);
+
+    expect(intents).toEqual([]);
+    expect(interaction.pastePlacement).toBeNull();
+  });
+
   it("does not move the preview for a right-button press", () => {
     const { interaction, intents } = setup();
     interaction.startPaste(PLACEMENT);

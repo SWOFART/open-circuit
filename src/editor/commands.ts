@@ -169,6 +169,7 @@ export function commandForIntent(
 
   switch (intent.kind) {
     case "probe":
+    case "turnPaste":
       return null;
     case "place":
       return {

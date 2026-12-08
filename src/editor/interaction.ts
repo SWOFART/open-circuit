@@ -229,7 +229,9 @@ export type InteractionIntent =
       readonly kind: "moveNote";
       readonly id: StableId;
       readonly position: GridPoint;
-    };
+    }
+  /** R, Shift+R or M while a paste is placed: the host turns the copy and calls `updatePaste`. */
+  | { readonly kind: "turnPaste"; readonly turn: SelectionTurn };
 
 export type ClipboardAction = "copy" | "cut" | "paste" | "duplicate";
 
@@ -467,6 +469,11 @@ export class CanvasInteraction {
       maxX: Math.max(gesture.start.x, gesture.current.x),
       maxY: Math.max(gesture.start.y, gesture.current.y),
     };
+  }
+
+  /** The paste being placed as a whole, or null. */
+  get pastePlacement(): PastePlacement | null {
+    return this.pasting;
   }
 
   /** The paste being placed, with the move its preview shows now, or null. */
@@ -770,6 +777,15 @@ export class CanvasInteraction {
    */
   startPaste(placement: PastePlacement): void {
     this.setTool({ kind: "paste" });
+    this.pasting = placement;
+    this.onChange("preview");
+  }
+
+  /** Replaces the paste being placed (the host turned or mirrored it); the tool stays. */
+  updatePaste(placement: PastePlacement): void {
+    if (this.currentTool.kind !== "paste" || !this.pasting) {
+      return;
+    }
     this.pasting = placement;
     this.onChange("preview");
   }
@@ -1535,6 +1551,11 @@ export class CanvasInteraction {
    * the selection as a whole about its pivot (stage 16 contract, section 5.1).
    */
   rotate(turn: "quarter" | "half" = "quarter"): void {
+    if (this.currentTool.kind === "paste") {
+      this.turnPaste(turn);
+      return;
+    }
+
     if (this.currentTool.kind === "place") {
       this.currentTool = {
         ...this.currentTool,
@@ -1554,6 +1575,11 @@ export class CanvasInteraction {
    * (section 5.2). A part placed from the preview comes out as the preview shows it.
    */
   mirror(): void {
+    if (this.currentTool.kind === "paste") {
+      this.turnPaste("mirror");
+      return;
+    }
+
     if (this.currentTool.kind === "place") {
       this.currentTool = {
         ...this.currentTool,
@@ -1564,6 +1590,13 @@ export class CanvasInteraction {
     }
 
     this.turnSelection("mirror");
+  }
+
+  /** A turn of the paste being placed: the host turns the copy and answers with `updatePaste`. */
+  private turnPaste(turn: SelectionTurn): void {
+    if (this.pasting) {
+      this.onIntent({ kind: "turnPaste", turn });
+    }
   }
 
   private turnSelection(turn: SelectionTurn): void {
