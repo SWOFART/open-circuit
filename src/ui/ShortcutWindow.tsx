@@ -75,18 +75,20 @@ export function ShortcutWindow({ platform, onClose }: ShortcutWindowProps) {
         aria-labelledby="shortcut-window-title"
         onKeyDown={onKeyDown}
       >
-        <h2 id="shortcut-window-title">Keyboard shortcuts</h2>
+        <h2 id="shortcut-window-title">{message("shortcuts.title")}</h2>
         <div
           className="shortcut-groups"
           tabIndex={0}
           role="region"
-          aria-label="Shortcuts by group"
+          aria-label={message("shortcuts.groupsLabel")}
         >
           {SHORTCUT_GROUPS.map((group) => {
             const entries = shortcutsInGroup(group);
             return entries.length === 0 ? null : (
               <section key={group} aria-labelledby={`shortcut-group-${group}`}>
-                <h3 id={`shortcut-group-${group}`}>{group}</h3>
+                <h3 id={`shortcut-group-${group}`}>
+                  {message(`shortcuts.group.${group}`)}
+                </h3>
                 <dl>
                   {entries.map((entry) => (
                     <div key={entry.id} className="shortcut-entry">
@@ -94,7 +96,7 @@ export function ShortcutWindow({ platform, onClose }: ShortcutWindowProps) {
                       <dd>
                         {shortcutKeys(entry, platform).map((keys, index) => (
                           <span key={keys}>
-                            {index > 0 && " or "}
+                            {index > 0 && message("shortcuts.or")}
                             <kbd>{keys}</kbd>
                           </span>
                         ))}
@@ -113,7 +115,7 @@ export function ShortcutWindow({ platform, onClose }: ShortcutWindowProps) {
             className="toolbar-button"
             onClick={onClose}
           >
-            Close
+            {message("shortcuts.close")}
           </button>
         </div>
       </section>
