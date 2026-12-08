@@ -231,6 +231,7 @@ function applyLabelledCommand(
           typeId: command.typeId,
           position: command.position,
           rotationDeg: command.rotationDeg,
+          ...(command.mirrored === true ? { mirrored: true } : {}),
           parameters: defaultParameters(catalog, command.typeId),
           ...(command.driverCoilId
             ? { driverCoilId: command.driverCoilId }

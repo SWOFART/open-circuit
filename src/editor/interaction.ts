@@ -83,6 +83,8 @@ export type EditorTool =
       readonly kind: "place";
       readonly typeId: ComponentTypeId;
       readonly rotationDeg: Rotation;
+      /** The part is placed mirrored about the vertical axis of its symbol (stage 16, 5.2). */
+      readonly mirrored?: boolean;
     }
   | { readonly kind: "wire" }
   | { readonly kind: "junction" }
@@ -125,6 +127,7 @@ export type InteractionIntent =
       readonly typeId: ComponentTypeId;
       readonly position: GridPoint;
       readonly rotationDeg: Rotation;
+      readonly mirrored?: boolean;
     }
   | {
       readonly kind: "move";
@@ -861,6 +864,7 @@ export class CanvasInteraction {
           typeId: this.currentTool.typeId,
           position: at,
           rotationDeg: this.currentTool.rotationDeg,
+          ...(this.currentTool.mirrored === true ? { mirrored: true } : {}),
         });
         return false;
       case "wire":
@@ -1545,8 +1549,20 @@ export class CanvasInteraction {
     this.turnSelection(turn);
   }
 
-  /** M: mirrors the selection about the vertical axis of its pivot (section 5.2). */
+  /**
+   * M: mirrors the placement preview, or the selection about the vertical axis of its pivot
+   * (section 5.2). A part placed from the preview comes out as the preview shows it.
+   */
   mirror(): void {
+    if (this.currentTool.kind === "place") {
+      this.currentTool = {
+        ...this.currentTool,
+        mirrored: this.currentTool.mirrored !== true,
+      };
+      this.onChange("tool");
+      return;
+    }
+
     this.turnSelection("mirror");
   }
 

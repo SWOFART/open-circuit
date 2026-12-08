@@ -881,7 +881,12 @@ export class EditorCore {
     switch (tool.kind) {
       case "place":
         for (const shape of buildScene(
-          placementPreviewSchematic(tool.typeId, point, tool.rotationDeg),
+          placementPreviewSchematic(
+            tool.typeId,
+            point,
+            tool.rotationDeg,
+            tool.mirrored === true,
+          ),
           this.registry,
         ).shapes) {
           this.tracePreviewShape(shape, view);

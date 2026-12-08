@@ -261,6 +261,45 @@ describe("previews", () => {
     });
     expect(preview.wires).toEqual([]);
   });
+
+  it("draws a mirrored placement preview with the mirror flag, and an unmirrored one without a field", () => {
+    const mirrored = placementPreviewSchematic(
+      "resistor",
+      { x: 0, y: 0 },
+      90,
+      true,
+    );
+    const plain = placementPreviewSchematic("resistor", { x: 0, y: 0 }, 90);
+
+    expect(mirrored.components[0]).toMatchObject({ mirrored: true });
+    expect("mirrored" in plain.components[0]!).toBe(false);
+    // The same intent as a command: placed as the preview shows it.
+    expect(
+      commandForIntent(
+        {
+          kind: "place",
+          typeId: "resistor",
+          position: { x: 0, y: 0 },
+          rotationDeg: 90,
+          mirrored: true,
+        },
+        schematic,
+        symbols,
+      ),
+    ).toMatchObject({ kind: "placeComponent", mirrored: true });
+    expect(
+      commandForIntent(
+        {
+          kind: "place",
+          typeId: "resistor",
+          position: { x: 0, y: 0 },
+          rotationDeg: 90,
+        },
+        schematic,
+        symbols,
+      ),
+    ).not.toHaveProperty("mirrored");
+  });
 });
 
 describe("drag previews of wires and markers", () => {

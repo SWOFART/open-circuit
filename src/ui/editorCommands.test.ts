@@ -120,6 +120,35 @@ describe("applying canvas commands to the document", () => {
     },
   );
 
+  it.each([true, false])(
+    "places a part with mirrored %s, and without the field when it is not mirrored",
+    (mirrored) => {
+      const store = createStore();
+
+      applyEditorCommand(
+        store,
+        {
+          kind: "placeComponent",
+          typeId: "resistor",
+          position: { x: 30, y: 0 },
+          rotationDeg: 0,
+          ...(mirrored ? { mirrored: true } : {}),
+        },
+        catalog,
+      );
+
+      const placed = store
+        .getState()
+        .schematic.components.find((item) => item.position.x === 30);
+      if (!placed) throw new Error("not placed");
+      if (mirrored) {
+        expect(placed).toHaveProperty("mirrored", true);
+      } else {
+        expect(placed).not.toHaveProperty("mirrored");
+      }
+    },
+  );
+
   it("cannot place before the catalog has loaded", () => {
     const store = createStore();
     const before = store.getState().schematic;

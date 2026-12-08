@@ -32,6 +32,8 @@ export type EditorCommand =
       readonly driverCoilId?: StableId;
       readonly position: GridPoint;
       readonly rotationDeg: Rotation;
+      /** Placed mirrored; left out for an unmirrored part, as in the saved file. */
+      readonly mirrored?: boolean;
     }
   | {
       readonly kind: "transformComponent";
@@ -174,6 +176,7 @@ export function commandForIntent(
         typeId: intent.typeId,
         position: intent.position,
         rotationDeg: intent.rotationDeg,
+        ...(intent.mirrored === true ? { mirrored: true } : {}),
       };
     case "move": {
       const component = find(intent.componentId);
@@ -488,6 +491,7 @@ export function placementPreviewSchematic(
   typeId: ComponentTypeId,
   position: GridPoint,
   rotationDeg: Rotation,
+  mirrored = false,
 ): Schematic {
   // Parameters are irrelevant to drawing; the placed component gets the
   // catalog defaults from the host.
@@ -496,6 +500,7 @@ export function placementPreviewSchematic(
     typeId,
     position,
     rotationDeg,
+    ...(mirrored ? { mirrored: true } : {}),
     parameters: {},
   } as unknown as ComponentSpec;
 
