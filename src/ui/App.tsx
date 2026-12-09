@@ -23,6 +23,7 @@ import { WireDocumentationPanel } from "./WireDocumentationPanel";
 import { DrawingDocumentationPanel } from "./DrawingDocumentationPanel";
 import { sheetBounds } from "../editor/sheetRules";
 import { addedObjects } from "../editor/clipboard";
+import { flaggedObjectIds } from "../editor/flaggedObjects";
 import type { SelectionTarget } from "../editor/hitTest";
 import type {
   ClipboardAction,
@@ -999,38 +1000,10 @@ export function App({
     }
   }, [state.run, runningMotorSnapshot, state.paused]);
 
-  const flaggedObjects = useMemo(() => {
-    const ids = new Set<StableId>();
-    for (const { references } of state.diagnostics) {
-      for (const reference of references) {
-        switch (reference.kind) {
-          case "component":
-          case "pin":
-            ids.add(reference.componentId);
-            break;
-          case "wire":
-            ids.add(reference.wireId);
-            break;
-          case "junction":
-            ids.add(reference.junctionId);
-            break;
-          case "referenceMarker":
-            ids.add(reference.referenceMarkerId);
-            break;
-          case "rail":
-            ids.add(reference.railId);
-            break;
-          case "terminal":
-            ids.add(reference.terminalId);
-            break;
-          case "note":
-            ids.add(reference.noteId);
-            break;
-        }
-      }
-    }
-    return ids;
-  }, [state.diagnostics]);
+  const flaggedObjects = useMemo(
+    () => flaggedObjectIds(state.diagnostics),
+    [state.diagnostics],
+  );
   useEffect(() => {
     editorRef.current?.setFlaggedObjects(flaggedObjects);
   }, [flaggedObjects]);

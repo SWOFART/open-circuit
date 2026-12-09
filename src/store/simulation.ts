@@ -1075,7 +1075,14 @@ export class SimulationController {
         this.setState({
           updating: false,
           run: settledRun,
-          diagnostics: result.diagnostics,
+          // A refusal of a stale revision or run says nothing about the circuit: it must not wipe
+          // the marks of the diagnostics that still hold.
+          diagnostics: result.diagnostics.every(
+            ({ code }) =>
+              code === "StaleDocumentRevision" || code === "StaleRun",
+          )
+            ? this.state.diagnostics
+            : result.diagnostics,
           error: null,
           refusedUpdate: true,
         });
