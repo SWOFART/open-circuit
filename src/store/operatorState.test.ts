@@ -255,6 +255,89 @@ describe("moving a switch or a push button", () => {
     expect(controller.getState().run?.documentRevision).toBe("rev-3");
   });
 
+  it("coalesces a burst of clicks on a switch: ten rapid changes send at most the first and the last", async () => {
+    const adapter = adapterFor();
+    const controller = controllerFor(adapter);
+    await controller.start(schematic);
+
+    // The engine is busy with the first request while the other nine are made.
+    const requests = Array.from({ length: 10 }, (_, index) =>
+      controller.setOperatorState(SWITCH, index % 2 === 0 ? "closed" : "open"),
+    );
+    await Promise.all(requests);
+
+    const positions = adapter.operatorRequests.map(
+      (request) => request.position,
+    );
+    expect(positions.length).toBeLessThanOrEqual(2);
+    // The first is sent at once; the last request wins over the eight waiting between.
+    expect(positions[0]).toBe("closed");
+    expect(positions.at(-1)).toBe("open");
+  });
+
+  it("does not queue a position again when it is already the last one waiting for the part", async () => {
+    const adapter = adapterFor();
+    const controller = controllerFor(adapter);
+    await controller.start(schematic);
+
+    const all = [
+      controller.setOperatorState(BUTTON, "pressed"),
+      controller.setOperatorState(BUTTON, "pressed"),
+      controller.setOperatorState(BUTTON, "pressed"),
+      controller.setOperatorState(BUTTON, "released"),
+      controller.setOperatorState(BUTTON, "released"),
+    ];
+    await Promise.all(all);
+
+    // The first press is in flight and no longer waiting, so the second is queued behind it (a
+    // harmless repeat, the engine reports no change); the third press and the second release
+    // are the last waiting request already and add nothing.
+    expect(adapter.operatorRequests.map((request) => request.position)).toEqual(
+      ["pressed", "pressed", "released"],
+    );
+  });
+
+  it("keeps every press and every release of a button that is pressed again", async () => {
+    const adapter = adapterFor();
+    const controller = controllerFor(adapter);
+    await controller.start(schematic);
+
+    await Promise.all([
+      controller.setOperatorState(BUTTON, "pressed"),
+      controller.setOperatorState(BUTTON, "released"),
+      controller.setOperatorState(BUTTON, "pressed"),
+      controller.setOperatorState(BUTTON, "released"),
+    ]);
+
+    expect(adapter.operatorRequests.map((request) => request.position)).toEqual(
+      ["pressed", "released", "pressed", "released"],
+    );
+  });
+
+  it("coalesces each part on its own: a waiting request of another part is not touched", async () => {
+    const adapter = adapterFor();
+    const controller = controllerFor(adapter);
+    await controller.start(schematic);
+
+    await Promise.all([
+      controller.setOperatorState(BUTTON, "pressed"),
+      controller.setOperatorState(SWITCH, "closed"),
+      controller.setOperatorState(SWITCH, "open"),
+      controller.setOperatorState(BUTTON, "released"),
+    ]);
+
+    expect(
+      adapter.operatorRequests.map((request) => [
+        request.componentId,
+        request.position,
+      ]),
+    ).toEqual([
+      [BUTTON, "pressed"],
+      [SWITCH, "open"],
+      [BUTTON, "released"],
+    ]);
+  });
+
   it("keeps the shown position when the engine refuses a request", async () => {
     const adapter = adapterFor({
       answer: () => ({ status: "failure", diagnostics: [refusal] }),
