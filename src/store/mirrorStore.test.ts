@@ -135,4 +135,26 @@ describe("the flag and the clipboard", () => {
       "mirrored",
     );
   });
+
+  it("a paste of a part whose copy says mirrored false (a paste mirrored twice) writes no flag", () => {
+    const store = createStore();
+    const copy = copySelection(
+      store.getState().schematic,
+      [{ kind: "component", id: R1 }],
+      symbols,
+    )!;
+    const unmirrored = {
+      ...copy,
+      components: copy.components.map((part) => ({
+        ...part,
+        mirrored: false,
+      })),
+    };
+
+    store.pasteClipboard(unmirrored, { x: 0, y: 6 }, catalog);
+
+    expect(JSON.stringify(store.getState().schematic)).not.toContain(
+      "mirrored",
+    );
+  });
 });
