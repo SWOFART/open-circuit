@@ -125,7 +125,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           cargo test -p open-circuit-engine --test stage_6_contactor --test three_terminal_motor --test wire_potential --test relay_starter_stop
-          cargo test -p open-circuit-app --test stage6_acceptance --test stage6_session --test example_library
+          cargo test -p open-circuit-app --test stage6_acceptance --test stage6_session --test example_library --test operator_latency
           pnpm exec vitest run src/store/bundledExampleFrames.test.ts src/store/stage6Drawing.test.ts src/store/stage6EndToEnd.test.tsx src/store/stage6Session.test.ts src/editor/linkedControls.test.ts src/editor/scene.test.ts src/ui/panels.test.tsx src/ui/stage10Panels.test.tsx src/store/runStopped.test.tsx
 
       - name: Check generated TypeScript types are current

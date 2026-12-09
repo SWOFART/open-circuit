@@ -369,6 +369,18 @@ export interface OperatorUpdate {
 
 type QueuedUpdate = ParameterUpdate | OperatorUpdate;
 
+/**
+ * The positions a switch is put in (an absolute choice): of two waiting for one part, only the
+ * last matters. A press, a release, a latch and a reset are events, and are all kept.
+ */
+const SWITCH_POSITIONS: ReadonlySet<OperatorPosition> = new Set([
+  "open",
+  "closed",
+  "left",
+  "center",
+  "right",
+]);
+
 function isOperatorUpdate(update: QueuedUpdate): update is OperatorUpdate {
   return "position" in update;
 }
@@ -608,10 +620,13 @@ export class SimulationController {
 
   /**
    * Requests a position for a switch or a push button of the active run. Requests are sent
-   * in the order they were made and are never merged: a press followed by a release is two
-   * requests. Resolves once this request, and any made while it was in flight, has been
-   * answered. The displayed position is whatever the engine last reported, so a refused
-   * request needs no undoing.
+   * in the order they were made, and a press followed by a release is two requests, never
+   * merged. Requests for one part that are still waiting are coalesced, so a burst of clicks
+   * while the engine is busy is not replayed afterwards: a position that is already the last one
+   * waiting for the part is not queued again, and a position of a switch (open, closed, left,
+   * center, right) replaces a waiting one of the same part, the last wins. Resolves once this
+   * request, and any made while it was in flight, has been answered. The displayed position is
+   * whatever the engine last reported, so a refused request needs no undoing.
    */
   setOperatorState(
     componentId: StableId,
@@ -619,6 +634,27 @@ export class SimulationController {
   ): Promise<void> {
     if (this.disposed) {
       return Promise.resolve();
+    }
+
+    let waiting: [string, OperatorUpdate] | null = null;
+    for (const [key, update] of this.pending) {
+      if (isOperatorUpdate(update) && update.componentId === componentId) {
+        waiting = [key, update];
+      }
+    }
+    if (waiting) {
+      const [key, update] = waiting;
+      if (update.position === position) {
+        // Already the last request waiting for this part: nothing to add.
+        return this.drain ?? Promise.resolve();
+      }
+      if (
+        SWITCH_POSITIONS.has(update.position) &&
+        SWITCH_POSITIONS.has(position)
+      ) {
+        this.pending.set(key, { componentId, position });
+        return this.drain ?? Promise.resolve();
+      }
     }
 
     this.operatorSequence += 1;
