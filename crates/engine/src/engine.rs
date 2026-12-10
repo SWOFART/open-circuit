@@ -2320,7 +2320,17 @@ fn wire_reference_nodes(
     island_reference: usize,
     solver_domains: &HashMap<usize, usize>,
 ) -> HashMap<usize, usize> {
-    let adjacency = device_adjacency(specs, mode, node_count, false);
+    // A control coil is no path of supply for the display: the wires beyond it have no source of
+    // their own, and when a button opens the circuit of a coil that still carries current its
+    // flyback voltage through the leakage of the open contacts (4 kV for a few microseconds, a
+    // mean square the 10 ms detector keeps for about 150 ms) lit the wires of the coil as if they
+    // were supplied (issue 445).
+    let supply_specs = specs
+        .iter()
+        .copied()
+        .filter(|spec| !matches!(spec.model, DeviceModel::ControlCoil { .. }))
+        .collect::<Vec<_>>();
+    let adjacency = device_adjacency(&supply_specs, mode, node_count, false);
     let mut sources = HashSet::new();
     let mut neutrals = HashSet::new();
     for spec in specs {
