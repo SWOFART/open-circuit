@@ -358,6 +358,44 @@ describe("moving a switch or a push button", () => {
     expect(state.updating).toBe(false);
   });
 
+  it("keeps the diagnostics that hold when a click is refused for a stale revision", async () => {
+    const standing: Diagnostic = {
+      code: "NoEarthPath",
+      severity: "warning",
+      localizationKey: "diagnostic.noEarthPath",
+      references: [{ kind: "component", componentId: RESISTOR }],
+    };
+    const stale: Diagnostic = {
+      code: "StaleDocumentRevision",
+      severity: "error",
+      localizationKey: "diagnostic.staleDocumentRevision",
+      references: [],
+    };
+    let calls = 0;
+    const adapter = adapterFor({
+      answer: () => {
+        calls += 1;
+        return calls === 1
+          ? {
+              status: "success",
+              internalSubsteps: 1,
+              snapshot: snapshot("rev-2", 1n, true, false),
+              diagnostics: [standing],
+            }
+          : { status: "failure", diagnostics: [stale] };
+      },
+    });
+    const controller = controllerFor(adapter);
+    await controller.start(schematic);
+
+    await controller.setOperatorState(SWITCH, "closed");
+    expect(controller.getState().diagnostics).toEqual([standing]);
+    await controller.setOperatorState(SWITCH, "open");
+
+    expect(controller.getState().refusedUpdate).toBe(true);
+    expect(controller.getState().diagnostics).toEqual([standing]);
+  });
+
   it("does not show an answer that belongs to another run", async () => {
     const adapter = adapterFor({
       answer: (request) => ({
