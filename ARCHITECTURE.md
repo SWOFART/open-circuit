@@ -217,6 +217,14 @@ The owner-approved #118 correction adds a finite, stamp-derived floating-point
 evaluation allowance to residual tests; it keeps physical scales, fixed tolerances,
 model equations and fixture accuracy targets unchanged.
 
+Issue 445 adds the error of the stored potentials to that allowance (the machine epsilon times the
+largest potential, times the conductances of the node row): a settled solution on a node tied by a
+10 S contact could miss the femtoampere floor by rounding alone and stop the run with
+`NonConvergence`. The same issue reads the leakage drift of motor windings in the initial-state
+check (`InconsistentState`) against a tolerance relative to at least one ampere, as its rounding
+term already was. The fixed floors, the update test and the model equations are unchanged
+(`docs/contracts/stage-7-nonlinear-circuits.md`).
+
 ### 3.6 Events: relays, burn-out, fuses
 
 Non-smooth behavior lives in state machines around the solver:
