@@ -1,0 +1,1840 @@
+{
+  "schematic": {
+    "schemaVersion": 4,
+    "components": [
+      {
+        "typeId": "three_phase_source_star",
+        "id": "f5418f3e-16c1-449b-86f1-49c4688d1c64",
+        "position": {
+          "x": -1,
+          "y": -4
+        },
+        "rotationDeg": 0,
+        "distributedTerminals": {
+          "l1": {
+            "x": -1,
+            "y": -4
+          },
+          "l2": {
+            "x": -1,
+            "y": -2
+          },
+          "l3": {
+            "x": -1,
+            "y": 0
+          },
+          "n": {
+            "x": -1,
+            "y": 2
+          }
+        },
+        "parameters": {
+          "phaseVoltageRmsVolts": 230,
+          "frequencyHz": 50,
+          "phaseOffsetDegrees": 0,
+          "internalResistanceOhms": 0.1,
+          "reversedSequence": 0
+        }
+      },
+      {
+        "typeId": "control_coil",
+        "id": "512d5bb7-bb18-46c2-bb10-b9e6e721b9c8",
+        "position": {
+          "x": 27,
+          "y": 12
+        },
+        "rotationDeg": 0,
+        "parameters": {
+          "coilResistanceOhms": 100,
+          "coilInductanceHenries": 0.5,
+          "pickupCurrentAmps": 0.04,
+          "dropoutCurrentAmps": 0.02
+        }
+      },
+      {
+        "typeId": "driven_contact_no",
+        "id": "9bfa1f6d-e38c-4880-b48f-f5af367a1724",
+        "position": {
+          "x": 10,
+          "y": 5
+        },
+        "rotationDeg": 0,
+        "driverCoilId": "512d5bb7-bb18-46c2-bb10-b9e6e721b9c8",
+        "parameters": {
+          "closedContactResistanceOhms": 0.1
+        }
+      },
+      {
+        "typeId": "driven_contact_no",
+        "id": "c64e38f4-0805-4e00-adc4-b1dcda1128ea",
+        "position": {
+          "x": 12,
+          "y": 5
+        },
+        "rotationDeg": 0,
+        "driverCoilId": "512d5bb7-bb18-46c2-bb10-b9e6e721b9c8",
+        "parameters": {
+          "closedContactResistanceOhms": 0.1
+        }
+      },
+      {
+        "typeId": "driven_contact_no",
+        "id": "18713cb3-a65d-42df-9224-6bf877588269",
+        "position": {
+          "x": 14,
+          "y": 5
+        },
+        "rotationDeg": 0,
+        "driverCoilId": "512d5bb7-bb18-46c2-bb10-b9e6e721b9c8",
+        "parameters": {
+          "closedContactResistanceOhms": 0.1
+        }
+      },
+      {
+        "typeId": "push_button_no",
+        "id": "8e59110b-927b-40bc-a519-24fa01eb4075",
+        "position": {
+          "x": 27,
+          "y": 5
+        },
+        "rotationDeg": 90,
+        "parameters": {
+          "closedResistanceOhms": 0.01
+        }
+      },
+      {
+        "typeId": "driven_contact_no",
+        "id": "9440ae48-44d6-4f08-b7b2-85b17ce199a2",
+        "position": {
+          "x": 32,
+          "y": 5
+        },
+        "rotationDeg": 0,
+        "driverCoilId": "512d5bb7-bb18-46c2-bb10-b9e6e721b9c8",
+        "parameters": {
+          "closedContactResistanceOhms": 0.1
+        }
+      },
+      {
+        "typeId": "push_button_nc",
+        "id": "21062168-5bba-4d57-84bf-cb57e140544f",
+        "position": {
+          "x": 27,
+          "y": -1
+        },
+        "rotationDeg": 90,
+        "parameters": {
+          "closedResistanceOhms": 0.01
+        }
+      },
+      {
+        "typeId": "control_coil",
+        "id": "b29321ce-f1e1-4055-9e7d-04667ebc8d46",
+        "position": {
+          "x": 36,
+          "y": 12
+        },
+        "rotationDeg": 0,
+        "parameters": {
+          "coilResistanceOhms": 100,
+          "coilInductanceHenries": 0.5,
+          "pickupCurrentAmps": 0.04,
+          "dropoutCurrentAmps": 0.02
+        }
+      },
+      {
+        "typeId": "push_button_no",
+        "id": "51253a98-86d0-4898-839b-8cde0a43c5ad",
+        "position": {
+          "x": 36,
+          "y": 5
+        },
+        "rotationDeg": 90,
+        "parameters": {
+          "closedResistanceOhms": 0.01
+        }
+      },
+      {
+        "typeId": "driven_contact_no",
+        "id": "85d951b9-e7d1-4516-8226-2fdb4e6a3998",
+        "position": {
+          "x": 41,
+          "y": 5
+        },
+        "rotationDeg": 0,
+        "driverCoilId": "b29321ce-f1e1-4055-9e7d-04667ebc8d46",
+        "parameters": {
+          "closedContactResistanceOhms": 0.1
+        }
+      },
+      {
+        "typeId": "push_button_nc",
+        "id": "a77b800b-1120-4d32-a8e2-341586bda9aa",
+        "position": {
+          "x": 36,
+          "y": -1
+        },
+        "rotationDeg": 90,
+        "parameters": {
+          "closedResistanceOhms": 0.01
+        }
+      },
+      {
+        "typeId": "driven_contact_no",
+        "id": "abd076e5-3680-41bd-a60d-70da93fa3552",
+        "position": {
+          "x": 17,
+          "y": 5
+        },
+        "rotationDeg": 0,
+        "driverCoilId": "b29321ce-f1e1-4055-9e7d-04667ebc8d46",
+        "parameters": {
+          "closedContactResistanceOhms": 0.1
+        }
+      },
+      {
+        "typeId": "driven_contact_no",
+        "id": "4cf0628c-ab87-4f41-81d1-6ca2cad3a78e",
+        "position": {
+          "x": 19,
+          "y": 5
+        },
+        "rotationDeg": 0,
+        "driverCoilId": "b29321ce-f1e1-4055-9e7d-04667ebc8d46",
+        "parameters": {
+          "closedContactResistanceOhms": 0.1
+        }
+      },
+      {
+        "typeId": "driven_contact_no",
+        "id": "7b84aada-3258-4466-aa66-2e886fa07615",
+        "position": {
+          "x": 21,
+          "y": 5
+        },
+        "rotationDeg": 0,
+        "driverCoilId": "b29321ce-f1e1-4055-9e7d-04667ebc8d46",
+        "parameters": {
+          "closedContactResistanceOhms": 0.1
+        }
+      },
+      {
+        "typeId": "driven_contact_nc",
+        "id": "cf83adf6-d412-4d36-91b5-c84c70e3f324",
+        "position": {
+          "x": 27,
+          "y": 9
+        },
+        "rotationDeg": 0,
+        "driverCoilId": "b29321ce-f1e1-4055-9e7d-04667ebc8d46",
+        "parameters": {
+          "closedContactResistanceOhms": 0.1
+        }
+      },
+      {
+        "typeId": "driven_contact_nc",
+        "id": "716497cd-db0c-4c3d-ae28-72ff15c7aa22",
+        "position": {
+          "x": 36,
+          "y": 9
+        },
+        "rotationDeg": 0,
+        "driverCoilId": "512d5bb7-bb18-46c2-bb10-b9e6e721b9c8",
+        "parameters": {
+          "closedContactResistanceOhms": 0.1
+        }
+      },
+      {
+        "typeId": "switch_spst",
+        "id": "c730030a-c9c0-4a24-a2d6-2af765a11bdd",
+        "position": {
+          "x": -18,
+          "y": 11
+        },
+        "rotationDeg": 90,
+        "parameters": {
+          "closedResistanceOhms": 0.01
+        }
+      },
+      {
+        "typeId": "switch_spst",
+        "id": "79ecc0e3-50b2-4c85-ba60-213461ba30ca",
+        "position": {
+          "x": -14,
+          "y": 11
+        },
+        "rotationDeg": 90,
+        "parameters": {
+          "closedResistanceOhms": 0.01
+        }
+      },
+      {
+        "typeId": "induction_motor_three_terminal",
+        "id": "acb1028c-7b49-4294-b259-e3fe0549b8ba",
+        "position": {
+          "x": -16,
+          "y": 22
+        },
+        "rotationDeg": 0,
+        "parameters": {
+          "statorResistanceOhms": 1,
+          "rotorResistanceOhms": 1,
+          "statorLeakageHenries": 0.005,
+          "rotorLeakageHenries": 0.005,
+          "magnetizingHenries": 0.1,
+          "polePairs": 2,
+          "rotorInertiaKilogramMetersSquared": 0.02,
+          "viscousFrictionNewtonMeterSecondsPerRadian": 0.01,
+          "loadTorqueNewtonMeters": 0,
+          "windingConnection": 0,
+          "frequencyHz": 50,
+          "touchVoltageLimitVolts": 50
+        }
+      },
+      {
+        "typeId": "induction_motor_three_terminal",
+        "id": "dfbd9c37-75dc-44e8-a24a-984fd6f2be8d",
+        "position": {
+          "x": 12,
+          "y": 13
+        },
+        "rotationDeg": 0,
+        "parameters": {
+          "statorResistanceOhms": 1,
+          "rotorResistanceOhms": 1,
+          "statorLeakageHenries": 0.005,
+          "rotorLeakageHenries": 0.005,
+          "magnetizingHenries": 0.1,
+          "polePairs": 2,
+          "rotorInertiaKilogramMetersSquared": 0.02,
+          "viscousFrictionNewtonMeterSecondsPerRadian": 0.1,
+          "loadTorqueNewtonMeters": 0,
+          "windingConnection": 0,
+          "frequencyHz": 50,
+          "touchVoltageLimitVolts": 50
+        }
+      },
+      {
+        "typeId": "lamp",
+        "id": "743b0e74-394f-41fc-943a-0010e47343b4",
+        "position": {
+          "x": 48,
+          "y": 5
+        },
+        "rotationDeg": 90,
+        "parameters": {
+          "resistanceOhms": 120
+        }
+      },
+      {
+        "typeId": "lamp",
+        "id": "db25cb72-b8e7-4e14-8015-f9023d74aa3a",
+        "position": {
+          "x": 51,
+          "y": 5
+        },
+        "rotationDeg": 90,
+        "parameters": {
+          "resistanceOhms": 120
+        }
+      },
+      {
+        "typeId": "driven_contact_no",
+        "id": "5da1185d-5aac-4474-afa2-c151f77799a0",
+        "position": {
+          "x": 48,
+          "y": 2
+        },
+        "rotationDeg": 0,
+        "driverCoilId": "512d5bb7-bb18-46c2-bb10-b9e6e721b9c8",
+        "parameters": {
+          "closedContactResistanceOhms": 0.1
+        }
+      },
+      {
+        "typeId": "driven_contact_no",
+        "id": "60d8b04a-b132-47d7-a3f0-54848668e166",
+        "position": {
+          "x": 51,
+          "y": 2
+        },
+        "rotationDeg": 0,
+        "driverCoilId": "b29321ce-f1e1-4055-9e7d-04667ebc8d46",
+        "parameters": {
+          "closedContactResistanceOhms": 0.1
+        }
+      },
+      {
+        "typeId": "push_button_nc",
+        "id": "5ab96297-5947-46d9-9353-bd6cb865b30e",
+        "position": {
+          "x": 24,
+          "y": -4
+        },
+        "rotationDeg": 0,
+        "parameters": {
+          "closedResistanceOhms": 0.01
+        }
+      },
+      {
+        "typeId": "switch_spst",
+        "id": "7a173685-309d-4e18-bdfa-98f1e84bc654",
+        "position": {
+          "x": -16,
+          "y": 11
+        },
+        "rotationDeg": 90,
+        "parameters": {
+          "closedResistanceOhms": 0.01
+        }
+      }
+    ],
+    "wires": [
+      {
+        "id": "578b36a6-1b28-4cd1-aa83-1bb4c85f81a8",
+        "points": [
+          {
+            "x": -1,
+            "y": -4
+          },
+          {
+            "x": 1,
+            "y": -4
+          }
+        ]
+      },
+      {
+        "id": "c5c57bdf-a7c7-4dc4-8f04-a3051a247f16",
+        "points": [
+          {
+            "x": -1,
+            "y": -2
+          },
+          {
+            "x": 1,
+            "y": -2
+          }
+        ]
+      },
+      {
+        "id": "577ab4ce-8e56-4710-89fc-4302c3d05f17",
+        "points": [
+          {
+            "x": -1,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          }
+        ]
+      },
+      {
+        "id": "8b799594-b42f-484c-afab-ca75ef31b0a3",
+        "points": [
+          {
+            "x": -1,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          }
+        ]
+      },
+      {
+        "id": "4dcb1f9c-af01-445e-9343-428a679035d8",
+        "points": [
+          {
+            "x": 10,
+            "y": 4
+          },
+          {
+            "x": 10,
+            "y": -4
+          },
+          {
+            "x": 1,
+            "y": -4
+          }
+        ]
+      },
+      {
+        "id": "8074ab06-8315-476e-b878-f08c70b3eea4",
+        "points": [
+          {
+            "x": 1,
+            "y": -2
+          },
+          {
+            "x": 12,
+            "y": -2
+          },
+          {
+            "x": 12,
+            "y": 4
+          }
+        ]
+      },
+      {
+        "id": "02e9bb80-a25e-4320-9317-5a3982eb35fc",
+        "points": [
+          {
+            "x": 14,
+            "y": 4
+          },
+          {
+            "x": 14,
+            "y": 0
+          },
+          {
+            "x": 15,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          }
+        ]
+      },
+      {
+        "id": "84f3a7a8-a0be-4db6-a404-3035dec1ec2b",
+        "points": [
+          {
+            "x": 27,
+            "y": 3
+          },
+          {
+            "x": 32,
+            "y": 3
+          },
+          {
+            "x": 32,
+            "y": 4
+          }
+        ]
+      },
+      {
+        "id": "357a7540-2e40-4f26-a9dc-fd3385f33c25",
+        "points": [
+          {
+            "x": 32,
+            "y": 6
+          },
+          {
+            "x": 32,
+            "y": 7
+          },
+          {
+            "x": 27,
+            "y": 7
+          },
+          {
+            "x": 27,
+            "y": 6
+          }
+        ]
+      },
+      {
+        "id": "fa69fab3-1d21-4544-a3eb-bdbf286b3bed",
+        "points": [
+          {
+            "x": 27,
+            "y": 0
+          },
+          {
+            "x": 27,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "id": "b71c2eb9-eb9a-4c5f-a91f-69d21ff93065",
+        "points": [
+          {
+            "x": 27,
+            "y": 4
+          },
+          {
+            "x": 27,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "id": "d2a78619-4900-4378-b6fe-04de2c25455e",
+        "points": [
+          {
+            "x": 36,
+            "y": 3
+          },
+          {
+            "x": 41,
+            "y": 3
+          },
+          {
+            "x": 41,
+            "y": 4
+          }
+        ]
+      },
+      {
+        "id": "24b033a0-3045-475f-9807-99a6f2367d50",
+        "points": [
+          {
+            "x": 41,
+            "y": 6
+          },
+          {
+            "x": 41,
+            "y": 7
+          },
+          {
+            "x": 36,
+            "y": 7
+          },
+          {
+            "x": 36,
+            "y": 6
+          }
+        ]
+      },
+      {
+        "id": "4ba7ea90-c882-425b-91bf-1120552684de",
+        "points": [
+          {
+            "x": 36,
+            "y": 0
+          },
+          {
+            "x": 36,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "id": "b2734f1e-b198-4109-8697-2b4ccf4e132d",
+        "points": [
+          {
+            "x": 36,
+            "y": 4
+          },
+          {
+            "x": 36,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "id": "c13a5879-140c-49f3-86d5-68369a101bee",
+        "points": [
+          {
+            "x": 36,
+            "y": 13
+          },
+          {
+            "x": 36,
+            "y": 16
+          },
+          {
+            "x": 27,
+            "y": 16
+          }
+        ]
+      },
+      {
+        "id": "8d81eeb1-8430-408b-ac48-508ed2820a5d",
+        "points": [
+          {
+            "x": 15,
+            "y": 0
+          },
+          {
+            "x": 17,
+            "y": 0
+          },
+          {
+            "x": 17,
+            "y": 4
+          }
+        ]
+      },
+      {
+        "id": "ef3c1af6-5848-4a83-b50a-44a0aa388e24",
+        "points": [
+          {
+            "x": 12,
+            "y": -2
+          },
+          {
+            "x": 19,
+            "y": -2
+          },
+          {
+            "x": 19,
+            "y": 4
+          }
+        ]
+      },
+      {
+        "id": "701b36de-89b9-4d43-ad40-baefdefad8d4",
+        "points": [
+          {
+            "x": 21,
+            "y": -4
+          },
+          {
+            "x": 21,
+            "y": 4
+          }
+        ]
+      },
+      {
+        "id": "fc608ff3-a389-4953-8bc5-1b0b8230a1ef",
+        "points": [
+          {
+            "x": 17,
+            "y": 6
+          },
+          {
+            "x": 17,
+            "y": 7
+          },
+          {
+            "x": 10,
+            "y": 7
+          }
+        ]
+      },
+      {
+        "id": "2675b5d1-f1e8-400e-9d8c-2c6227b59895",
+        "points": [
+          {
+            "x": 27,
+            "y": 8
+          },
+          {
+            "x": 27,
+            "y": 7
+          }
+        ]
+      },
+      {
+        "id": "cf4a3623-30cb-4572-bd86-7f3ece7cc0de",
+        "points": [
+          {
+            "x": 36,
+            "y": 8
+          },
+          {
+            "x": 36,
+            "y": 7
+          }
+        ]
+      },
+      {
+        "id": "58ea4604-a827-4fe9-9fbf-abf30a7e9fe4",
+        "points": [
+          {
+            "x": 27,
+            "y": 10
+          },
+          {
+            "x": 27,
+            "y": 11
+          }
+        ]
+      },
+      {
+        "id": "c45a9a2c-407f-45b6-971a-e9d1f2d6f3f5",
+        "points": [
+          {
+            "x": 36,
+            "y": 10
+          },
+          {
+            "x": 36,
+            "y": 11
+          }
+        ]
+      },
+      {
+        "id": "adb33ca3-bfe0-477c-8487-37a034b968fd",
+        "points": [
+          {
+            "x": -18,
+            "y": 10
+          },
+          {
+            "x": -18,
+            "y": -4
+          },
+          {
+            "x": -1,
+            "y": -4
+          }
+        ]
+      },
+      {
+        "id": "e254c9ab-d336-4163-8c43-0af1831b5ffb",
+        "points": [
+          {
+            "x": -1,
+            "y": -2
+          },
+          {
+            "x": -16,
+            "y": -2
+          },
+          {
+            "x": -16,
+            "y": 10
+          }
+        ]
+      },
+      {
+        "id": "50c368a5-498c-40f2-9864-1dd2b855779c",
+        "points": [
+          {
+            "x": -14,
+            "y": 10
+          },
+          {
+            "x": -14,
+            "y": 0
+          },
+          {
+            "x": -1,
+            "y": 0
+          }
+        ]
+      },
+      {
+        "id": "7716be1b-4fcf-4db8-a756-d375627e3335",
+        "points": [
+          {
+            "x": -18,
+            "y": 12
+          },
+          {
+            "x": -18,
+            "y": 19
+          }
+        ]
+      },
+      {
+        "id": "eb19fc40-d3df-4b2c-a8f2-b10d41eb3321",
+        "points": [
+          {
+            "x": -16,
+            "y": 19
+          },
+          {
+            "x": -16,
+            "y": 12
+          }
+        ]
+      },
+      {
+        "id": "f075ef18-1cbc-41f0-bb33-83db100148ae",
+        "points": [
+          {
+            "x": -14,
+            "y": 12
+          },
+          {
+            "x": -14,
+            "y": 19
+          }
+        ]
+      },
+      {
+        "id": "025b19c2-d8a0-4eca-b000-3426ce025892",
+        "points": [
+          {
+            "x": 14,
+            "y": 6
+          },
+          {
+            "x": 14,
+            "y": 10
+          }
+        ]
+      },
+      {
+        "id": "e3766c4a-ad7b-4da0-ab73-1293e9a7a16a",
+        "points": [
+          {
+            "x": 12,
+            "y": 6
+          },
+          {
+            "x": 12,
+            "y": 8
+          }
+        ]
+      },
+      {
+        "id": "5dffbef2-2f3e-4dd5-b1fb-76cc62b7f465",
+        "points": [
+          {
+            "x": 21,
+            "y": 6
+          },
+          {
+            "x": 21,
+            "y": 10
+          },
+          {
+            "x": 14,
+            "y": 10
+          }
+        ]
+      },
+      {
+        "id": "a5a63fbd-e6de-4de0-a916-8208238c91fa",
+        "points": [
+          {
+            "x": 27,
+            "y": 13
+          },
+          {
+            "x": 27,
+            "y": 16
+          }
+        ]
+      },
+      {
+        "id": "74fc376a-69cf-449d-80fb-1fa21d909a48",
+        "points": [
+          {
+            "x": 27,
+            "y": 16
+          },
+          {
+            "x": 27,
+            "y": 19
+          },
+          {
+            "x": 7,
+            "y": 19
+          },
+          {
+            "x": 7,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          }
+        ]
+      },
+      {
+        "id": "209f02d2-c398-41f8-9dc5-83acd129daf4",
+        "points": [
+          {
+            "x": 27,
+            "y": -4
+          },
+          {
+            "x": 36,
+            "y": -4
+          },
+          {
+            "x": 36,
+            "y": -2
+          }
+        ]
+      },
+      {
+        "id": "facefca1-f4d0-4780-b2d2-43ec2234427e",
+        "points": [
+          {
+            "x": 36,
+            "y": 16
+          },
+          {
+            "x": 48,
+            "y": 16
+          },
+          {
+            "x": 48,
+            "y": 6
+          }
+        ]
+      },
+      {
+        "id": "c157db62-8657-4787-a8f9-29be8e1c2a89",
+        "points": [
+          {
+            "x": 36,
+            "y": -4
+          },
+          {
+            "x": 48,
+            "y": -4
+          },
+          {
+            "x": 48,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "51b7c8a9-dd22-4e2e-902b-68f64e23cf3f",
+        "points": [
+          {
+            "x": 51,
+            "y": 1
+          },
+          {
+            "x": 51,
+            "y": -4
+          },
+          {
+            "x": 48,
+            "y": -4
+          }
+        ]
+      },
+      {
+        "id": "01a2ddb4-b15b-4ae7-894d-6f945b141c22",
+        "points": [
+          {
+            "x": 51,
+            "y": 6
+          },
+          {
+            "x": 51,
+            "y": 16
+          },
+          {
+            "x": 48,
+            "y": 16
+          }
+        ]
+      },
+      {
+        "id": "5322361b-8578-4eba-9a16-67a3e5324712",
+        "points": [
+          {
+            "x": 10,
+            "y": 10
+          },
+          {
+            "x": 10,
+            "y": 7
+          }
+        ]
+      },
+      {
+        "id": "d9cbfecf-0514-4d7a-8f83-5876018339d1",
+        "points": [
+          {
+            "x": 10,
+            "y": 6
+          },
+          {
+            "x": 10,
+            "y": 7
+          }
+        ]
+      },
+      {
+        "id": "a63f461a-faf3-4d9e-9a3c-644a9d5dc9db",
+        "points": [
+          {
+            "x": 12,
+            "y": 8
+          },
+          {
+            "x": 12,
+            "y": 10
+          }
+        ]
+      },
+      {
+        "id": "8070a003-35de-4d3a-802f-b8ae66590d17",
+        "points": [
+          {
+            "x": 48,
+            "y": 4
+          },
+          {
+            "x": 48,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "id": "24815358-429b-40e2-93f0-196a0defb149",
+        "points": [
+          {
+            "x": 51,
+            "y": 4
+          },
+          {
+            "x": 51,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "id": "6444c2f1-1170-4b95-9c10-f1440c4c0f2b",
+        "points": [
+          {
+            "x": 19,
+            "y": 6
+          },
+          {
+            "x": 19,
+            "y": 8
+          },
+          {
+            "x": 12,
+            "y": 8
+          }
+        ]
+      },
+      {
+        "id": "c310f5a2-24d8-4cc8-8183-476cfb92deaf",
+        "points": [
+          {
+            "x": 10,
+            "y": -4
+          },
+          {
+            "x": 21,
+            "y": -4
+          }
+        ]
+      },
+      {
+        "id": "b59dbcb6-2521-4200-955f-cd33c7577bc8",
+        "points": [
+          {
+            "x": 21,
+            "y": -4
+          },
+          {
+            "x": 23,
+            "y": -4
+          }
+        ]
+      },
+      {
+        "id": "7c60b68a-f763-448a-9d4b-36e843ff978f",
+        "points": [
+          {
+            "x": 25,
+            "y": -4
+          },
+          {
+            "x": 27,
+            "y": -4
+          }
+        ]
+      },
+      {
+        "id": "e25a568a-a1bd-42ea-b379-f2a1d0efaa24",
+        "points": [
+          {
+            "x": 27,
+            "y": -4
+          },
+          {
+            "x": 27,
+            "y": -2
+          }
+        ]
+      }
+    ],
+    "junctions": [],
+    "referenceMarkers": [],
+    "rails": [],
+    "documentation": {
+      "designators": [
+        {
+          "componentId": "f5418f3e-16c1-449b-86f1-49c4688d1c64",
+          "designator": "G1"
+        },
+        {
+          "componentId": "512d5bb7-bb18-46c2-bb10-b9e6e721b9c8",
+          "designator": "Q1"
+        },
+        {
+          "componentId": "9bfa1f6d-e38c-4880-b48f-f5af367a1724",
+          "designator": "K1"
+        },
+        {
+          "componentId": "c64e38f4-0805-4e00-adc4-b1dcda1128ea",
+          "designator": "K2"
+        },
+        {
+          "componentId": "18713cb3-a65d-42df-9224-6bf877588269",
+          "designator": "K3"
+        },
+        {
+          "componentId": "8e59110b-927b-40bc-a519-24fa01eb4075",
+          "designator": "S1"
+        },
+        {
+          "componentId": "9440ae48-44d6-4f08-b7b2-85b17ce199a2",
+          "designator": "K4"
+        },
+        {
+          "componentId": "21062168-5bba-4d57-84bf-cb57e140544f",
+          "designator": "S2"
+        },
+        {
+          "componentId": "b29321ce-f1e1-4055-9e7d-04667ebc8d46",
+          "designator": "Q2"
+        },
+        {
+          "componentId": "51253a98-86d0-4898-839b-8cde0a43c5ad",
+          "designator": "S3"
+        },
+        {
+          "componentId": "85d951b9-e7d1-4516-8226-2fdb4e6a3998",
+          "designator": "K5"
+        },
+        {
+          "componentId": "a77b800b-1120-4d32-a8e2-341586bda9aa",
+          "designator": "S4"
+        },
+        {
+          "componentId": "abd076e5-3680-41bd-a60d-70da93fa3552",
+          "designator": "K6"
+        },
+        {
+          "componentId": "4cf0628c-ab87-4f41-81d1-6ca2cad3a78e",
+          "designator": "K7"
+        },
+        {
+          "componentId": "7b84aada-3258-4466-aa66-2e886fa07615",
+          "designator": "K8"
+        },
+        {
+          "componentId": "cf83adf6-d412-4d36-91b5-c84c70e3f324",
+          "designator": "K11"
+        },
+        {
+          "componentId": "716497cd-db0c-4c3d-ae28-72ff15c7aa22",
+          "designator": "K12"
+        },
+        {
+          "componentId": "c730030a-c9c0-4a24-a2d6-2af765a11bdd",
+          "designator": "S5"
+        },
+        {
+          "componentId": "79ecc0e3-50b2-4c85-ba60-213461ba30ca",
+          "designator": "S7"
+        },
+        {
+          "componentId": "acb1028c-7b49-4294-b259-e3fe0549b8ba",
+          "designator": "M1"
+        },
+        {
+          "componentId": "dfbd9c37-75dc-44e8-a24a-984fd6f2be8d",
+          "designator": "M2"
+        },
+        {
+          "componentId": "743b0e74-394f-41fc-943a-0010e47343b4",
+          "designator": "P1"
+        },
+        {
+          "componentId": "db25cb72-b8e7-4e14-8015-f9023d74aa3a",
+          "designator": "P2"
+        },
+        {
+          "componentId": "5da1185d-5aac-4474-afa2-c151f77799a0",
+          "designator": "K13"
+        },
+        {
+          "componentId": "60d8b04a-b132-47d7-a3f0-54848668e166",
+          "designator": "K14"
+        },
+        {
+          "componentId": "5ab96297-5947-46d9-9353-bd6cb865b30e",
+          "designator": "S8"
+        },
+        {
+          "componentId": "7a173685-309d-4e18-bdfa-98f1e84bc654",
+          "designator": "S9"
+        }
+      ],
+      "wireNumbers": [],
+      "terminals": [],
+      "notes": [],
+      "titleBlock": {
+        "title": "",
+        "drawingNumber": "",
+        "revision": "",
+        "author": "",
+        "company": "",
+        "date": ""
+      },
+      "sheets": []
+    }
+  },
+  "geometry": {
+    "components": [
+      {
+        "componentId": "f5418f3e-16c1-449b-86f1-49c4688d1c64",
+        "pins": [
+          {
+            "pinId": "l1",
+            "position": {
+              "x": -1,
+              "y": -4
+            }
+          },
+          {
+            "pinId": "l2",
+            "position": {
+              "x": -1,
+              "y": -2
+            }
+          },
+          {
+            "pinId": "l3",
+            "position": {
+              "x": -1,
+              "y": 0
+            }
+          },
+          {
+            "pinId": "n",
+            "position": {
+              "x": -1,
+              "y": 2
+            }
+          }
+        ]
+      },
+      {
+        "componentId": "512d5bb7-bb18-46c2-bb10-b9e6e721b9c8",
+        "pins": [
+          {
+            "pinId": "a1",
+            "position": {
+              "x": 27,
+              "y": 11
+            }
+          },
+          {
+            "pinId": "a2",
+            "position": {
+              "x": 27,
+              "y": 13
+            }
+          }
+        ]
+      },
+      {
+        "componentId": "9bfa1f6d-e38c-4880-b48f-f5af367a1724",
+        "pins": [
+          {
+            "pinId": "common",
+            "position": {
+              "x": 10,
+              "y": 6
+            }
+          },
+          {
+            "pinId": "normally_open",
+            "position": {
+              "x": 10,
+              "y": 4
+            }
+          }
+        ]
+      },
+      {
+        "componentId": "c64e38f4-0805-4e00-adc4-b1dcda1128ea",
+        "pins": [
+          {
+            "pinId": "common",
+            "position": {
+              "x": 12,
+              "y": 6
+            }
+          },
+          {
+            "pinId": "normally_open",
+            "position": {
+              "x": 12,
+              "y": 4
+            }
+          }
+        ]
+      },
+      {
+        "componentId": "18713cb3-a65d-42df-9224-6bf877588269",
+        "pins": [
+          {
+            "pinId": "common",
+            "position": {
+              "x": 14,
+              "y": 6
+            }
+          },
+          {
+            "pinId": "normally_open",
+            "position": {
+              "x": 14,
+              "y": 4
+            }
+          }
+        ]
+      },
+      {
+        "componentId": "8e59110b-927b-40bc-a519-24fa01eb4075",
+        "pins": [
+          {
+            "pinId": "pin1",
+            "position": {
+              "x": 27,
+              "y": 4
+            }
+          },
+          {
+            "pinId": "pin2",
+            "position": {
+              "x": 27,
+              "y": 6
+            }
+          }
+        ]
+      },
+      {
+        "componentId": "9440ae48-44d6-4f08-b7b2-85b17ce199a2",
+        "pins": [
+          {
+            "pinId": "common",
+            "position": {
+              "x": 32,
+              "y": 6
+            }
+          },
+          {
+            "pinId": "normally_open",
+            "position": {
+              "x": 32,
+              "y": 4
+            }
+          }
+        ]
+      },
+      {
+        "componentId": "21062168-5bba-4d57-84bf-cb57e140544f",
+        "pins": [
+          {
+            "pinId": "pin1",
+            "position": {
+              "x": 27,
+              "y": -2
+            }
+          },
+          {
+            "pinId": "pin2",
+            "position": {
+              "x": 27,
+              "y": 0
+            }
+          }
+        ]
+      },
+      {
+        "componentId": "b29321ce-f1e1-4055-9e7d-04667ebc8d46",
+        "pins": [
+          {
+            "pinId": "a1",
+            "position": {
+              "x": 36,
+              "y": 11
+            }
+          },
+          {
+            "pinId": "a2",
+            "position": {
+              "x": 36,
+              "y": 13
+            }
+          }
+        ]
+      },
+      {
+        "componentId": "51253a98-86d0-4898-839b-8cde0a43c5ad",
+        "pins": [
+          {
+            "pinId": "pin1",
+            "position": {
+              "x": 36,
+              "y": 4
+            }
+          },
+          {
+            "pinId": "pin2",
+            "position": {
+              "x": 36,
+              "y": 6
+            }
+          }
+        ]
+      },
+      {
+        "componentId": "85d951b9-e7d1-4516-8226-2fdb4e6a3998",
+        "pins": [
+          {
+            "pinId": "common",
+            "position": {
+              "x": 41,
+              "y": 6
+            }
+          },
+          {
+            "pinId": "normally_open",
+            "position": {
+              "x": 41,
+              "y": 4
+            }
+          }
+        ]
+      },
+      {
+        "componentId": "a77b800b-1120-4d32-a8e2-341586bda9aa",
+        "pins": [
+          {
+            "pinId": "pin1",
+            "position": {
+              "x": 36,
+              "y": -2
+            }
+          },
+          {
+            "pinId": "pin2",
+            "position": {
+              "x": 36,
+              "y": 0
+            }
+          }
+        ]
+      },
+      {
+        "componentId": "abd076e5-3680-41bd-a60d-70da93fa3552",
+        "pins": [
+          {
+            "pinId": "common",
+            "position": {
+              "x": 17,
+              "y": 6
+            }
+          },
+          {
+            "pinId": "normally_open",
+            "position": {
+              "x": 17,
+              "y": 4
+            }
+          }
+        ]
+      },
+      {
+        "componentId": "4cf0628c-ab87-4f41-81d1-6ca2cad3a78e",
+        "pins": [
+          {
+            "pinId": "common",
+            "position": {
+              "x": 19,
+              "y": 6
+            }
+          },
+          {
+            "pinId": "normally_open",
+            "position": {
+              "x": 19,
+              "y": 4
+            }
+          }
+        ]
+      },
+      {
+        "componentId": "7b84aada-3258-4466-aa66-2e886fa07615",
+        "pins": [
+          {
+            "pinId": "common",
+            "position": {
+              "x": 21,
+              "y": 6
+            }
+          },
+          {
+            "pinId": "normally_open",
+            "position": {
+              "x": 21,
+              "y": 4
+            }
+          }
+        ]
+      },
+      {
+        "componentId": "cf83adf6-d412-4d36-91b5-c84c70e3f324",
+        "pins": [
+          {
+            "pinId": "common",
+            "position": {
+              "x": 27,
+              "y": 10
+            }
+          },
+          {
+            "pinId": "normally_closed",
+            "position": {
+              "x": 27,
+              "y": 8
+            }
+          }
+        ]
+      },
+      {
+        "componentId": "716497cd-db0c-4c3d-ae28-72ff15c7aa22",
+        "pins": [
+          {
+            "pinId": "common",
+            "position": {
+              "x": 36,
+              "y": 10
+            }
+          },
+          {
+            "pinId": "normally_closed",
+            "position": {
+              "x": 36,
+              "y": 8
+            }
+          }
+        ]
+      },
+      {
+        "componentId": "c730030a-c9c0-4a24-a2d6-2af765a11bdd",
+        "pins": [
+          {
+            "pinId": "pin1",
+            "position": {
+              "x": -18,
+              "y": 10
+            }
+          },
+          {
+            "pinId": "pin2",
+            "position": {
+              "x": -18,
+              "y": 12
+            }
+          }
+        ]
+      },
+      {
+        "componentId": "79ecc0e3-50b2-4c85-ba60-213461ba30ca",
+        "pins": [
+          {
+            "pinId": "pin1",
+            "position": {
+              "x": -14,
+              "y": 10
+            }
+          },
+          {
+            "pinId": "pin2",
+            "position": {
+              "x": -14,
+              "y": 12
+            }
+          }
+        ]
+      },
+      {
+        "componentId": "acb1028c-7b49-4294-b259-e3fe0549b8ba",
+        "pins": [
+          {
+            "pinId": "t1",
+            "position": {
+              "x": -18,
+              "y": 19
+            }
+          },
+          {
+            "pinId": "t2",
+            "position": {
+              "x": -16,
+              "y": 19
+            }
+          },
+          {
+            "pinId": "t3",
+            "position": {
+              "x": -14,
+              "y": 19
+            }
+          },
+          {
+            "pinId": "pe",
+            "position": {
+              "x": -14,
+              "y": 25
+            }
+          }
+        ]
+      },
+      {
+        "componentId": "dfbd9c37-75dc-44e8-a24a-984fd6f2be8d",
+        "pins": [
+          {
+            "pinId": "t1",
+            "position": {
+              "x": 10,
+              "y": 10
+            }
+          },
+          {
+            "pinId": "t2",
+            "position": {
+              "x": 12,
+              "y": 10
+            }
+          },
+          {
+            "pinId": "t3",
+            "position": {
+              "x": 14,
+              "y": 10
+            }
+          },
+          {
+            "pinId": "pe",
+            "position": {
+              "x": 14,
+              "y": 16
+            }
+          }
+        ]
+      },
+      {
+        "componentId": "743b0e74-394f-41fc-943a-0010e47343b4",
+        "pins": [
+          {
+            "pinId": "p",
+            "position": {
+              "x": 48,
+              "y": 4
+            }
+          },
+          {
+            "pinId": "n",
+            "position": {
+              "x": 48,
+              "y": 6
+            }
+          }
+        ]
+      },
+      {
+        "componentId": "db25cb72-b8e7-4e14-8015-f9023d74aa3a",
+        "pins": [
+          {
+            "pinId": "p",
+            "position": {
+              "x": 51,
+              "y": 4
+            }
+          },
+          {
+            "pinId": "n",
+            "position": {
+              "x": 51,
+              "y": 6
+            }
+          }
+        ]
+      },
+      {
+        "componentId": "5da1185d-5aac-4474-afa2-c151f77799a0",
+        "pins": [
+          {
+            "pinId": "common",
+            "position": {
+              "x": 48,
+              "y": 3
+            }
+          },
+          {
+            "pinId": "normally_open",
+            "position": {
+              "x": 48,
+              "y": 1
+            }
+          }
+        ]
+      },
+      {
+        "componentId": "60d8b04a-b132-47d7-a3f0-54848668e166",
+        "pins": [
+          {
+            "pinId": "common",
+            "position": {
+              "x": 51,
+              "y": 3
+            }
+          },
+          {
+            "pinId": "normally_open",
+            "position": {
+              "x": 51,
+              "y": 1
+            }
+          }
+        ]
+      },
+      {
+        "componentId": "5ab96297-5947-46d9-9353-bd6cb865b30e",
+        "pins": [
+          {
+            "pinId": "pin1",
+            "position": {
+              "x": 23,
+              "y": -4
+            }
+          },
+          {
+            "pinId": "pin2",
+            "position": {
+              "x": 25,
+              "y": -4
+            }
+          }
+        ]
+      },
+      {
+        "componentId": "7a173685-309d-4e18-bdfa-98f1e84bc654",
+        "pins": [
+          {
+            "pinId": "pin1",
+            "position": {
+              "x": -16,
+              "y": 10
+            }
+          },
+          {
+            "pinId": "pin2",
+            "position": {
+              "x": -16,
+              "y": 12
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "documentRevision": "rev-1"
+}
