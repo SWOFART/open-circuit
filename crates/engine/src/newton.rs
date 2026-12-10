@@ -534,7 +534,7 @@ fn evaluate_residual(
             scale[i] += currents[start..].iter().map(|v| v.abs()).sum::<f64>();
         }
     }
-    for (row, a, b, e) in &base.voltage_constraints {
+    for (row, a, b, e) in base.voltage_constraints.iter() {
         let (a, b) = (a.map_or(0.0, |i| x[i]), b.map_or(0.0, |i| x[i]));
         residual[*row] = a - b - e;
         scale[*row] = e.abs().max(a.abs()).max(b.abs());
