@@ -217,10 +217,13 @@ The owner-approved #118 correction adds a finite, stamp-derived floating-point
 evaluation allowance to residual tests; it keeps physical scales, fixed tolerances,
 model equations and fixture accuracy targets unchanged.
 
-The absolute floor of the residual test is `1e-12 A` (the SPICE default `ABSTOL`), raised from
-`1e-15 A` by issue 445: a settled solution on a node tied to a one-ohm winding could miss the
-femtoampere floor by rounding alone and stop the run with `NonConvergence`. The update test, the
-relative term and the model equations are unchanged (`docs/contracts/stage-7-nonlinear-circuits.md`).
+Issue 445 adds the error of the stored potentials to that allowance (the machine epsilon times the
+largest potential, times the conductances of the node row): a settled solution on a node tied by a
+10 S contact could miss the femtoampere floor by rounding alone and stop the run with
+`NonConvergence`. The same issue reads the leakage drift of motor windings in the initial-state
+check (`InconsistentState`) against a tolerance relative to at least one ampere, as its rounding
+term already was. The fixed floors, the update test and the model equations are unchanged
+(`docs/contracts/stage-7-nonlinear-circuits.md`).
 
 ### 3.6 Events: relays, burn-out, fuses
 

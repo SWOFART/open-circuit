@@ -4388,7 +4388,11 @@ fn check_initial_state_constraints(
         // NEWTON_BRANCH_ABSTOL), not to the rounding of one operation: a motor carrying 1.5 A drifts
         // by about 3e-11 A, and a cut of its supply (a contactor dropping out) was then refused
         // as an inconsistent state and stopped the run.
-        let island_scale = scales.iter().copied().fold(0.0_f64, f64::max);
+        // The relative part is taken of at least one ampere, as the rounding term below is: an
+        // island whose largest current is a few milliamperes (the leakage of open contacts through
+        // a motor, 230 V over 100 kOhm) still drifts by about 5e-11 A, not by 1e-9 of its own
+        // scale (issue 445).
+        let island_scale = scales.iter().copied().fold(0.0_f64, f64::max).max(1.0);
         let solver_accuracy = crate::newton::NEWTON_RELTOL * island_scale
             + crate::newton::NEWTON_BRANCH_ABSTOL * (island_specs.len().max(1) as f64);
         for (group, injection) in injections.iter().enumerate() {

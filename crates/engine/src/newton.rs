@@ -12,7 +12,7 @@ use crate::{
 pub(crate) const NEWTON_RELTOL: f64 = 1e-9;
 pub(crate) const NEWTON_VNTOL: f64 = 1e-9;
 pub(crate) const NEWTON_BRANCH_ABSTOL: f64 = 1e-12;
-pub(crate) const NEWTON_ITOL: f64 = 1e-12;
+pub(crate) const NEWTON_ITOL: f64 = 1e-15;
 pub(crate) const NEWTON_SPEED_ABSTOL: f64 = 1e-9;
 pub(crate) const NEWTON_TORQUE_ABSTOL: f64 = 1e-15;
 pub(crate) const NEWTON_MAX_ITERATIONS: usize = 100;
@@ -567,6 +567,25 @@ fn evaluate_residual(
             roundoff[i] += gamma(2) * current.abs();
             additions[i] += 1;
         }
+    }
+    // The solve stores every unknown with an absolute error of about the machine epsilon times
+    // the largest potential of the system, whatever the unknown's own size. A node tied to the
+    // rest only by a closed contact of 0.1 ohm (10 S) therefore carries a current error of about
+    // 10 S * eps * 300 V, far above the femtoampere floor, though the node itself sits at a few
+    // millivolts (issue 445). The residual allowance includes that term for the potentials in
+    // each node row.
+    let voltage_count = variables.voltage_variable_count();
+    let potential_scale = x[..voltage_count]
+        .iter()
+        .fold(0.0_f64, |largest, value| largest.max(value.abs()));
+    for (i, terms) in base.terms.iter().enumerate().take(voltage_count) {
+        let conductance = terms
+            .iter()
+            .flat_map(|(coefficients, _)| coefficients)
+            .filter(|(j, _)| *j < voltage_count)
+            .map(|(_, a)| a.abs())
+            .sum::<f64>();
+        roundoff[i] += gamma(4) * conductance * potential_scale;
     }
     for i in 0..x.len() {
         roundoff[i] += gamma(additions[i]) * scale[i];
