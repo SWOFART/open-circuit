@@ -39,13 +39,18 @@ impl NodeVariables {
 
 type LinearRowTerm = (Vec<(usize, f64)>, f64);
 
+/// An ideal-source row: its variable, the two node variables and the voltage.
+pub(crate) type VoltageConstraint = (usize, Option<usize>, Option<usize>, f64);
+
 #[derive(Clone)]
 pub(crate) struct MnaSystem {
     matrix: Vec<Vec<f64>>,
     rhs: Vec<f64>,
-    pub(crate) terms: Vec<Vec<LinearRowTerm>>,
-    pub(crate) current_groups: Vec<Vec<std::ops::Range<usize>>>,
-    pub(crate) voltage_constraints: Vec<(usize, Option<usize>, Option<usize>, f64)>,
+    // Shared, so that the copy of the system that every Newton iteration works on duplicates only
+    // the matrix and the right-hand side: the rows' terms and constraints are read-only there.
+    pub(crate) terms: std::sync::Arc<Vec<Vec<LinearRowTerm>>>,
+    pub(crate) current_groups: std::sync::Arc<Vec<Vec<std::ops::Range<usize>>>>,
+    pub(crate) voltage_constraints: std::sync::Arc<Vec<VoltageConstraint>>,
 }
 
 impl MnaSystem {
@@ -53,9 +58,9 @@ impl MnaSystem {
         Self {
             matrix: vec![vec![0.0; variable_count]; variable_count],
             rhs: vec![0.0; variable_count],
-            terms: vec![Vec::new(); variable_count],
-            current_groups: vec![Vec::new(); variable_count],
-            voltage_constraints: Vec::new(),
+            terms: std::sync::Arc::new(vec![Vec::new(); variable_count]),
+            current_groups: std::sync::Arc::new(vec![Vec::new(); variable_count]),
+            voltage_constraints: std::sync::Arc::new(Vec::new()),
         }
     }
 
@@ -75,7 +80,10 @@ impl MnaSystem {
         {
             return false;
         }
-        for ((groups, terms), start) in self.current_groups.iter_mut().zip(&self.terms).zip(starts)
+        for ((groups, terms), start) in std::sync::Arc::make_mut(&mut self.current_groups)
+            .iter_mut()
+            .zip(self.terms.iter())
+            .zip(starts)
         {
             if start < terms.len() {
                 groups.push(start..terms.len());
@@ -106,10 +114,11 @@ impl MnaSystem {
             .chain(pin2.map(|i| (i, -conductance_siemens)))
             .collect::<Vec<_>>();
         if let Some(i) = pin1 {
-            self.terms[i].push((terms.clone(), 0.0));
+            std::sync::Arc::make_mut(&mut self.terms)[i].push((terms.clone(), 0.0));
         }
         if let Some(i) = pin2 {
-            self.terms[i].push((terms.iter().map(|(j, g)| (*j, -g)).collect(), 0.0));
+            std::sync::Arc::make_mut(&mut self.terms)[i]
+                .push((terms.iter().map(|(j, g)| (*j, -g)).collect(), 0.0));
         }
         if let Some(pin1) = pin1
             && !self.add_matrix(pin1, pin1, conductance_siemens)
@@ -147,10 +156,11 @@ impl MnaSystem {
             return true;
         }
         if let Some(i) = pin1 {
-            self.terms[i].push((Vec::new(), current_into_pin1_amps));
+            std::sync::Arc::make_mut(&mut self.terms)[i].push((Vec::new(), current_into_pin1_amps));
         }
         if let Some(i) = pin2 {
-            self.terms[i].push((Vec::new(), -current_into_pin1_amps));
+            std::sync::Arc::make_mut(&mut self.terms)[i]
+                .push((Vec::new(), -current_into_pin1_amps));
         }
         if let Some(pin1) = pin1
             && !self.add_rhs(pin1, current_into_pin1_amps)
@@ -192,13 +202,17 @@ impl MnaSystem {
         {
             return false;
         }
-        self.voltage_constraints
-            .push((branch_variable, pin1, pin2, voltage_volts));
+        std::sync::Arc::make_mut(&mut self.voltage_constraints).push((
+            branch_variable,
+            pin1,
+            pin2,
+            voltage_volts,
+        ));
         if let Some(i) = pin1 {
-            self.terms[i].push((vec![(branch_variable, 1.0)], 0.0));
+            std::sync::Arc::make_mut(&mut self.terms)[i].push((vec![(branch_variable, 1.0)], 0.0));
         }
         if let Some(i) = pin2 {
-            self.terms[i].push((vec![(branch_variable, -1.0)], 0.0));
+            std::sync::Arc::make_mut(&mut self.terms)[i].push((vec![(branch_variable, -1.0)], 0.0));
         }
         self.add_rhs(branch_variable, voltage_volts)
     }
@@ -218,10 +232,10 @@ impl MnaSystem {
         let pin1 = variables.voltage_variable(pin1_node);
         let pin2 = variables.voltage_variable(pin2_node);
         if let Some(i) = pin1 {
-            self.terms[i].push((vec![(branch_variable, 1.0)], 0.0));
+            std::sync::Arc::make_mut(&mut self.terms)[i].push((vec![(branch_variable, 1.0)], 0.0));
         }
         if let Some(i) = pin2 {
-            self.terms[i].push((vec![(branch_variable, -1.0)], 0.0));
+            std::sync::Arc::make_mut(&mut self.terms)[i].push((vec![(branch_variable, -1.0)], 0.0));
         }
         if let Some(pin1) = pin1
             && !self.add_matrix(pin1, branch_variable, 1.0)
@@ -255,7 +269,8 @@ impl MnaSystem {
                 return false;
             }
         }
-        self.terms[row_variable].push((terms.to_vec(), right_hand_side));
+        std::sync::Arc::make_mut(&mut self.terms)[row_variable]
+            .push((terms.to_vec(), right_hand_side));
         self.add_rhs(row_variable, right_hand_side)
     }
 
@@ -283,21 +298,22 @@ impl MnaSystem {
         mut rhs: Vec<f64>,
     ) -> Result<SolverSolution, SolverError> {
         let n = self.size();
-        let scales = (0..n)
-            .map(|j| {
-                let maximum = self
-                    .matrix
-                    .iter()
-                    .map(|r| r[j].abs())
-                    .fold(0.0_f64, f64::max);
-                if maximum > 0.0 { 1.0 / maximum } else { 1.0 }
-            })
-            .collect::<Vec<_>>();
-        let mut matrix = self.matrix.clone();
-        for (i, row) in matrix.iter_mut().enumerate() {
-            for (v, s) in row.iter_mut().zip(&scales) {
-                *v *= s;
+        // Column maxima in one pass over the rows (the same values as one pass per column).
+        let mut maxima = vec![0.0_f64; n];
+        for row in &self.matrix {
+            for (maximum, value) in maxima.iter_mut().zip(row) {
+                *maximum = maximum.max(value.abs());
             }
+        }
+        let scales = maxima
+            .into_iter()
+            .map(|maximum| if maximum > 0.0 { 1.0 / maximum } else { 1.0 })
+            .collect::<Vec<_>>();
+        let mut matrix = Vec::with_capacity(n * n);
+        for (i, source) in self.matrix.iter().enumerate() {
+            let start = matrix.len();
+            matrix.extend(source.iter().zip(&scales).map(|(v, s)| v * s));
+            let row = &mut matrix[start..];
             let maximum = row.iter().map(|v| v.abs()).fold(0.0_f64, f64::max);
             if maximum > 0.0 {
                 for v in row {
@@ -306,7 +322,7 @@ impl MnaSystem {
                 rhs[i] /= maximum;
             }
         }
-        let mut solved = DenseLuSolver::default().solve(&matrix, &rhs)?;
+        let mut solved = DenseLuSolver::default().solve_flat(&matrix, &rhs)?;
         for (v, s) in solved.values.iter_mut().zip(scales) {
             *v *= s;
         }
