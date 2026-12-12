@@ -3,7 +3,7 @@ import { contactorSymbol } from "./contactor";
 import { pushButtonNcSymbol, pushButtonNoSymbol } from "./pushButton";
 import { switchSpstSymbol } from "./switch";
 import { symbolRegistries } from "./index";
-import type { SymbolPrimitive } from "./types";
+import type { SymbolDefinition, SymbolPrimitive } from "./types";
 
 // A resistor spans two grid units; the bodies of the older combined parts follow that scale
 // while their pins stay where the Stage 6 contract put them.
@@ -118,6 +118,50 @@ describe("the driven contacts", () => {
           type,
         ).toBe(false);
       }
+    }
+  });
+});
+
+describe("the scale rule", () => {
+  // The AC voltmeter and ammeter keep their older drawings of four units; every other part with
+  // two terminals spans at most two units, the measure of a resistor (docs/symbols/symbol-table.md).
+  const OLDER_DRAWINGS = new Set(["ac_voltmeter", "ac_ammeter"]);
+
+  it("holds for every symbol with two terminals but the listed older drawings", () => {
+    const wide: string[] = [];
+    for (const [name, set] of Object.entries(symbolRegistries)) {
+      for (const [typeId, symbol] of Object.entries(
+        set as Record<string, SymbolDefinition>,
+      )) {
+        if (symbol.pins.length !== 2 || OLDER_DRAWINGS.has(typeId)) {
+          continue;
+        }
+        const [first, second] = symbol.pins;
+        const span = Math.hypot(
+          first!.local.x - second!.local.x,
+          first!.local.y - second!.local.y,
+        );
+        if (span > 2) {
+          wide.push(`${name}/${typeId}: ${span}`);
+        }
+      }
+    }
+    expect(wide).toEqual([]);
+  });
+
+  it("lists only the parts that do exceed it", () => {
+    for (const typeId of OLDER_DRAWINGS) {
+      const symbol = (symbolRegistries.iec as Record<string, SymbolDefinition>)[
+        typeId
+      ]!;
+      const [first, second] = symbol.pins;
+      expect(
+        Math.hypot(
+          first!.local.x - second!.local.x,
+          first!.local.y - second!.local.y,
+        ),
+        typeId,
+      ).toBeGreaterThan(2);
     }
   });
 });
