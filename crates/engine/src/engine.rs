@@ -2022,6 +2022,7 @@ fn device_adjacency(
     mode: SolveMode<'_>,
     node_count: usize,
     include_leakage: bool,
+    coils_conduct: bool,
 ) -> Vec<Vec<usize>> {
     let mut adjacency = vec![Vec::new(); node_count];
     let mut connect = |left: usize, right: usize| {
@@ -2124,7 +2125,7 @@ fn device_adjacency(
                     }
                     SolveMode::Transient { .. } => true,
                 };
-                if coil_has_conductance {
+                if coil_has_conductance && coils_conduct {
                     connect(spec.terminals.pin1, spec.terminals.pin2);
                 }
                 let contact_state = match mode {
@@ -2141,7 +2142,8 @@ fn device_adjacency(
                 connect(common_node, active);
             }
             DeviceModel::ControlCoil { .. } => {
-                if !matches!(mode, SolveMode::InitialState(states) if states.relays.contains_key(&spec.component_id))
+                if coils_conduct
+                    && !matches!(mode, SolveMode::InitialState(states) if states.relays.contains_key(&spec.component_id))
                 {
                     connect(spec.terminals.pin1, spec.terminals.pin2);
                 }
@@ -2164,7 +2166,9 @@ fn device_adjacency(
                 }
             }
             DeviceModel::TimeRelay { poles, .. } => {
-                connect(spec.terminals.pin1, spec.terminals.pin2);
+                if coils_conduct {
+                    connect(spec.terminals.pin1, spec.terminals.pin2);
+                }
                 let active = mode
                     .states()
                     .and_then(|s| s.timers.get(&spec.component_id))
@@ -2185,7 +2189,7 @@ fn device_adjacency(
                         !states.relays.contains_key(&spec.component_id)
                     }
                 };
-                if coil_has_conductance {
+                if coil_has_conductance && coils_conduct {
                     connect(spec.terminals.pin1, spec.terminals.pin2);
                 }
                 let contact_state = match mode {
@@ -2279,7 +2283,7 @@ fn local_reference_nodes(
     node_count: usize,
     primary_reference: usize,
 ) -> (HashSet<usize>, HashMap<usize, usize>) {
-    let adjacency = device_adjacency(specs, mode, node_count, true);
+    let adjacency = device_adjacency(specs, mode, node_count, true, true);
     let mut extra_references = HashSet::new();
     let mut domains = HashMap::new();
     let mut visited = vec![false; node_count];
@@ -2320,17 +2324,13 @@ fn wire_reference_nodes(
     island_reference: usize,
     solver_domains: &HashMap<usize, usize>,
 ) -> HashMap<usize, usize> {
-    // A control coil is no path of supply for the display: the wires beyond it have no source of
-    // their own, and when a button opens the circuit of a coil that still carries current its
-    // flyback voltage through the leakage of the open contacts (4 kV for a few microseconds, a
-    // mean square the 10 ms detector keeps for about 150 ms) lit the wires of the coil as if they
-    // were supplied (issue 445).
-    let supply_specs = specs
-        .iter()
-        .copied()
-        .filter(|spec| !matches!(spec.model, DeviceModel::ControlCoil { .. }))
-        .collect::<Vec<_>>();
-    let adjacency = device_adjacency(&supply_specs, mode, node_count, false);
+    // A coil is no path of supply for the display (the control coil, the coils of the relay,
+    // the contactor and the time relays): the wires beyond a coil have no source of their own,
+    // and when a button opens the circuit of a coil that still carries current its flyback
+    // voltage through the leakage of the open contacts (4 kV for a few microseconds, a mean
+    // square the 10 ms detector keeps for about 150 ms) lit the wires of the coil as if they
+    // were supplied (issues 445 and 447).
+    let adjacency = device_adjacency(specs, mode, node_count, false, false);
     let mut sources = HashSet::new();
     let mut neutrals = HashSet::new();
     for spec in specs {
@@ -4306,6 +4306,7 @@ fn check_initial_state_constraints(
                 &island_specs,
                 SolveMode::InitialState(states),
                 node_count,
+                true,
                 true,
             )
         };
