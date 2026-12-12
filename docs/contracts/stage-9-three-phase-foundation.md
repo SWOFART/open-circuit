@@ -259,7 +259,7 @@ Symbol geometry is in grid units, local to the component at rotation 0, with the
 | `ac_voltage_source` | `pin1` (-1, 0), `pin2` (1, 0) |
 | `three_phase_source_star` | `l1` (2, -2), `l2` (2, 0), `l3` (2, 2), `n` (-2, 0) |
 | `three_phase_source_delta` | `l1` (2, -2), `l2` (2, 0), `l3` (2, 2) |
-| `ac_voltmeter`, `ac_ammeter` | `pin1` (-2, 0), `pin2` (2, 0), as the DC meters |
+| `ac_voltmeter`, `ac_ammeter` | `pin1` (-1, 0), `pin2` (1, 0), as the DC meters (they were at (-2, 0) and (2, 0) until issue 451 brought them to the scale of a resistor) |
 | `wattmeter` | `v1` (-2, -1), `v2` (2, -1), `i1` (-2, 1), `i2` (2, 1) |
 
 The symbol of the AC source carries a sine mark; a three-phase source shows its terminal names; the meters carry a mark for AC. A symbol shows nothing about the instantaneous value.
