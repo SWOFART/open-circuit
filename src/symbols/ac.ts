@@ -97,6 +97,24 @@ export const threePhaseDeltaSymbol: SymbolDefinition = {
   ],
 };
 
+// An AC instrument is a resistor-sized circle (two grid units between the terminals, like the DC
+// voltmeter) with its letter and the waveform mark inside. The marks were drawn for a circle of
+// 0.82 units and are scaled to this one.
+const AC_METER_RADIUS = 0.6;
+const AC_METER_MARK_SCALE = AC_METER_RADIUS / 0.82;
+
+function scaledMark(primitive: SymbolPrimitive): SymbolPrimitive {
+  return primitive.kind === "polyline"
+    ? {
+        ...primitive,
+        points: primitive.points.map((point) => ({
+          x: point.x * AC_METER_MARK_SCALE,
+          y: point.y * AC_METER_MARK_SCALE,
+        })),
+      }
+    : primitive;
+}
+
 function acMeter(
   typeId: "ac_voltmeter" | "ac_ammeter",
   letter: readonly SymbolPrimitive[],
@@ -104,21 +122,23 @@ function acMeter(
   return {
     typeId,
     pins: [
-      { id: "pin1", local: { x: -2, y: 0 } },
-      { id: "pin2", local: { x: 2, y: 0 } },
+      { id: "pin1", local: { x: -1, y: 0 } },
+      { id: "pin2", local: { x: 1, y: 0 } },
     ],
     primitives: [
-      { kind: "circle", center: { x: 0, y: 0 }, radius: 0.82 },
-      line([-2, 0], [-0.82, 0]),
-      line([0.82, 0], [2, 0]),
-      ...letter,
-      line(
-        [-0.36, 0.42],
-        [-0.24, 0.3],
-        [-0.12, 0.3],
-        [0.12, 0.54],
-        [0.24, 0.54],
-        [0.36, 0.42],
+      { kind: "circle", center: { x: 0, y: 0 }, radius: AC_METER_RADIUS },
+      line([-1, 0], [-AC_METER_RADIUS, 0]),
+      line([AC_METER_RADIUS, 0], [1, 0]),
+      ...letter.map(scaledMark),
+      scaledMark(
+        line(
+          [-0.36, 0.42],
+          [-0.24, 0.3],
+          [-0.12, 0.3],
+          [0.12, 0.54],
+          [0.24, 0.54],
+          [0.36, 0.42],
+        ),
       ),
     ],
   };

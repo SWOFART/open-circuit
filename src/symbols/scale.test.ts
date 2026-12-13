@@ -123,17 +123,16 @@ describe("the driven contacts", () => {
 });
 
 describe("the scale rule", () => {
-  // The AC voltmeter and ammeter keep their older drawings of four units; every other part with
-  // two terminals spans at most two units, the measure of a resistor (docs/symbols/symbol-table.md).
-  const OLDER_DRAWINGS = new Set(["ac_voltmeter", "ac_ammeter"]);
-
-  it("holds for every symbol with two terminals but the listed older drawings", () => {
+  // Every part with two terminals spans at most two units, the measure of a resistor
+  // (docs/symbols/symbol-table.md). A part that the standard makes longer has more than two
+  // terminals and is not in this rule.
+  it("holds for every symbol with two terminals", () => {
     const wide: string[] = [];
     for (const [name, set] of Object.entries(symbolRegistries)) {
       for (const [typeId, symbol] of Object.entries(
         set as Record<string, SymbolDefinition>,
       )) {
-        if (symbol.pins.length !== 2 || OLDER_DRAWINGS.has(typeId)) {
+        if (symbol.pins.length !== 2) {
           continue;
         }
         const [first, second] = symbol.pins;
@@ -149,19 +148,14 @@ describe("the scale rule", () => {
     expect(wide).toEqual([]);
   });
 
-  it("lists only the parts that do exceed it", () => {
-    for (const typeId of OLDER_DRAWINGS) {
-      const symbol = (symbolRegistries.iec as Record<string, SymbolDefinition>)[
-        typeId
-      ]!;
-      const [first, second] = symbol.pins;
-      expect(
-        Math.hypot(
-          first!.local.x - second!.local.x,
-          first!.local.y - second!.local.y,
-        ),
-        typeId,
-      ).toBeGreaterThan(2);
+  it("keeps the AC instruments' marks inside their circle", () => {
+    for (const typeId of ["ac_voltmeter", "ac_ammeter"] as const) {
+      const marks = points(symbolRegistries.iec[typeId]!.primitives).filter(
+        (point) => Math.abs(point.x) < 0.7,
+      );
+      for (const point of marks) {
+        expect(Math.hypot(point.x, point.y), typeId).toBeLessThanOrEqual(0.6);
+      }
     }
   });
 });

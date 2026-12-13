@@ -144,15 +144,15 @@ describe("Stage 9 editor", () => {
     [
       "ac_voltmeter",
       [
-        ["pin1", -2, 0],
-        ["pin2", 2, 0],
+        ["pin1", -1, 0],
+        ["pin2", 1, 0],
       ],
     ],
     [
       "ac_ammeter",
       [
-        ["pin1", -2, 0],
-        ["pin2", 2, 0],
+        ["pin1", -1, 0],
+        ["pin2", 1, 0],
       ],
     ],
     [
