@@ -62,6 +62,7 @@ import { useAutosave } from "./useAutosave";
 import { useRecovery } from "./useRecovery";
 import { ShortcutWindow } from "./ShortcutWindow";
 import { IconButton } from "./IconButton";
+import { StatusBar } from "./StatusBar";
 import { MenuBar, type Menu } from "./MenuBar";
 import { windowTitle } from "./windowTitle";
 import { THEME_MODES } from "../theme/preference";
@@ -1649,18 +1650,8 @@ export function App({
                 </option>
               ))}
             </select>
-            {state.playbackError && <p role="alert">{state.playbackError}</p>}
           </div>
         )}
-        <div className="toolbar-spacer" />
-        {autosave.notice && (
-          <span className="editor-hint autosave-notice" role="status">
-            {autosave.notice}
-          </span>
-        )}
-        <span className="editor-hint">
-          {document.isDirty ? "Unsaved changes" : documentName}
-        </span>
       </div>
       {examples !== null && (
         <ul className="example-list" aria-label="Circuit examples">
@@ -2064,16 +2055,16 @@ export function App({
         />
       </div>
 
-      <footer className="app-footer">
-        {usingMockAdapter ? (
-          <span role="status">
-            Development mock: predetermined fixture responses, not the Rust
-            engine.
-          </span>
-        ) : (
-          <span>Values come from the Rust engine only.</span>
-        )}
-      </footer>
+      <StatusBar
+        simulation={state}
+        showSpeed={adapter?.controlPlayback !== undefined}
+        dirty={document.isDirty}
+        autosaveNotice={autosave.notice}
+        symbolStandard={symbolStandard}
+        developmentNote={
+          usingMockAdapter ? "Development build: simulated results" : null
+        }
+      />
       {shortcutsOpen && (
         <ShortcutWindow
           platform={detectPlatform()}
