@@ -57,10 +57,15 @@ describe("application shell", () => {
     expect(markup).not.toContain("2.499875");
   });
 
-  it("does not claim mock data unless a development mock was requested", () => {
+  it("shows a status bar and no developer text", () => {
     const markup = renderToStaticMarkup(<App />);
 
-    expect(markup).toContain("Values come from the Rust engine only.");
-    expect(markup).not.toContain("Development mock");
+    expect(markup).toContain('class="status-bar"');
+    expect(markup).toContain(">Not running<");
+    expect(markup).toContain(">IEC 60617<");
+    // Stage 19 contract, section 6: no developer wording in the running application.
+    expect(markup).not.toContain("Desktop shell ready");
+    expect(markup).not.toContain("Values come from the Rust engine only.");
+    expect(markup).not.toContain("Development");
   });
 });
