@@ -2065,7 +2065,9 @@ export function App({
         dirty={document.isDirty}
         autosaveNotice={autosave.notice}
         symbolStandard={symbolStandard}
-        developmentBuild={usingMockAdapter}
+        developmentNote={
+          usingMockAdapter ? "Development build: simulated results" : null
+        }
       />
       {shortcutsOpen && (
         <ShortcutWindow
