@@ -58,7 +58,7 @@ describe("the status bar", () => {
         dirty={false}
         autosaveNotice={null}
         symbolStandard="iec"
-        developmentBuild={false}
+        developmentNote={null}
         {...patch}
       />,
     );
@@ -89,8 +89,8 @@ describe("the status bar", () => {
 
   it("says it is a development build only in one", () => {
     expect(render()).not.toContain("Development");
-    expect(render({ developmentBuild: true })).toContain(
-      "Development build: simulated results",
-    );
+    expect(
+      render({ developmentNote: "Development build: simulated results" }),
+    ).toContain("Development build: simulated results");
   });
 });

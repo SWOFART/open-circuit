@@ -34,8 +34,12 @@ export interface StatusBarProps {
   readonly dirty: boolean;
   readonly autosaveNotice: string | null;
   readonly symbolStandard: string;
-  /** A development build says so; a release build never shows it. */
-  readonly developmentBuild: boolean;
+  /**
+   * What a development build says about itself, or null. The text comes from the caller, behind
+   * the build-time development flag, so a production bundle does not carry it
+   * (scripts/check-production-bundle.mjs).
+   */
+  readonly developmentNote: string | null;
 }
 
 /**
@@ -48,7 +52,7 @@ export function StatusBar({
   dirty,
   autosaveNotice,
   symbolStandard,
-  developmentBuild,
+  developmentNote,
 }: StatusBarProps) {
   const time = simulatedTimeText(simulation);
   return (
@@ -70,8 +74,8 @@ export function StatusBar({
           </span>
         )}
         {dirty && <span>Unsaved changes</span>}
-        {developmentBuild && (
-          <span role="status">Development build: simulated results</span>
+        {developmentNote !== null && (
+          <span role="status">{developmentNote}</span>
         )}
       </div>
       <div className="status-bar-section">
