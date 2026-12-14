@@ -10,6 +10,7 @@ import {
   THEME_STORAGE_KEY,
   type ThemeStorage,
 } from "./preference";
+import { LAYOUT_TOKENS, LAYOUT_TOKEN_NAMES } from "./layout";
 import { cssVariable, THEMES, TOKEN_NAMES } from "./tokens";
 
 // The theme preference and how a theme is put on the page (docs/contracts/stage-16-editor-
@@ -231,12 +232,25 @@ describe("no component hard-codes a color", () => {
     const used = new Set(
       [...css.matchAll(/var\(--([a-z0-9-]+)/g)].map((match) => match[1]!),
     );
-    const defined = new Set<string>(TOKEN_NAMES);
+    const defined = new Set<string>([...TOKEN_NAMES, ...LAYOUT_TOKEN_NAMES]);
 
     // A custom property with a fallback (`var(--space-3, 12px)`) may be undefined.
     const undefinedUses = [...used].filter(
       (name) => !defined.has(name) && !new RegExp(`var\\(--${name},`).test(css),
     );
     expect(undefinedUses).toEqual([]);
+  });
+
+  it("declares the layout tokens of the Stage 19 contract on the root, with their values", () => {
+    const css = readFileSync(join(source, "styles.css"), "utf8");
+    const root = /:root \{([^}]*)\}/.exec(css)?.[1] ?? "";
+    const declared = Object.fromEntries(
+      [...root.matchAll(/--([a-z0-9-]+):\s*([^;]+);/g)].map((match) => [
+        match[1]!,
+        match[2]!.trim(),
+      ]),
+    );
+
+    expect(declared).toEqual(LAYOUT_TOKENS);
   });
 });

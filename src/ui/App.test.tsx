@@ -3,46 +3,47 @@ import { describe, expect, it } from "vitest";
 import { App } from "./App";
 
 describe("application shell", () => {
-  it("renders the circuit workspace, editor host, and side panels", () => {
+  it("renders the menu bar, the toolbar, the editor host and the side panels", () => {
     const markup = renderToStaticMarkup(<App />);
 
-    expect(markup).toContain("Circuit workspace");
+    // A strict desktop frame: no web-page heading (Stage 19 contract, section 2).
+    expect(markup).not.toContain("Circuit workspace");
+    expect(markup).not.toContain("OPEN CIRCUIT");
+    expect(markup).toContain('role="menubar"');
+    for (const menu of [
+      "File",
+      "Edit",
+      "View",
+      "Simulation",
+      "Assignment",
+      "Help",
+    ]) {
+      expect(markup).toContain(`>${menu}</button>`);
+    }
     expect(markup).toContain('aria-label="Circuit editor"');
     expect(markup).toContain("editor-canvas");
-    expect(markup).toContain(">Symbol standard<");
-    expect(markup).toContain('value="iec" selected="">IEC 60617');
-    expect(markup).toContain('value="gost">GOST ESKD');
-    expect(markup).toContain("Fit to circuit");
-    expect(markup).toContain(">New</button>");
-    expect(markup).toContain(">Open</button>");
-    expect(markup).toContain(">Save</button>");
-    expect(markup).toContain(">Save As</button>");
-    expect(markup).toContain(">Open Example</button>");
+    for (const command of ["New", "Open", "Save", "Fit to circuit"]) {
+      expect(markup).toContain(`aria-label="${command}"`);
+    }
+    expect(markup).toContain('title="Save (Ctrl+S)"');
     expect(markup).toContain('aria-label="Component palette"');
     // Nothing to undo or redo in a freshly opened document.
-    expect(markup).toMatch(/<button[^>]*disabled=""[^>]*>Undo<\/button>/);
-    expect(markup).toMatch(/<button[^>]*disabled=""[^>]*>Redo<\/button>/);
+    expect(markup).toMatch(/<button[^>]*aria-label="Undo"[^>]*disabled=""/);
+    expect(markup).toMatch(/<button[^>]*aria-label="Redo"[^>]*disabled=""/);
+    expect(markup).toMatch(
+      /<button[^>]*aria-label="Energized wires"[^>]*aria-pressed="true"/,
+    );
     expect(markup).toContain("Inspector");
     expect(markup).toContain("Results");
   });
 
-  it("offers the assignment authoring panel, closed until it is asked for", () => {
+  it("keeps the assignment panels closed until they are asked for", () => {
     const markup = renderToStaticMarkup(<App />);
 
-    expect(markup).toMatch(
-      /<button[^>]*aria-pressed="false"[^>]*>Author assignment<\/button>/,
-    );
+    expect(markup).toContain(">Assignment</button>");
     expect(markup).not.toContain('aria-label="Assignment authoring"');
-    expect(markup).toContain('class="workspace-body"');
-  });
-
-  it("offers the student's assignment panel, closed until it is asked for", () => {
-    const markup = renderToStaticMarkup(<App />);
-
-    expect(markup).toMatch(
-      /<button[^>]*aria-pressed="false"[^>]*>Student assignment<\/button>/,
-    );
     expect(markup).not.toContain('aria-label="Student assignment"');
+    expect(markup).toContain('class="workspace-body"');
     // Without an assignment nothing is locked and the palette is not limited.
     expect(markup).not.toContain("locked by the assignment");
   });
