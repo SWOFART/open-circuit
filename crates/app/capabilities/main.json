@@ -1,12 +1,15 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main",
-  "description": "Allows the main window to handle close requests and close after unsaved changes are handled.",
-  "windows": ["main"],
+  "description": "Allows the main window to handle close requests, close after unsaved changes are handled, and show the project's name in its title.",
+  "windows": [
+    "main"
+  ],
   "permissions": [
     "core:event:allow-listen",
     "core:event:allow-unlisten",
     "core:window:allow-close",
-    "core:window:allow-destroy"
+    "core:window:allow-destroy",
+    "core:window:allow-set-title"
   ]
 }

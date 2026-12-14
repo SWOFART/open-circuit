@@ -1,6 +1,28 @@
 :root {
+  /* Layout tokens (Stage 19 contract, section 3): the same in both themes; src/theme/layout.ts
+     lists them, and the theme test checks the two agree. */
+  --font-ui: "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+  --text-caption: 11px;
+  --text-small: 12px;
+  --text-body: 13px;
+  --text-heading: 13px;
+  --space-1: 2px;
+  --space-2: 4px;
+  --space-3: 8px;
+  --space-4: 12px;
+  --space-5: 16px;
+  --space-6: 24px;
+  --radius-control: 3px;
+  --radius-panel: 4px;
+  --border-width: 1px;
+  --size-control: 24px;
+  --size-toolbar-button: 28px;
+  --size-icon: 16px;
+  --size-status-bar: 24px;
   color-scheme: dark light;
-  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-ui);
+  font-size: var(--text-body);
   color: var(--text);
   background: var(--surface-page);
   font-synthesis: none;
@@ -23,50 +45,26 @@ input {
 }
 
 .workspace {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  display: flex;
+  flex-direction: column;
   height: 100dvh;
-  gap: 12px;
-  padding: 12px 16px;
 }
 
-.app-header,
-.app-footer,
-.editor-toolbar {
+.workspace > .workspace-body {
+  flex: 1 1 auto;
+  padding: var(--space-3);
+}
+
+.app-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 
-.app-header h1 {
-  margin: 3px 0 0;
-  font-size: 22px;
-  font-weight: 600;
-}
-
-.app-header {
-  gap: 12px;
-}
-
-.app-header > :first-child {
-  flex: none;
-}
-
-.eyebrow,
-.shell-status,
 .editor-hint,
 .app-footer {
   color: var(--text-muted);
   font-size: 13px;
-}
-
-.eyebrow {
-  margin: 0;
-  letter-spacing: 0.12em;
-}
-
-.shell-status {
-  margin: 0;
 }
 
 .editor-panel {
@@ -83,23 +81,6 @@ input {
   flex-shrink: 0;
 }
 
-.editor-toolbar {
-  flex-wrap: wrap;
-  gap: 8px;
-  min-height: 48px;
-  padding: 8px 16px;
-  border-bottom: 1px solid var(--line);
-  font-size: 13px;
-}
-
-.editor-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.project-actions,
 .project-dialog-actions {
   display: flex;
   flex-wrap: wrap;
@@ -109,12 +90,12 @@ input {
 
 .example-list {
   display: grid;
-  flex: 1 0 100%;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: 8px 12px;
+  gap: var(--space-3) var(--space-4);
   margin: 0;
-  padding: 10px 0 0;
-  border-top: 1px solid var(--line);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: var(--border-width) solid var(--line);
+  background: var(--surface-panel);
   list-style: none;
   max-height: 100px;
   overflow: auto;
@@ -650,14 +631,6 @@ input {
   color: var(--text-danger-strong);
 }
 
-.header-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 6px 12px;
-}
-
 .workspace-body-authoring {
   grid-template-columns: minmax(0, 1fr) 320px minmax(340px, 440px);
 }
@@ -803,19 +776,6 @@ input {
   .workspace-body,
   .workspace-body-authoring {
     grid-template-columns: minmax(0, 1fr) 285px;
-  }
-
-  .editor-toolbar {
-    gap: 5px;
-    padding: 6px 8px;
-  }
-
-  .editor-toolbar .toolbar-button {
-    padding: 4px 7px;
-  }
-
-  .editor-toolbar .project-actions {
-    display: contents;
   }
 
   .tool-hint {
@@ -1209,23 +1169,6 @@ input {
   font-style: italic;
 }
 
-.theme-switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--text-soft);
-}
-
-.theme-switch select {
-  padding: 4px 8px;
-  border: 1px solid var(--line-control);
-  border-radius: 6px;
-  background: var(--surface-inset);
-  color: var(--text);
-  font: inherit;
-}
-
 .autosave-notice {
   color: var(--text-warning);
 }
@@ -1435,4 +1378,185 @@ input {
   padding: 2px 8px;
   border-bottom: 1px solid var(--line-faint);
   text-align: right;
+}
+
+/* The menu bar (Stage 19 contract, section 2.1). */
+.menu-bar {
+  display: flex;
+  flex: none;
+  align-items: stretch;
+  height: var(--size-control);
+  padding: 0 var(--space-2);
+  background: var(--surface-panel);
+  border-bottom: var(--border-width) solid var(--line);
+}
+
+.menu-bar-entry {
+  position: relative;
+}
+
+.menu-bar-title {
+  height: 100%;
+  padding: 0 var(--space-3);
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  font: inherit;
+  cursor: default;
+}
+
+.menu-bar-title:hover,
+.menu-bar-title[aria-expanded="true"],
+.menu-bar-title:focus-visible {
+  background: var(--surface-hover);
+  outline: none;
+}
+
+.menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  min-width: 240px;
+  padding: var(--space-2) 0;
+  background: var(--surface-raised);
+  border: var(--border-width) solid var(--line-control);
+  border-radius: var(--radius-panel);
+  box-shadow: 0 4px 12px var(--shadow);
+}
+
+.menu-item {
+  display: grid;
+  grid-template-columns: var(--size-icon) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  height: var(--size-control);
+  padding: 0 var(--space-4) 0 var(--space-3);
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  font: inherit;
+  text-align: left;
+  cursor: default;
+}
+
+.menu-item:hover:not([aria-disabled="true"]),
+.menu-item:focus-visible {
+  background: var(--surface-selected);
+  outline: none;
+}
+
+.menu-item[aria-disabled="true"] {
+  color: var(--text-muted);
+}
+
+.menu-item-check {
+  display: inline-flex;
+  width: var(--size-icon);
+}
+
+.menu-item-shortcut {
+  color: var(--text-muted);
+  font-size: var(--text-small);
+}
+
+.menu-separator {
+  height: var(--border-width);
+  margin: var(--space-2) 0;
+  background: var(--line);
+}
+
+.menu-group {
+  padding: var(--space-2) var(--space-4) var(--space-1)
+    calc(var(--size-icon) + var(--space-3) * 2);
+  color: var(--text-muted);
+  font-size: var(--text-caption);
+}
+
+/* The toolbar: groups of icon buttons divided by separators (section 2). */
+.app-toolbar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: calc(var(--size-toolbar-button) + var(--space-3));
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-panel);
+  border-bottom: var(--border-width) solid var(--line);
+}
+
+.toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+  border-right: var(--border-width) solid var(--line);
+}
+
+.toolbar-group:last-of-type {
+  border-right: 0;
+}
+
+.toolbar-group [role="alert"] {
+  margin: 0 0 0 var(--space-3);
+  color: var(--text-danger);
+}
+
+.toolbar-spacer {
+  flex: 1 1 auto;
+}
+
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-toolbar-button);
+  height: var(--size-toolbar-button);
+  padding: 0;
+  color: var(--text);
+  background: transparent;
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+.icon-button:hover:not(:disabled) {
+  background: var(--surface-hover);
+  border-color: var(--line);
+}
+
+.icon-button[aria-pressed="true"],
+.icon-button[aria-expanded="true"] {
+  background: var(--surface-selected);
+  border-color: var(--line-control);
+}
+
+.icon-button:disabled {
+  color: var(--text-muted);
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.icon-button:focus-visible {
+  outline: 2px solid var(--line-focus);
+  outline-offset: 1px;
+}
+
+.icon {
+  flex: none;
+  width: var(--size-icon);
+  height: var(--size-icon);
+}
+
+.toolbar-select {
+  height: var(--size-control);
+  padding: 0 var(--space-2);
+  color: var(--text);
+  background: var(--surface-inset);
+  border: var(--border-width) solid var(--line-control);
+  border-radius: var(--radius-control);
+  font: inherit;
 }

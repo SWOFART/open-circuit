@@ -6,9 +6,10 @@ import { Palette, toolHint } from "./Palette";
 const noTool = () => {};
 
 function pressed(markup: string): string[] {
-  return [...markup.matchAll(/aria-pressed="true"[^>]*>([^<]+)</g)].map(
-    (match) => match[1] ?? "",
-  );
+  return [...markup.matchAll(/<button[^>]*>/g)]
+    .map((match) => match[0])
+    .filter((tag) => tag.includes('aria-pressed="true"'))
+    .map((tag) => /aria-label="([^"]+)"/.exec(tag)?.[1] ?? "");
 }
 
 function render(tool: EditorTool, drawerOpen = false, disabled = false) {
@@ -37,7 +38,7 @@ describe("editor tools", () => {
       "Note",
       "Terminal",
     ]) {
-      expect(markup).toContain(`>${label}<`);
+      expect(markup).toContain(`aria-label="${label}"`);
     }
     expect(markup.match(/<button/g)).toHaveLength(8);
     expect(markup).not.toContain("Resistor");
@@ -72,7 +73,7 @@ describe("editor tools", () => {
     );
 
     expect(markup).toMatch(
-      /<button[^>]*disabled=""[^>]*title="Notes are not available in an assignment\."[^>]*>Note<\/button>/,
+      /<button[^>]*aria-label="Note"[^>]*title="Notes are not available in an assignment\."[^>]*disabled=""/,
     );
   });
 

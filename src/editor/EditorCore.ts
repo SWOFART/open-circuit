@@ -114,6 +114,18 @@ const PREVIEW_OWNER = {
 } as const;
 
 /** How the editor reports document operations and tool changes. */
+/** The editing commands that the menu bar runs on the selection. */
+export type MenuEditCommand =
+  | "cut"
+  | "copy"
+  | "paste"
+  | "duplicate"
+  | "delete"
+  | "selectAll"
+  | "rotate"
+  | "rotateHalf"
+  | "mirror";
+
 export interface EditorHost {
   onCommand(command: EditorCommand): void;
   onProbe?(position: GridPoint): void;
@@ -415,6 +427,36 @@ export class EditorCore {
   /** Selects the active canvas tool. */
   setTool(tool: EditorTool): void {
     this.interaction.setTool(tool);
+  }
+
+  /**
+   * Runs an editing command of the menu bar on the selection, as its key does on the canvas
+   * (src/editor/canvasInput.ts).
+   */
+  runEditCommand(command: MenuEditCommand): void {
+    switch (command) {
+      case "cut":
+      case "copy":
+      case "paste":
+      case "duplicate":
+        this.interaction.clipboard(command);
+        break;
+      case "delete":
+        this.interaction.deleteSelection();
+        break;
+      case "selectAll":
+        this.interaction.selectAll();
+        break;
+      case "rotate":
+        this.interaction.rotate("quarter");
+        break;
+      case "rotateHalf":
+        this.interaction.rotate("half");
+        break;
+      case "mirror":
+        this.interaction.mirror();
+        break;
+    }
   }
 
   /**

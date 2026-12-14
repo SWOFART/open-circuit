@@ -1,5 +1,8 @@
 import type { EditorStatus, EditorTool } from "../editor/interaction";
+import { detectPlatform, shortcutKeys, shortcutOf } from "../editor/shortcuts";
 import { DRAWER_ID } from "./drawer/PartsDrawer";
+import { IconButton } from "./IconButton";
+import type { IconName } from "./icons";
 
 export interface PaletteProps {
   readonly tool: EditorTool;
@@ -22,29 +25,34 @@ export interface PaletteProps {
 
 const DRAWING_TOOLS: readonly {
   readonly tool: EditorTool;
+  readonly icon: IconName;
   readonly label: string;
-  readonly title: string;
+  readonly description: string;
 }[] = [
   {
     tool: { kind: "wire" },
+    icon: "wire",
     label: "Wire",
-    title: "Draw an orthogonal wire",
+    description: "Draw an orthogonal wire",
   },
   {
     tool: { kind: "junction" },
+    icon: "junction",
     label: "Junction",
-    title: "Connect two wires where they cross",
+    description: "Connect two wires where they cross",
   },
   {
     tool: { kind: "reference" },
+    icon: "ground",
     label: "Ground",
-    title: "Place a reference (ground) marker on a pin or wire",
+    description: "Place a reference (ground) marker on a pin or wire",
   },
 ];
 
 /**
- * The toolbar's tools: Select, the button that opens the parts drawer (which lists the catalog
- * parts), the DC rail tool, and the wire, junction, and reference tools.
+ * The toolbar's tools as icon buttons (docs/contracts/stage-19-interface-design.md section 2):
+ * Select, the button that opens the parts drawer (which lists the catalog parts), the DC rail
+ * tool, the wire, junction and reference tools, the note and the terminal.
  */
 export function Palette({
   tool,
@@ -56,75 +64,66 @@ export function Palette({
   onSelectTool,
 }: PaletteProps) {
   return (
-    <div className="palette" role="toolbar" aria-label="Component palette">
-      <button
-        type="button"
-        className="toolbar-button"
+    <div
+      className="toolbar-group"
+      role="toolbar"
+      aria-label="Component palette"
+    >
+      <IconButton
+        icon="select"
+        label="Select"
         disabled={disabled}
-        aria-pressed={tool.kind === "select"}
+        pressed={tool.kind === "select"}
         onClick={() => onSelectTool({ kind: "select" })}
-      >
-        Select
-      </button>
-      <button
-        type="button"
-        className="toolbar-button"
+      />
+      <IconButton
+        icon="parts"
+        label="Parts"
+        shortcut={shortcutKeys(shortcutOf("parts.drawer"), detectPlatform())[0]}
+        description="Open the parts drawer"
         disabled={disabled}
-        title="Open the parts drawer (shortcut: /)"
-        aria-expanded={drawerOpen}
-        aria-controls={DRAWER_ID}
+        expanded={drawerOpen}
+        controls={DRAWER_ID}
         onClick={onToggleDrawer}
-      >
-        Parts
-      </button>
-      <button
-        type="button"
-        className="toolbar-button"
+      />
+      <IconButton
+        icon="rail"
+        label="DC rail"
+        description="Draw a vertical named DC rail. A rail is a conductor, not a source: it carries no voltage of its own."
         disabled={disabled || railUnavailable !== null}
-        title={
-          railUnavailable ??
-          "Draw a vertical named DC rail. A rail is a conductor, not a source: it carries no voltage of its own."
-        }
-        aria-pressed={tool.kind === "rail"}
+        reason={railUnavailable}
+        pressed={tool.kind === "rail"}
         onClick={() => onSelectTool({ kind: "rail" })}
-      >
-        DC rail
-      </button>
+      />
       {DRAWING_TOOLS.map((entry) => (
-        <button
+        <IconButton
           key={entry.tool.kind}
-          type="button"
-          className="toolbar-button"
+          icon={entry.icon}
+          label={entry.label}
+          description={entry.description}
           disabled={disabled}
-          title={entry.title}
-          aria-pressed={tool.kind === entry.tool.kind}
+          pressed={tool.kind === entry.tool.kind}
           onClick={() => onSelectTool(entry.tool)}
-        >
-          {entry.label}
-        </button>
+        />
       ))}
-      <button
-        type="button"
-        className="toolbar-button"
+      <IconButton
+        icon="note"
+        label="Note"
+        description="Place a text note on the drawing. Double-click it to edit the text."
         disabled={disabled || noteUnavailable !== null}
-        title={
-          noteUnavailable ??
-          "Place a text note on the drawing. Double-click it to edit the text."
-        }
-        aria-pressed={tool.kind === "note"}
+        reason={noteUnavailable}
+        pressed={tool.kind === "note"}
         onClick={() => onSelectTool({ kind: "note" })}
-      >
-        Note
-      </button>
-      <button
-        type="button"
-        className="toolbar-button"
+      />
+      <IconButton
+        icon="terminal"
+        label="Terminal"
+        description="Place a terminal on a pin or wire"
         disabled={disabled || noteUnavailable !== null}
-        aria-pressed={tool.kind === "terminal"}
+        reason={noteUnavailable}
+        pressed={tool.kind === "terminal"}
         onClick={() => onSelectTool({ kind: "terminal" })}
-      >
-        Terminal
-      </button>
+      />
     </div>
   );
 }

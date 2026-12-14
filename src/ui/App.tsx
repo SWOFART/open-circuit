@@ -36,7 +36,13 @@ import { useSymbolStandard } from "./useSymbolStandard";
 import { useShowEnergizedWires } from "./useShowEnergizedWires";
 import { energizedWireIds } from "../editor/wireEnergy";
 import { isTextEntryTarget } from "../editor/canvasInput";
-import { detectPlatform, matchShortcut } from "../editor/shortcuts";
+import {
+  detectPlatform,
+  matchShortcut,
+  shortcutKeys,
+  shortcutOf,
+  type ShortcutId,
+} from "../editor/shortcuts";
 import { THEMES } from "../theme/tokens";
 import { tauriAnalysis, type AnalysisPort } from "../store/analysisPort";
 import { readClipboardText } from "../store/clipboardHost";
@@ -55,7 +61,10 @@ import { RecoveryDialog } from "./RecoveryDialog";
 import { useAutosave } from "./useAutosave";
 import { useRecovery } from "./useRecovery";
 import { ShortcutWindow } from "./ShortcutWindow";
-import { ThemeSwitch } from "./ThemeSwitch";
+import { IconButton } from "./IconButton";
+import { MenuBar, type Menu } from "./MenuBar";
+import { windowTitle } from "./windowTitle";
+import { THEME_MODES } from "../theme/preference";
 import { useTheme } from "./useTheme";
 import { message } from "./messages";
 import {
@@ -662,6 +671,17 @@ export function App({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  // The window title names the project and marks unsaved changes (Stage 19 contract, section 2).
+  const title = windowTitle(documentName, document.isDirty);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    globalThis.document.title = title;
+    if (!isTauri()) return;
+    void getCurrentWindow()
+      .setTitle(title)
+      .catch(() => {});
+  }, [title]);
+
   useEffect(() => {
     if (typeof window === "undefined" || !isTauri()) return;
 
@@ -1207,109 +1227,462 @@ export function App({
     state.playbackPending ||
     state.stopped !== null;
 
+  const platform = detectPlatform();
+  const keyOf = (id: ShortcutId) =>
+    shortcutKeys(shortcutOf(id), platform).join(", ");
+  // A command of the Edit menu acts on the canvas, which then keeps the focus for the next key.
+  const edit = (command: Parameters<EditorCore["runEditCommand"]>[0]) => {
+    editorRef.current?.focusCanvas();
+    editorRef.current?.runEditCommand(command);
+  };
+  const locked = projectOperationLocked;
+  const lockedReason = locked
+    ? "Wait for the project operation to finish."
+    : undefined;
+  const menus: readonly Menu[] = [
+    {
+      id: "file",
+      label: "File",
+      entries: [
+        {
+          kind: "item",
+          id: "new",
+          label: "New",
+          shortcut: keyOf("file.new"),
+          disabled: locked,
+          reason: lockedReason,
+          onSelect: () => requestProjectAction("new"),
+        },
+        {
+          kind: "item",
+          id: "open",
+          label: "Open...",
+          shortcut: keyOf("file.open"),
+          disabled: locked,
+          reason: lockedReason,
+          onSelect: () => requestProjectAction("open"),
+        },
+        {
+          kind: "item",
+          id: "example",
+          label: "Open example...",
+          disabled: locked,
+          reason: lockedReason,
+          onSelect: () => void showExamples(),
+        },
+        { kind: "separator" },
+        {
+          kind: "item",
+          id: "save",
+          label: "Save",
+          shortcut: keyOf("file.save"),
+          disabled: locked,
+          reason: lockedReason,
+          onSelect: () => void saveProjectDirectly(),
+        },
+        {
+          kind: "item",
+          id: "saveAs",
+          label: "Save as...",
+          shortcut: keyOf("file.saveAs"),
+          disabled: locked,
+          reason: lockedReason,
+          onSelect: () => void saveProjectDirectly(true),
+        },
+      ],
+    },
+    {
+      id: "edit",
+      label: "Edit",
+      entries: [
+        {
+          kind: "item",
+          id: "undo",
+          label: "Undo",
+          shortcut: keyOf("edit.undo"),
+          disabled: locked || !document.canUndo,
+          onSelect: () => commandHandler.current({ kind: "undo" }),
+        },
+        {
+          kind: "item",
+          id: "redo",
+          label: "Redo",
+          shortcut: keyOf("edit.redo"),
+          disabled: locked || !document.canRedo,
+          onSelect: () => commandHandler.current({ kind: "redo" }),
+        },
+        { kind: "separator" },
+        {
+          kind: "item",
+          id: "cut",
+          label: "Cut",
+          shortcut: keyOf("edit.cut"),
+          disabled: locked,
+          onSelect: () => edit("cut"),
+        },
+        {
+          kind: "item",
+          id: "copy",
+          label: "Copy",
+          shortcut: keyOf("edit.copy"),
+          onSelect: () => edit("copy"),
+        },
+        {
+          kind: "item",
+          id: "paste",
+          label: "Paste",
+          shortcut: keyOf("edit.paste"),
+          disabled: locked,
+          onSelect: () => edit("paste"),
+        },
+        {
+          kind: "item",
+          id: "duplicate",
+          label: "Duplicate",
+          shortcut: keyOf("edit.duplicate"),
+          disabled: locked,
+          onSelect: () => edit("duplicate"),
+        },
+        {
+          kind: "item",
+          id: "delete",
+          label: "Delete",
+          shortcut: keyOf("edit.delete"),
+          disabled: locked,
+          onSelect: () => edit("delete"),
+        },
+        {
+          kind: "item",
+          id: "selectAll",
+          label: "Select all",
+          shortcut: keyOf("edit.selectAll"),
+          onSelect: () => edit("selectAll"),
+        },
+        { kind: "separator" },
+        {
+          kind: "item",
+          id: "rotate",
+          label: "Rotate",
+          shortcut: keyOf("transform.rotate"),
+          disabled: locked,
+          onSelect: () => edit("rotate"),
+        },
+        {
+          kind: "item",
+          id: "rotateHalf",
+          label: "Rotate by a half turn",
+          shortcut: keyOf("transform.half"),
+          disabled: locked,
+          onSelect: () => edit("rotateHalf"),
+        },
+        {
+          kind: "item",
+          id: "mirror",
+          label: "Mirror",
+          shortcut: keyOf("transform.mirror"),
+          disabled: locked,
+          onSelect: () => edit("mirror"),
+        },
+        { kind: "separator" },
+        {
+          kind: "item",
+          id: "find",
+          label: "Find...",
+          shortcut: keyOf("find.open"),
+          onSelect: () => {
+            setSearchOpen(true);
+            setSearchFocusRequest((count) => count + 1);
+          },
+        },
+      ],
+    },
+    {
+      id: "view",
+      label: "View",
+      entries: [
+        {
+          kind: "item",
+          id: "fit",
+          label: "Fit to circuit",
+          onSelect: () => editorRef.current?.fitToCircuit(),
+        },
+        {
+          kind: "item",
+          id: "energized",
+          label: "Energized wires",
+          checked: showEnergizedWires,
+          onSelect: () => setShowEnergizedWires(!showEnergizedWires),
+        },
+        {
+          kind: "item",
+          id: "drawer",
+          label: "Parts drawer",
+          shortcut: keyOf("parts.drawer"),
+          checked: drawer.open,
+          onSelect: drawer.toggle,
+        },
+        { kind: "separator" },
+        { kind: "group", label: "Symbol standard" },
+        {
+          kind: "item",
+          id: "iec",
+          label: "IEC 60617",
+          radio: true,
+          checked: symbolStandard === "iec",
+          onSelect: () => setSymbolStandard("iec"),
+        },
+        {
+          kind: "item",
+          id: "gost",
+          label: "GOST ESKD",
+          radio: true,
+          checked: symbolStandard === "gost",
+          onSelect: () => setSymbolStandard("gost"),
+        },
+        { kind: "separator" },
+        { kind: "group", label: message("theme.label") },
+        ...THEME_MODES.map((mode) => ({
+          kind: "item" as const,
+          id: `theme-${mode}`,
+          label: message(`theme.mode.${mode}`),
+          radio: true,
+          checked: theme.mode === mode,
+          onSelect: () => theme.setMode(mode),
+        })),
+      ],
+    },
+    {
+      id: "simulation",
+      label: "Simulation",
+      entries: adapter?.controlPlayback
+        ? [
+            {
+              kind: "item",
+              id: "run",
+              label: state.paused ? "Run" : "Pause",
+              disabled: playbackDisabled,
+              onSelect: () =>
+                void controller?.controlPlayback(
+                  state.paused ? "play" : "pause",
+                ),
+            },
+            {
+              kind: "item",
+              id: "step",
+              label: "Step",
+              disabled: playbackDisabled || !state.paused,
+              onSelect: () => void controller?.controlPlayback("step"),
+            },
+            { kind: "separator" },
+            { kind: "group", label: "Speed" },
+            ...playbackSpeeds.map((speed) => ({
+              kind: "item" as const,
+              id: `speed-${speed}`,
+              label: `${speed}×`,
+              radio: true,
+              checked: state.playbackSpeed === speed,
+              disabled: playbackDisabled,
+              onSelect: () => void controller?.controlPlayback(speed),
+            })),
+          ]
+        : [
+            {
+              kind: "item",
+              id: "run",
+              label: "Run",
+              disabled: true,
+              reason: "The simulation backend is not available.",
+              onSelect: () => {},
+            },
+          ],
+    },
+    {
+      id: "assignment",
+      label: "Assignment",
+      entries: [
+        {
+          kind: "item",
+          id: "author",
+          label: "Author assignment",
+          checked: authoringOpen,
+          disabled: session.assignment !== null,
+          reason: "Close the student assignment first.",
+          onSelect: () =>
+            setAssignmentPanel((panel) =>
+              panel === "author" ? "none" : "author",
+            ),
+        },
+        {
+          kind: "item",
+          id: "student",
+          label: "Student assignment",
+          checked: assignmentPanel === "student",
+          disabled: authoringOpen,
+          reason: "Close the assignment authoring first.",
+          onSelect: () =>
+            setAssignmentPanel((panel) =>
+              panel === "student" ? "none" : "student",
+            ),
+        },
+      ],
+    },
+    {
+      id: "help",
+      label: "Help",
+      entries: [
+        {
+          kind: "item",
+          id: "shortcuts",
+          label: "Keyboard shortcuts",
+          shortcut: keyOf("help.shortcuts"),
+          onSelect: () => setShortcutsOpen(true),
+        },
+      ],
+    },
+  ];
+
   return (
     <main className="workspace">
-      <header className="app-header">
-        <div>
-          <p className="eyebrow">OPEN CIRCUIT</p>
-          <h1>Circuit workspace</h1>
+      <MenuBar menus={menus} />
+      <div className="app-toolbar">
+        <div className="toolbar-group" role="toolbar" aria-label="File">
+          <IconButton
+            icon="new"
+            label="New"
+            shortcut={keyOf("file.new")}
+            disabled={projectOperationLocked}
+            onClick={() => requestProjectAction("new")}
+          />
+          <IconButton
+            icon="open"
+            label="Open"
+            shortcut={keyOf("file.open")}
+            disabled={projectOperationLocked}
+            onClick={() => requestProjectAction("open")}
+          />
+          <IconButton
+            icon="save"
+            label="Save"
+            shortcut={keyOf("file.save")}
+            disabled={projectOperationLocked}
+            onClick={() => void saveProjectDirectly()}
+          />
         </div>
-        <div className="header-actions">
-          <button
-            type="button"
-            className="toolbar-button"
-            aria-pressed={authoringOpen}
-            disabled={session.assignment !== null}
-            title={
-              session.assignment !== null
-                ? "Close the student assignment first."
-                : undefined
-            }
-            onClick={() =>
-              setAssignmentPanel((panel) =>
-                panel === "author" ? "none" : "author",
-              )
-            }
+        <div className="toolbar-group" role="toolbar" aria-label="History">
+          <IconButton
+            icon="undo"
+            label="Undo"
+            shortcut={keyOf("edit.undo")}
+            disabled={projectOperationLocked || !document.canUndo}
+            onClick={() => commandHandler.current({ kind: "undo" })}
+          />
+          <IconButton
+            icon="redo"
+            label="Redo"
+            shortcut={keyOf("edit.redo")}
+            disabled={projectOperationLocked || !document.canRedo}
+            onClick={() => commandHandler.current({ kind: "redo" })}
+          />
+        </div>
+        <Palette
+          tool={status.tool}
+          drawerOpen={drawer.open}
+          onToggleDrawer={drawer.toggle}
+          disabled={projectOperationLocked}
+          railUnavailable={railUnavailable}
+          noteUnavailable={noteUnavailable}
+          onSelectTool={(next) => editorRef.current?.setTool(next)}
+        />
+        <div className="toolbar-group" role="toolbar" aria-label="View">
+          <IconButton
+            icon="fit"
+            label="Fit to circuit"
+            onClick={() => editorRef.current?.fitToCircuit()}
+          />
+          <IconButton
+            icon="energized"
+            label="Energized wires"
+            description="Draw the wires that carry voltage while a simulation runs"
+            pressed={showEnergizedWires}
+            onClick={() => setShowEnergizedWires(!showEnergizedWires)}
+          />
+        </div>
+        {adapter?.controlPlayback && (
+          <div
+            className="toolbar-group"
+            role="toolbar"
+            aria-label="Simulation playback"
           >
-            Author assignment
-          </button>
-          <button
-            type="button"
-            className="toolbar-button"
-            aria-pressed={assignmentPanel === "student"}
-            disabled={authoringOpen}
-            onClick={() =>
-              setAssignmentPanel((panel) =>
-                panel === "student" ? "none" : "student",
-              )
-            }
-          >
-            Student assignment
-          </button>
-          {adapter?.controlPlayback && (
-            <div role="group" aria-label="Simulation playback">
+            <IconButton
+              icon={state.paused ? "run" : "pause"}
+              label={state.paused ? "Run" : "Pause"}
+              disabled={playbackDisabled}
+              onClick={() =>
+                void controller?.controlPlayback(
+                  state.paused ? "play" : "pause",
+                )
+              }
+            />
+            <IconButton
+              icon="step"
+              label="Step"
+              description="Advance the paused simulation by one step"
+              disabled={playbackDisabled || !state.paused}
+              onClick={() => void controller?.controlPlayback("step")}
+            />
+            <select
+              className="toolbar-select"
+              aria-label="Simulation speed"
+              title="Simulation speed"
+              value={state.playbackSpeed}
+              disabled={playbackDisabled}
+              onChange={(event) => {
+                const speed = playbackSpeeds.find(
+                  (value) => value === event.target.value,
+                );
+                if (speed) void controller?.controlPlayback(speed);
+              }}
+            >
+              {playbackSpeeds.map((speed) => (
+                <option key={speed} value={speed}>
+                  {speed}×
+                </option>
+              ))}
+            </select>
+            {state.playbackError && <p role="alert">{state.playbackError}</p>}
+          </div>
+        )}
+        <div className="toolbar-spacer" />
+        {autosave.notice && (
+          <span className="editor-hint autosave-notice" role="status">
+            {autosave.notice}
+          </span>
+        )}
+        <span className="editor-hint">
+          {document.isDirty ? "Unsaved changes" : documentName}
+        </span>
+      </div>
+      {examples !== null && (
+        <ul className="example-list" aria-label="Circuit examples">
+          {examples.map(([id, title, description]) => (
+            <li key={id}>
               <button
                 type="button"
                 className="toolbar-button"
-                disabled={playbackDisabled}
-                onClick={() =>
-                  void controller?.controlPlayback(
-                    state.paused ? "play" : "pause",
-                  )
-                }
-              >
-                {state.paused ? "Play" : "Pause"}
-              </button>
-              <button
-                type="button"
-                className="toolbar-button"
-                disabled={playbackDisabled || !state.paused}
-                onClick={() => void controller?.controlPlayback("step")}
-              >
-                Step
-              </button>
-              <select
-                aria-label="Simulation speed"
-                value={state.playbackSpeed}
-                disabled={playbackDisabled}
-                onChange={(event) => {
-                  const speed = playbackSpeeds.find(
-                    (value) => value === event.target.value,
-                  );
-                  if (speed) void controller?.controlPlayback(speed);
+                disabled={projectOperationLocked}
+                onClick={() => {
+                  pendingExampleRef.current = id;
+                  setExamples(null);
+                  requestProjectAction("example");
                 }}
               >
-                {playbackSpeeds.map((speed) => (
-                  <option key={speed} value={speed}>
-                    {speed}×
-                  </option>
-                ))}
-              </select>
-              {state.playbackError && <p role="alert">{state.playbackError}</p>}
-            </div>
-          )}
-          <label className="theme-switch">
-            <span>Symbol standard</span>
-            <select
-              value={symbolStandard}
-              onChange={(event) => setSymbolStandard(event.target.value)}
-            >
-              <option value="iec">IEC 60617</option>
-              <option value="gost">GOST ESKD</option>
-            </select>
-          </label>
-          <label className="theme-switch">
-            <input
-              type="checkbox"
-              checked={showEnergizedWires}
-              onChange={(event) => setShowEnergizedWires(event.target.checked)}
-            />
-            <span>Show energized wires</span>
-          </label>
-          <ThemeSwitch mode={theme.mode} onChange={theme.setMode} />
-          <p className="shell-status">Desktop shell ready</p>
-        </div>
-      </header>
+                {title}
+              </button>
+              <p>{description}</p>
+            </li>
+          ))}
+        </ul>
+      )}
 
       <div
         className={
@@ -1337,125 +1710,6 @@ export function App({
               }}
             />
           )}
-          <div className="editor-toolbar">
-            <Palette
-              tool={status.tool}
-              drawerOpen={drawer.open}
-              onToggleDrawer={drawer.toggle}
-              disabled={projectOperationLocked}
-              railUnavailable={railUnavailable}
-              noteUnavailable={noteUnavailable}
-              onSelectTool={(next) => editorRef.current?.setTool(next)}
-            />
-            <div className="editor-actions">
-              <span className="editor-hint">
-                {document.isDirty ? "Unsaved changes" : documentName}
-              </span>
-              <button
-                type="button"
-                className="toolbar-button"
-                aria-haspopup="dialog"
-                title="Show the keyboard shortcuts (F1 or ?)"
-                onClick={() => setShortcutsOpen(true)}
-              >
-                Keyboard shortcuts
-              </button>
-              {autosave.notice && (
-                <span className="editor-hint autosave-notice" role="status">
-                  {autosave.notice}
-                </span>
-              )}
-              <div className="project-actions" aria-label="Project actions">
-                <button
-                  type="button"
-                  className="toolbar-button"
-                  disabled={projectOperationLocked}
-                  onClick={() => requestProjectAction("new")}
-                >
-                  New
-                </button>
-                <button
-                  type="button"
-                  className="toolbar-button"
-                  disabled={projectOperationLocked}
-                  onClick={() => requestProjectAction("open")}
-                >
-                  Open
-                </button>
-                <button
-                  type="button"
-                  className="toolbar-button"
-                  disabled={projectOperationLocked}
-                  onClick={() => void saveProjectDirectly()}
-                >
-                  Save
-                </button>
-                <button
-                  type="button"
-                  className="toolbar-button"
-                  disabled={projectOperationLocked}
-                  onClick={() => void saveProjectDirectly(true)}
-                >
-                  Save As
-                </button>
-                <button
-                  type="button"
-                  className="toolbar-button"
-                  disabled={projectOperationLocked}
-                  aria-expanded={
-                    projectFiles.listExamples ? examples !== null : undefined
-                  }
-                  onClick={() => void showExamples()}
-                >
-                  Open Example
-                </button>
-              </div>
-              <button
-                type="button"
-                className="toolbar-button"
-                disabled={projectOperationLocked || !document.canUndo}
-                onClick={() => commandHandler.current({ kind: "undo" })}
-              >
-                Undo
-              </button>
-              <button
-                type="button"
-                className="toolbar-button"
-                disabled={projectOperationLocked || !document.canRedo}
-                onClick={() => commandHandler.current({ kind: "redo" })}
-              >
-                Redo
-              </button>
-              <button
-                type="button"
-                className="toolbar-button"
-                onClick={() => editorRef.current?.fitToCircuit()}
-              >
-                Fit to circuit
-              </button>
-            </div>
-            {examples !== null && (
-              <ul className="example-list" aria-label="Circuit examples">
-                {examples.map(([id, title, description]) => (
-                  <li key={id}>
-                    <button
-                      type="button"
-                      className="toolbar-button"
-                      disabled={projectOperationLocked}
-                      onClick={() => {
-                        pendingExampleRef.current = id;
-                        setExamples(null);
-                        requestProjectAction("example");
-                      }}
-                    >
-                      {title}
-                    </button>
-                    <p>{description}</p>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
           <div
             ref={stageRef}
             className={

@@ -92,9 +92,9 @@ The layout tokens are not colour tokens: they stay out of `TOKEN_NAMES` and `THE
 
 ## 5. Icons
 
-The icons are original drawings of this project, licensed with it under the GNU General Public License version 3 (no third-party icon set, so there is no second licence to record). They are 16 by 16 SVG paths with a 1.5 px stroke in `currentColor`, kept as React components in `src/ui/icons/`, each with a title for tests. No emoji and no decorative glyph (stars, arrows, check marks typed as text) is used as an icon or as a state mark.
+The icons are original drawings of this project, licensed with it under the GNU General Public License version 3 (no third-party icon set, so there is no second licence to record). They are 16 by 16 SVG paths with a 1.5 px stroke in `currentColor`, kept as React components in `src/ui/icons.tsx`, each with a title for tests. No emoji and no decorative glyph (stars, arrows, check marks typed as text) is used as an icon or as a state mark.
 
-The set: new, open, save, save as, example, undo, redo, cut, copy, paste, delete, find, select, parts, wire, junction, ground, rail, terminal, note, fit, run, pause, step, energized wires, theme, symbol standard, assignment author, assignment student, shortcuts, favourite (outline and filled), pin, unpin, close, chevron (open and closed), warning, error, information.
+The set: new, open, save, save as, example, undo, redo, cut, copy, paste, delete, find, select, parts, wire, junction, ground, rail, terminal, note, fit, run, pause, step, energized wires, theme, symbol standard, assignment author, assignment student, shortcuts, favourite (outline and filled), pin, unpin, close, check and radio (the marks of a checked menu item), chevron (open and closed), warning, error, information.
 
 Every icon button has a tooltip that names the command and its shortcut in the form `Save (Ctrl+S)`.
 
