@@ -63,6 +63,7 @@ import { useRecovery } from "./useRecovery";
 import { ShortcutWindow } from "./ShortcutWindow";
 import { IconButton } from "./IconButton";
 import { StatusBar } from "./StatusBar";
+import { Panel } from "./Panel";
 import { MenuBar, type Menu } from "./MenuBar";
 import { windowTitle } from "./windowTitle";
 import { THEME_MODES } from "../theme/preference";
@@ -1852,8 +1853,11 @@ export function App({
             onSetDesignator={documentationAvailable ? setDesignator : undefined}
           />
           {documentationAvailable && coils.length > 0 && (
-            <section className="side-panel" aria-label="Linked controls">
-              <h2>Linked controls</h2>
+            <Panel
+              id="linked-controls"
+              title="Linked controls"
+              headingId="linked-controls-heading"
+            >
               <label>
                 Coil for new contacts
                 <select
@@ -1902,7 +1906,7 @@ export function App({
                   </select>
                 </label>
               )}
-            </section>
+            </Panel>
           )}
           {documentationAvailable &&
             selectedSupply &&

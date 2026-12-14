@@ -115,7 +115,9 @@ describe("the DC rail panel", () => {
     const editing = controls.filter(
       (tag) =>
         !tag.includes("aria-pressed") &&
-        !tag.includes('type="button" class="toolbar-button" aria-pressed'),
+        !tag.includes('type="button" class="toolbar-button" aria-pressed') &&
+        // The panel's collapse button belongs to the frame, not to the rails.
+        !tag.includes("panel-collapse"),
     );
     expect(editing.length).toBeGreaterThan(0);
     for (const tag of editing) {

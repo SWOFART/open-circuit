@@ -20,6 +20,7 @@ import type { ProbePort } from "../store/engineAdapter";
 import type { SimulationState } from "../store/simulation";
 import { describeDiagnostic } from "./messages";
 import { formatSi } from "./units";
+import { Panel } from "./Panel";
 
 type Mode = "voltage" | "current" | "resistance";
 type Points = readonly [GridPoint | null, GridPoint | null];
@@ -411,8 +412,7 @@ export function MultimeterPanel({
       ? ["Positive probe", "Negative probe"]
       : ["Probe A", "Probe B"];
   return (
-    <section className="side-panel" aria-labelledby="multimeter-title">
-      <h2 id="multimeter-title">Multimeter</h2>
+    <Panel id="multimeter" title="Multimeter" headingId="multimeter-title">
       <div className="probe-controls">
         <label>
           Mode{" "}
@@ -579,6 +579,6 @@ export function MultimeterPanel({
           Above the educational meter range.
         </p>
       )}
-    </section>
+    </Panel>
   );
 }

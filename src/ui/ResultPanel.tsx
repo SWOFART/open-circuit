@@ -7,6 +7,7 @@ import { readSlot, type SimulationState } from "../store/simulation";
 import { describeDiagnostic } from "./messages";
 import { slotLabel } from "./slotLabels";
 import { formatSi } from "./units";
+import { Panel } from "./Panel";
 
 export interface ResultPanelProps {
   readonly state: SimulationState;
@@ -142,13 +143,12 @@ export function ResultPanel({
   );
 
   return (
-    <section
-      className="side-panel"
-      aria-labelledby="results-heading"
-      aria-busy={state.status === "ready" && state.updating}
+    <Panel
+      id="results"
+      title="Results"
+      headingId="results-heading"
+      busy={state.status === "ready" && state.updating}
     >
-      <h2 id="results-heading">Results</h2>
-
       {(state.status === "idle" || state.status === "loading") && (
         <p className="panel-note" role="status">
           Waiting for the simulation backend…
@@ -250,6 +250,6 @@ export function ResultPanel({
           Update failed: {state.error}
         </p>
       )}
-    </section>
+    </Panel>
   );
 }

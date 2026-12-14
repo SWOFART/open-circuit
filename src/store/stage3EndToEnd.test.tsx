@@ -387,7 +387,7 @@ describe.skipIf(!recorded)("an incompatible combined initial state", () => {
     expect(markup).toContain("C1");
     expect(markup).toContain("C2");
     expect(markup).toContain("No active run");
-    expect(markup).not.toContain("<svg");
+    expect(markup).not.toMatch(/<svg(?! class="icon")/);
 
     // Nothing was done to the drawing: both capacitors and both explicit voltages remain.
     expect(store.getState().schematic).toEqual(conflictSchematic());
@@ -408,7 +408,7 @@ describe.skipIf(!recorded)("an incompatible combined initial state", () => {
     expect(scope.getState().data).toBeNull();
     expect(
       panels(simulation.getState(), scope.getState(), conflictSchematic()),
-    ).not.toContain("<svg");
+    ).not.toMatch(/<svg(?! class="icon")/);
   });
 });
 

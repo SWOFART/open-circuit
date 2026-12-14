@@ -4,6 +4,7 @@ import type { Schematic } from "../generated/Schematic";
 import type { StableId } from "../generated/StableId";
 import { nextRailName } from "../editor/railRules";
 import { describeDiagnostic } from "./messages";
+import { Panel } from "./Panel";
 
 type Rail = Schematic["rails"][number];
 
@@ -225,8 +226,7 @@ export function RailPanel({
   const selected = rails.find((rail) => rail.id === selectedId) ?? null;
 
   return (
-    <section className="side-panel" aria-labelledby="rails-heading">
-      <h2 id="rails-heading">DC rails</h2>
+    <Panel id="rails" title="DC rails" headingId="rails-heading">
       <p className="panel-note">
         A rail is a named vertical conductor in a direct-current circuit. It
         carries no voltage of its own: put a DC source between rails. Names such
@@ -323,6 +323,6 @@ export function RailPanel({
       )}
 
       <CreateForm rails={rails} disabled={locked} onCreate={onCreate} />
-    </section>
+    </Panel>
   );
 }
