@@ -513,7 +513,7 @@ describe("the oscilloscope with the Stage 4 signals", () => {
     expect(html).toContain("Accumulated I²t (A²·s)");
     expect(html).toContain("Angular velocity traces: M1 angular velocity");
     expect(html).toContain("Accumulated I²t traces: F1 accumulated I²t");
-    expect(html.match(/<svg/g)).toHaveLength(2);
+    expect(html.match(/<svg(?! class="icon")/g)).toHaveLength(2);
     expect(html).not.toMatch(/NaN|Infinity/);
   });
 

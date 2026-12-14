@@ -2,6 +2,7 @@ import { HISTORY_LIMIT } from "../editor/historyLabel";
 import type { HistorySummary } from "../store/document";
 import { historyLabelText } from "./historyLabels";
 import { formatMessage, message } from "./messages";
+import { Panel } from "./Panel";
 
 export interface HistoryPanelProps {
   readonly history: HistorySummary;
@@ -23,8 +24,11 @@ export function HistoryPanel({ history, disabled, onGo }: HistoryPanelProps) {
   const rows = entries.map((label, index) => ({ label, index })).reverse();
 
   return (
-    <section className="side-panel" aria-labelledby="history-heading">
-      <h2 id="history-heading">{message("history.heading")}</h2>
+    <Panel
+      id="history"
+      title={message("history.heading")}
+      headingId="history-heading"
+    >
       {history.dropped && (
         <p className="panel-note" role="status">
           {formatMessage("history.dropped", { limit: HISTORY_LIMIT })}
@@ -59,6 +63,6 @@ export function HistoryPanel({ history, disabled, onGo }: HistoryPanelProps) {
           })}
         </ol>
       )}
-    </section>
+    </Panel>
   );
 }

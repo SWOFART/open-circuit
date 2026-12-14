@@ -4,6 +4,7 @@ import type { ComponentSpec } from "../generated/ComponentSpec";
 import type { DistributedSourceTerminals } from "../generated/DistributedSourceTerminals";
 import type { SchematicDocumentStore } from "../store/document";
 import { symbols } from "../symbols";
+import { Panel } from "./Panel";
 
 type Supply = Extract<
   ComponentSpec,
@@ -63,8 +64,11 @@ export function DistributedSupplyPanel({
   }
 
   return (
-    <section className="side-panel" aria-label="Three-phase supply drawing">
-      <h2>Three-phase supply drawing</h2>
+    <Panel
+      id="supply-drawing"
+      title="Three-phase supply drawing"
+      headingId="supply-drawing-heading"
+    >
       <form
         key={JSON.stringify(pins)}
         onSubmit={(event) => {
@@ -122,6 +126,6 @@ export function DistributedSupplyPanel({
         earth electrode.
       </p>
       {error && <p role="alert">{error}</p>}
-    </section>
+    </Panel>
   );
 }

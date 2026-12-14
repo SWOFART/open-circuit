@@ -24,6 +24,7 @@ import { symbols, type SymbolRegistry } from "../symbols";
 import { message } from "./messages";
 import { unitSymbols } from "./units";
 import { SheetPanel } from "./SheetPanel";
+import { Panel } from "./Panel";
 
 function buildDrawings(
   schematic: Schematic,
@@ -109,14 +110,32 @@ interface Props {
   readonly onFitSheet: (sheet: SheetSpec) => void;
 }
 
-export function DrawingDocumentationPanel({
+/**
+ * The drawing documentation in a panel that starts collapsed: its content (the sheet preview and
+ * the bill of materials, which are costly to build) is mounted only while the panel is expanded.
+ */
+export function DrawingDocumentationPanel(props: Props) {
+  return (
+    <Panel
+      id="drawing-documentation"
+      title={message("drawing.documentation")}
+      headingId="drawing-documentation-heading"
+      className="drawing-documentation"
+      defaultCollapsed
+    >
+      <DrawingDocumentationContent {...props} />
+    </Panel>
+  );
+}
+
+/** The content of the drawing documentation panel, mounted while the panel is expanded. */
+export function DrawingDocumentationContent({
   schematic,
   registry = symbols,
   store,
   disabled,
   onFitSheet,
 }: Props) {
-  const [open, setOpen] = useState(false);
   const [size, setSize] = useState<"auto" | SheetSize>("auto");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -133,16 +152,15 @@ export function DrawingDocumentationPanel({
   const desktop = isTauri();
   const title = schematic.documentation.titleBlock;
   const preview = useMemo<{ svg: string } | { error: string } | null>(() => {
-    if (!open) return null;
     try {
       const page = buildDrawings(schematic, size, registry)[activeIndex];
       return { svg: drawingSvg(page) };
     } catch (failure) {
       return { error: String(failure) };
     }
-  }, [activeIndex, open, schematic, size, registry]);
+  }, [activeIndex, schematic, size, registry]);
   useEffect(() => {
-    if (!open || !desktop) return;
+    if (!desktop) return;
     let current = true;
     void loadBillOfMaterials(schematic).then(
       (data) => {
@@ -155,7 +173,7 @@ export function DrawingDocumentationPanel({
     return () => {
       current = false;
     };
-  }, [desktop, open, schematic]);
+  }, [desktop, schematic]);
   const list = materials?.schematic === schematic ? materials.data : null;
 
   function updateTitle(field: keyof TitleBlock, value: string): boolean {
@@ -216,24 +234,18 @@ export function DrawingDocumentationPanel({
   }
 
   return (
-    <details
-      className="side-panel drawing-documentation"
-      onToggle={(event) => setOpen(event.currentTarget.open)}
-    >
-      <summary>{message("drawing.documentation")}</summary>
-      {open && (
-        <SheetPanel
-          registry={registry}
-          schematic={schematic}
-          store={store}
-          selected={active}
-          disabled={disabled || pending}
-          onSelect={(sheet, fit = true) => {
-            setSelectedSheet(sheet.id);
-            if (fit) onFitSheet(sheet);
-          }}
-        />
-      )}
+    <>
+      <SheetPanel
+        registry={registry}
+        schematic={schematic}
+        store={store}
+        selected={active}
+        disabled={disabled || pending}
+        onSelect={(sheet, fit = true) => {
+          setSelectedSheet(sheet.id);
+          if (fit) onFitSheet(sheet);
+        }}
+      />
       <fieldset disabled={disabled}>
         <legend>{message("drawing.titleBlock")}</legend>
         {(Object.keys(TITLE_FIELDS) as (keyof TitleBlock)[]).map((field) => (
@@ -342,6 +354,6 @@ export function DrawingDocumentationPanel({
         </>
       )}
       {error && <p role="alert">{error}</p>}
-    </details>
+    </>
   );
 }

@@ -31,6 +31,7 @@ import { plotsOf } from "./analysisPlotModel";
 import { ANALYSIS_NAMES, statusText } from "./analysisText";
 import { slotLabel } from "./slotLabels";
 import { unitSymbols } from "./units";
+import { Panel } from "./Panel";
 
 /** The run a spectrum reads, as the panel is given it. */
 export interface AnalysisRun {
@@ -283,8 +284,12 @@ export function AnalysisPanel({
   const nameOf = (id: StableId) => labels.get(id) ?? "Part";
 
   return (
-    <section className="side-panel analysis-panel" aria-labelledby={headingId}>
-      <h2 id={headingId}>Analyses</h2>
+    <Panel
+      id="analyses"
+      title="Analyses"
+      headingId={headingId}
+      className="analysis-panel"
+    >
       {!available && (
         <p className="panel-note" role="status">
           The analyses need the desktop application.
@@ -735,7 +740,7 @@ export function AnalysisPanel({
             </button>
           </div>
         )}
-    </section>
+    </Panel>
   );
 }
 

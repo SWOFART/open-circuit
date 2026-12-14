@@ -8,6 +8,7 @@ import type { SchematicDocumentStore } from "../store/document";
 import { tauriWireDocumentation } from "../store/engineAdapter";
 import { symbols } from "../symbols";
 import { message } from "./messages";
+import { Panel } from "./Panel";
 
 interface Props {
   readonly schematic: Schematic;
@@ -83,11 +84,11 @@ export function WireDocumentationPanel({
   }
 
   return (
-    <section
-      className="side-panel"
-      aria-labelledby="wire-documentation-heading"
+    <Panel
+      id="wire-documentation"
+      title="Terminals and wire numbers"
+      headingId="wire-documentation-heading"
     >
-      <h2 id="wire-documentation-heading">Terminals and wire numbers</h2>
       {terminal && (
         <form
           key={`${terminal.id}:${terminal.strip}:${terminal.label}`}
@@ -187,6 +188,6 @@ export function WireDocumentationPanel({
           ))}
         </ul>
       )}
-    </section>
+    </Panel>
   );
 }
