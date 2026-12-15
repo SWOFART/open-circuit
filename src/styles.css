@@ -1625,3 +1625,16 @@ input {
 .status-bar [role="alert"] {
   color: var(--text-danger);
 }
+
+/* The default action of a dialog: last in the row and marked by its outline and weight, not by
+   colour alone (Stage 19 contract, section 4). */
+.dialog-default {
+  border-color: var(--line-accent);
+  font-weight: 600;
+}
+
+.parts-empty {
+  margin: var(--space-2) 0;
+  color: var(--text-muted);
+  font-size: var(--text-small);
+}

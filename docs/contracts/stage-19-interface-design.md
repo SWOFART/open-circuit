@@ -87,7 +87,7 @@ The layout tokens are not colour tokens: they stay out of `TOKEN_NAMES` and `THE
 - Toggles show their state by `aria-pressed` and by a pressed surface (`surface-selected`) and a border, never by colour alone.
 - Inputs, selects and buttons share `size-control`, `radius-control` and the `line-control` border.
 - Panel header: the title on the left in `text-heading`, the panel's actions as icon buttons on the right, a `line` border below.
-- Lists: one line per row at `size-control`, a hover and a selected surface; an empty list shows one line of `text-muted` that says what would be there and how to add it ("No favourites. Use the star button on a part to add it.").
+- Lists: one line per row at `size-control`, a hover and a selected surface; an empty list shows one line of `text-muted` that says what would be there and how to add it ("No favorites. Use the favorite button beside a part to add it.").
 - Dialogs: a title, the body, the buttons at the bottom right with the default action last; `Escape` cancels.
 
 ## 5. Icons
@@ -116,7 +116,7 @@ Every icon button has a tooltip that names the command and its shortcut in the f
 | Development mock: predetermined fixture responses, not the Rust engine. | Status bar, in a development build only: "Development build: simulated results" |
 | Save As / Open Example | Save as... / Open example... (menu), tooltips "Save as (Ctrl+Shift+S)" |
 | Show energized wires (checkbox in the header) | View > Energized wires (checkable), and the toolbar toggle "Energized wires" |
-| ★ / ☆ (favourite toggle) | The favourite icon, outline or filled, with the tooltip "Add to favourites" / "Remove from favourites" |
+| ★ / ☆ (favorite toggle) | The favorite icon, outline or filled, with the tooltip "Add to favorites" / "Remove from favorites" (the interface keeps its American spelling) |
 | Unsaved changes (editor hint) | The `*` in the window title and "Unsaved changes" in the status bar |
 
 ## 7. Where each control goes

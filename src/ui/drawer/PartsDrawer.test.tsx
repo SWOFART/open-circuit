@@ -165,7 +165,9 @@ describe("the parts drawer", () => {
   it("shows a symbol preview for every catalog part and no placeholder", () => {
     const markup = render();
 
-    expect(markup.match(/<svg/g)).toHaveLength(catalog.componentTypes.length);
+    expect(markup.match(/<svg(?! class="icon")/g)).toHaveLength(
+      catalog.componentTypes.length,
+    );
     expect(markup.match(/part-preview-placeholder/g)).toBeNull();
   });
 

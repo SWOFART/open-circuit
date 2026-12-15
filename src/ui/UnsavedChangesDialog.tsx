@@ -1,5 +1,5 @@
 import type { UnsavedChoice } from "../store/projectWorkflow";
-import { holdFocusOnBackdrop } from "./dialogFocus";
+import { Dialog } from "./Dialog";
 
 interface UnsavedChangesDialogProps {
   readonly closing: boolean;
@@ -13,47 +13,38 @@ export function UnsavedChangesDialog({
   onChoice,
 }: UnsavedChangesDialogProps) {
   return (
-    <div className="project-dialog-backdrop" onMouseDown={holdFocusOnBackdrop}>
-      <section
-        className="project-dialog"
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="unsaved-dialog-title"
-        aria-describedby="unsaved-dialog-description"
-      >
-        <h2 id="unsaved-dialog-title">Unsaved changes</h2>
-        <p id="unsaved-dialog-description">
-          {closing
-            ? "Save your changes before closing the window?"
-            : "Save your changes before continuing?"}
-        </p>
-        <div className="project-dialog-actions">
-          <button
-            type="button"
-            className="toolbar-button"
-            disabled={disabled}
-            onClick={() => onChoice("save")}
-          >
-            Save
-          </button>
-          <button
-            type="button"
-            className="toolbar-button"
-            disabled={disabled}
-            onClick={() => onChoice("discard")}
-          >
-            Discard
-          </button>
-          <button
-            type="button"
-            className="toolbar-button"
-            disabled={disabled}
-            onClick={() => onChoice("cancel")}
-          >
-            Cancel
-          </button>
-        </div>
-      </section>
-    </div>
+    <Dialog
+      role="alertdialog"
+      titleId="unsaved-dialog-title"
+      title="Unsaved changes"
+      descriptionId="unsaved-dialog-description"
+      onEscape={disabled ? undefined : () => onChoice("cancel")}
+      actions={[
+        {
+          kind: "other",
+          label: "Discard",
+          disabled,
+          onClick: () => onChoice("discard"),
+        },
+        {
+          kind: "cancel",
+          label: "Cancel",
+          disabled,
+          onClick: () => onChoice("cancel"),
+        },
+        {
+          kind: "default",
+          label: "Save",
+          disabled,
+          onClick: () => onChoice("save"),
+        },
+      ]}
+    >
+      <p id="unsaved-dialog-description">
+        {closing
+          ? "Save your changes before closing the window?"
+          : "Save your changes before continuing?"}
+      </p>
+    </Dialog>
   );
 }
