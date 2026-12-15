@@ -432,7 +432,7 @@ describe("the device panel", () => {
     expect(html).not.toContain("device-badge");
     expect(
       render({ ...initialSimulationState(), status: "loading" }),
-    ).toContain("Waiting for the engine");
+    ).toContain("Waiting for the simulation");
   });
 
   it("never writes NaN or infinity", () => {

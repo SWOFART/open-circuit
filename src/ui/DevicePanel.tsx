@@ -1078,8 +1078,8 @@ export function DevicePanel({
       {devices.length === 0 ? (
         <p className="panel-note" role="status">
           {state.status === "failed"
-            ? "No active run: the engine could not calculate this circuit."
-            : "Waiting for the engine…"}
+            ? "No active run: the simulation could not calculate this circuit."
+            : "Waiting for the simulation…"}
         </p>
       ) : (
         <ul className="devices">

@@ -111,7 +111,7 @@ function describeError(error: unknown): string {
 
 function toNumber(step: bigint): number {
   if (step > BigInt(Number.MAX_SAFE_INTEGER)) {
-    throw new Error("The engine sent a simulation step that is too large.");
+    throw new Error("The simulation sent a step that is too large.");
   }
 
   return Number(step);
@@ -471,7 +471,7 @@ export class OscilloscopeController {
       latest = batch.metadata.latestSampleStep;
       failure = data
         ? null
-        : "The engine returned a trace for a different run or selection.";
+        : "The simulation returned a trace for a different run or selection.";
     } catch (error) {
       failure = describeError(error);
     }
@@ -508,7 +508,7 @@ export class OscilloscopeController {
     if (failure !== null || data === null) {
       this.setState({
         loading: false,
-        error: failure ?? "The engine returned no trace.",
+        error: failure ?? "The simulation returned no trace.",
       });
       delay = idle;
     } else {

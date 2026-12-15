@@ -617,7 +617,7 @@ describe.skipIf(!recorded)("the meters on the real Engine", () => {
       />,
     );
 
-    expect(html).toContain("Waiting for the engine");
+    expect(html).toContain("Waiting for the simulation");
     expect(html).not.toContain("Reading");
   });
 });

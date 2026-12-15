@@ -25,8 +25,8 @@ export const mockMarkers = [
  * unrelated directory.
  */
 export const requiredMarkers = [
-  "The Rust engine is only available in the desktop app.",
-  "The engine did not deliver the trace.",
+  "The simulation is only available in the desktop app.",
+  "The simulation did not deliver the trace.",
 ];
 
 export function findMockMarkers(source) {

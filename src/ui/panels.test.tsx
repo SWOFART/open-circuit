@@ -192,7 +192,9 @@ describe("ResultPanel", () => {
       />,
     );
 
-    expect(markup).toContain("The engine could not calculate this circuit.");
+    expect(markup).toContain(
+      "The simulation could not calculate this circuit.",
+    );
     expect(markup).toContain("The circuit cannot be solved as drawn.");
     expect(markup).toContain("(R1)");
     expect(markup).not.toContain("diagnostic.singularSystem");
@@ -412,7 +414,7 @@ describe("Inspector", () => {
         state={{
           ...initialSimulationState(),
           status: "unavailable",
-          error: "The Rust engine is only available in the desktop app.",
+          error: "The simulation is only available in the desktop app.",
         }}
         schematic={dividerSchematic}
         labels={labels}

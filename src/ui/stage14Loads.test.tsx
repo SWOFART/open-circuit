@@ -159,7 +159,7 @@ describe("the lamp and the indicator readouts", () => {
     const { document, id } = drawn("lamp");
 
     expect(panel(document, stateWith(id, [], [], "loading"))).toContain(
-      "Waiting for the engine",
+      "Waiting for the simulation",
     );
   });
 });
@@ -441,7 +441,7 @@ describe("Stage 14 controls and timer progress", () => {
     expect(html).toContain("20");
     expect(html).toContain(">Released<");
     const loading = panel(document, { ...state, status: "loading" });
-    expect(loading).toContain("Waiting for the engine");
+    expect(loading).toContain("Waiting for the simulation");
     expect(loading).not.toContain("Elapsed delay");
     expect(loading).not.toContain(">Released<");
   });

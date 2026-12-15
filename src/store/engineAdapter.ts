@@ -61,7 +61,7 @@ export function parseStreamNotice(message: unknown): StreamNotice {
     !Array.isArray(value.diagnostics)
   ) {
     throw new Error(
-      "The engine sent a message that is neither a frame nor a notice.",
+      "The simulation sent a message that is neither a frame nor a notice.",
     );
   }
 
@@ -146,7 +146,7 @@ function toCounter(value: unknown, field: string): bigint {
     return BigInt(value);
   }
 
-  throw new EngineUnavailableError(`The engine sent an invalid ${field}.`);
+  throw new EngineUnavailableError(`The simulation sent an invalid ${field}.`);
 }
 
 function normalizeMetadata(metadata: FrameMetadata): FrameMetadata {
@@ -186,7 +186,7 @@ function normalizeSetOperatorStateResult(
 function requireTauri(): void {
   if (!isTauri()) {
     throw new EngineUnavailableError(
-      "The Rust engine is only available in the desktop app.",
+      "The simulation is only available in the desktop app.",
     );
   }
 }
@@ -372,7 +372,7 @@ export class TauriEngineAdapter implements EngineAdapter {
     const received = new Promise<DecodedTrace>((resolve, reject) => {
       channel.onmessage = (message) => {
         if (!(message instanceof ArrayBuffer)) {
-          reject(new Error("The engine sent a trace that is not binary."));
+          reject(new Error("The simulation sent a trace that is not binary."));
           return;
         }
 
@@ -413,7 +413,7 @@ function withTimeout<T>(promise: Promise<T>, milliseconds: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => {
       reject(
-        new EngineUnavailableError("The engine did not deliver the trace."),
+        new EngineUnavailableError("The simulation did not deliver the trace."),
       );
     }, milliseconds);
 

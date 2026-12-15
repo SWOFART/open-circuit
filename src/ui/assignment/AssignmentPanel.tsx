@@ -682,7 +682,7 @@ export function AssignmentPanel({
             <p className="parameter-hint">
               {draft.startingCircuit === null
                 ? "Set the starting circuit to choose signals to check."
-                : "Signals come from the Engine's result for the circuit in the editor. It has none for the starting circuit's parts: does it compile?"}
+                : "Signals come from the simulation result for the circuit in the editor. It has none for the starting circuit's parts: does it compile?"}
             </p>
           )}
           <div className="assignment-actions">
@@ -755,7 +755,7 @@ export function AssignmentPanel({
           </label>
           <p className="parameter-hint">
             The circuit in the editor should be the starting circuit. Faults are
-            applied by the Engine and are never written into the circuit.
+            applied by the simulation and are never written into the circuit.
           </p>
           {faultView.shown && faultView.failed && (
             <ul

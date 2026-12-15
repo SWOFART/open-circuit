@@ -14,7 +14,7 @@ function source(path) {
 describe("findMockMarkers", () => {
   it("accepts a bundle without the mock", () => {
     expect(
-      findMockMarkers("The Rust engine is only available in the desktop app."),
+      findMockMarkers("The simulation is only available in the desktop app."),
     ).toEqual([]);
   });
 

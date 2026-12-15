@@ -434,12 +434,12 @@ describe("checking the student's circuit", () => {
   it("reports an Engine that cannot be reached, and leaves nothing to show", async () => {
     const port = new FakePort();
     port.checkResult = () => {
-      throw new Error("The Rust engine is only available in the desktop app.");
+      throw new Error("The simulation is only available in the desktop app.");
     };
 
     expect(await checkStudentCircuit(port, teacherFile, student)).toEqual({
       status: "unavailable",
-      reason: "The Rust engine is only available in the desktop app.",
+      reason: "The simulation is only available in the desktop app.",
     });
   });
 
