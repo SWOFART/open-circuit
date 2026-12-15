@@ -357,18 +357,18 @@ export function Oscilloscope({
     notice = { text: "Waiting for the simulation backend…", alert: false };
   } else if (status === "unavailable") {
     notice = {
-      text: `Traces unavailable: ${simulation.error ?? "the engine cannot be reached"}.`,
+      text: `Traces unavailable: ${simulation.error ?? "the simulation cannot be reached"}.`,
       alert: true,
     };
   } else if (status === "failed" || !run) {
     notice = {
-      text: "No active run: the engine could not calculate this circuit, so there are no traces.",
+      text: "No active run: the simulation could not calculate this circuit, so there are no traces.",
       alert: false,
     };
   } else if (scope.selectedKeys.length === 0) {
     notice = { text: "Select a signal to trace it.", alert: false };
   } else if (data === null && scope.error === null) {
-    notice = { text: "Waiting for samples from the engine…", alert: false };
+    notice = { text: "Waiting for samples from the simulation…", alert: false };
   }
 
   return (
@@ -449,8 +449,8 @@ export function Oscilloscope({
           )}
           {data && status === "ready" && simulation.updating && (
             <p className="panel-note" role="status">
-              The engine has not accepted the latest change yet. This trace is
-              from the last circuit it accepted.
+              The simulation has not accepted the latest change yet. This trace
+              is from the last circuit it accepted.
             </p>
           )}
           {data && hasHighFrequencySource && !simulation.updating && (

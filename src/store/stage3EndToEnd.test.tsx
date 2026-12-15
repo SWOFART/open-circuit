@@ -383,7 +383,9 @@ describe.skipIf(!recorded)("an incompatible combined initial state", () => {
 
     const markup = panels(state, scope.getState(), store.getState().schematic);
 
-    expect(markup).toContain("The engine could not calculate this circuit.");
+    expect(markup).toContain(
+      "The simulation could not calculate this circuit.",
+    );
     expect(markup).toContain("C1");
     expect(markup).toContain("C2");
     expect(markup).toContain("No active run");
@@ -567,7 +569,7 @@ describe.skipIf(!recorded)(
       expect(simulation.getState().run?.runId).toBe(NEW_RUN);
       expect(scope.getState().data).toBeNull();
       expect(scope.getState().error).toBe(
-        "The engine returned a trace for a different run or selection.",
+        "The simulation returned a trace for a different run or selection.",
       );
     });
   },

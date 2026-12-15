@@ -682,7 +682,7 @@ describe("failures", () => {
     let fail = false;
     const adapter = answeringAdapter((request) => {
       if (fail) {
-        throw new Error("The engine did not deliver the trace.");
+        throw new Error("The simulation did not deliver the trace.");
       }
       return batchFor(request);
     });

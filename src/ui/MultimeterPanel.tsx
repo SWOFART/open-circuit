@@ -560,7 +560,7 @@ export function MultimeterPanel({
       )}
       <output aria-label="Probe reading" aria-live="off">
         {!active
-          ? "Waiting for the engine…"
+          ? "Waiting for the simulation…"
           : !selected
             ? "Place the required probes."
             : shown

@@ -180,7 +180,7 @@ describe("the residual-current device readout and its operator control", () => {
     expect(empty).toContain("—");
 
     const loading = panel(document, stateWith(id, [], [], "loading"), () => {});
-    expect(loading).toContain("Waiting for the engine");
+    expect(loading).toContain("Waiting for the simulation");
     expect(loading).not.toContain('role="switch"');
   });
 });

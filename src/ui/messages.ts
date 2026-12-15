@@ -2,7 +2,7 @@ import type { Diagnostic } from "../generated/Diagnostic";
 import type { DraftEvaluation } from "./units";
 
 // User-facing prose lives in the UI. The Engine sends only stable keys.
-const messages: Readonly<Record<string, string>> = {
+export const MESSAGE_CATALOGUE: Readonly<Record<string, string>> = {
   // The theme control.
   "theme.label": "Theme",
   "theme.mode.system": "System",
@@ -561,7 +561,7 @@ const messages: Readonly<Record<string, string>> = {
 
 /** Looks up a localization key, falling back to the key itself. */
 export function message(key: string): string {
-  return messages[key] ?? key;
+  return MESSAGE_CATALOGUE[key] ?? key;
 }
 
 /** A message with `{name}` placeholders filled from `values`. */

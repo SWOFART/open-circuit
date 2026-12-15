@@ -163,15 +163,15 @@ export function ResultPanel({
 
       {state.status === "failed" && (
         <p className="panel-error" role="alert">
-          The engine could not calculate this circuit. There is no result, and
-          nothing below is a reading of it.
+          The simulation could not calculate this circuit. There is no result,
+          and nothing below is a reading of it.
         </p>
       )}
 
       {state.status === "ready" && state.refusedUpdate && (
         <p className="panel-error" role="alert">
-          The engine refused the last change and did not apply it. The result on
-          screen is the one from before it.
+          The simulation refused the last change and did not apply it. The
+          result on screen is the one from before it.
         </p>
       )}
 

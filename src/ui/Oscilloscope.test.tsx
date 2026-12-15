@@ -409,14 +409,14 @@ describe("empty and error states", () => {
       {
         ...initialSimulationState(),
         status: "unavailable",
-        error: "The Rust engine is only available in the desktop app.",
+        error: "The simulation is only available in the desktop app.",
       },
       scopeState(),
     );
 
     expect(html).toContain('role="alert"');
     expect(html).toContain(
-      "Traces unavailable: The Rust engine is only available",
+      "Traces unavailable: The simulation is only available",
     );
     expect(html).toContain("No signals available.");
   });
@@ -466,20 +466,20 @@ describe("empty and error states", () => {
       readySimulation(),
       scopeState({
         selectedKeys: [VC],
-        error: "The engine did not deliver the trace.",
+        error: "The simulation did not deliver the trace.",
       }),
     );
 
     expect(html).toContain('role="alert"');
     expect(html).toContain(
-      "Trace read failed: The engine did not deliver the trace.",
+      "Trace read failed: The simulation did not deliver the trace.",
     );
   });
 
   it("keeps the earlier trace of the same run visible beside a read failure", () => {
     const html = render(readySimulation(), {
       ...tracing(),
-      error: "The engine did not deliver the trace.",
+      error: "The simulation did not deliver the trace.",
     });
 
     expect(html).toMatch(/<svg(?! class="icon")/);

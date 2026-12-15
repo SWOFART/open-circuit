@@ -217,7 +217,7 @@ describe("the breaker readout and its operator control", () => {
     const { document, id } = drawn("breaker_three_pole");
     const html = panel(document, stateWith(id, [], [], "loading"), () => {});
 
-    expect(html).toContain("Waiting for the engine");
+    expect(html).toContain("Waiting for the simulation");
     expect(html).not.toContain('role="switch"');
   });
 });

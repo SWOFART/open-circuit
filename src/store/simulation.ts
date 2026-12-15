@@ -350,7 +350,7 @@ function describeError(error: unknown): string {
 }
 
 const UNCONFIRMED_UPDATE =
-  "The engine's answer did not match the current document and was ignored, so the last update is unconfirmed.";
+  "The simulation's answer did not match the current document and was ignored, so the last update is unconfirmed.";
 
 export interface ParameterUpdate {
   readonly componentId: StableId;
@@ -777,7 +777,7 @@ export class SimulationController {
         this.setState({
           status: "unavailable",
           error:
-            "The engine returned a result that does not match the compiled run.",
+            "The simulation returned a result that does not match the compiled run.",
           discardedFrames: this.state.discardedFrames + 1,
           updating: false,
         });
@@ -804,7 +804,7 @@ export class SimulationController {
       // A malformed payload must surface as an error, never as a crash.
       this.markUnavailable(
         new Error(
-          `The engine returned an unreadable result: ${describeError(error)}`,
+          `The simulation returned an unreadable result: ${describeError(error)}`,
         ),
       );
       this.setState({ updating: false });
@@ -933,7 +933,7 @@ export class SimulationController {
 
     this.setState({
       discardedFrames: this.state.discardedFrames + 1,
-      error: `A frame from the engine was unusable: ${error.message}`,
+      error: `A frame from the simulation was unusable: ${error.message}`,
     });
   };
 
@@ -1162,7 +1162,7 @@ export class SimulationController {
       this.setState({
         updating: false,
         run: settledRun,
-        error: `The engine returned an unreadable result: ${describeError(error)}`,
+        error: `The simulation returned an unreadable result: ${describeError(error)}`,
       });
       return operator;
     }
