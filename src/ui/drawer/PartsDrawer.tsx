@@ -22,6 +22,8 @@ import {
 } from "../../editor/supplyTerminals";
 import { categoryKey } from "./partSearch";
 import { PartPreview } from "./PartPreview";
+import { IconButton } from "../IconButton";
+import { Icon } from "../icons";
 
 export const DRAWER_ID = "parts-drawer";
 const LISTBOX_ID = "parts-drawer-list";
@@ -249,11 +251,12 @@ export function PartsDrawer({
               ? `Remove ${name} from favorites`
               : `Add ${name} to favorites`
           }
+          title={favorite ? "Remove from favorites" : "Add to favorites"}
           onClick={() =>
             onPreferencesChange(toggleFavorite(preferences, entry.typeId))
           }
         >
-          {favorite ? "★" : "☆"}
+          <Icon name={favorite ? "favoriteFilled" : "favorite"} />
         </button>
       </div>
     );
@@ -306,23 +309,19 @@ export function PartsDrawer({
     >
       <div className="parts-header">
         <h2>Parts</h2>
-        <button
-          type="button"
-          className="toolbar-button"
-          aria-pressed={preferences.docked}
-          title="Keep the drawer open beside the canvas"
+        <IconButton
+          icon={preferences.docked ? "unpin" : "pin"}
+          label="Pin"
+          description="Keep the drawer open beside the canvas"
+          pressed={preferences.docked}
           onClick={() =>
             onPreferencesChange({
               ...preferences,
               docked: !preferences.docked,
             })
           }
-        >
-          Pin
-        </button>
-        <button type="button" className="toolbar-button" onClick={onClose}>
-          Close
-        </button>
+        />
+        <IconButton icon="close" label="Close" onClick={onClose} />
       </div>
       <label className="parts-search-label" htmlFor="parts-search">
         Search parts
@@ -365,6 +364,12 @@ export function PartsDrawer({
           ))}
         </div>
       )}
+      {view.results === null &&
+        !view.groups.some((group) => group.id === "favorites") && (
+          <p className="parts-empty">
+            No favorites. Use the favorite button beside a part to add it.
+          </p>
+        )}
       <div
         id={LISTBOX_ID}
         className="parts-list"

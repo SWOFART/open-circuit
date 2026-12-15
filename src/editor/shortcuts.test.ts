@@ -27,7 +27,7 @@ const HANDLERS = [
   "src/editor/search.ts",
   "src/ui/App.tsx",
   "src/ui/drawer/usePartsDrawer.ts",
-  "src/ui/ShortcutWindow.tsx",
+  "src/ui/Dialog.tsx",
 ];
 
 function signature(chord: KeyChord): string {

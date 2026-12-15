@@ -291,6 +291,13 @@ export function AssignmentPanel({
           <button
             type="button"
             className="toolbar-button"
+            onClick={() => setConfirmation(null)}
+          >
+            Keep editing
+          </button>
+          <button
+            type="button"
+            className="toolbar-button dialog-default"
             onClick={() => {
               const action = confirmation;
               setConfirmation(null);
@@ -298,13 +305,6 @@ export function AssignmentPanel({
             }}
           >
             Replace
-          </button>
-          <button
-            type="button"
-            className="toolbar-button"
-            onClick={() => setConfirmation(null)}
-          >
-            Keep editing
           </button>
         </div>
       )}

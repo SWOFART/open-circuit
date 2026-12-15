@@ -1654,7 +1654,12 @@ export function App({
           </div>
         )}
       </div>
-      {examples !== null && (
+      {examples !== null && examples.length === 0 && (
+        <p className="example-list panel-note" role="status">
+          No example circuits are installed.
+        </p>
+      )}
+      {examples !== null && examples.length > 0 && (
         <ul className="example-list" aria-label="Circuit examples">
           {examples.map(([id, title, description]) => (
             <li key={id}>

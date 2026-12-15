@@ -1,5 +1,5 @@
 import type { RecoveryStartup } from "../store/recoveryFlow";
-import { holdFocusOnBackdrop } from "./dialogFocus";
+import { Dialog } from "./Dialog";
 
 type Pending = Exclude<RecoveryStartup, { kind: "none" }>;
 
@@ -37,65 +37,60 @@ export function RecoveryDialog({
   onRestore,
   onDiscard,
 }: RecoveryDialogProps) {
+  const offer = recovery.kind === "offer";
   return (
-    <div className="project-dialog-backdrop" onMouseDown={holdFocusOnBackdrop}>
-      <section
-        className="project-dialog"
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="recovery-dialog-title"
-        aria-describedby="recovery-dialog-description"
-      >
-        {recovery.kind === "offer" ? (
-          <>
-            <h2 id="recovery-dialog-title">Recover unsaved work?</h2>
-            <p id="recovery-dialog-description">
-              The program closed before your changes were saved. A copy was
-              written on {formatRecoveryTime(recovery.writtenAtMs)}, from{" "}
-              {recovery.sourcePath
-                ? `the project ${recovery.sourcePath}`
-                : "a document that was never saved"}
-              . Restoring opens it as a new, unsaved document; your project file
-              is not touched.
-            </p>
-          </>
-        ) : (
-          <>
-            <h2 id="recovery-dialog-title">A recovery file cannot be used</h2>
-            <p id="recovery-dialog-description">
-              A recovery file was found but cannot be restored:{" "}
-              {recovery.reason} Delete it to start clean.
-            </p>
-          </>
-        )}
-        {error && (
-          <p className="panel-error" role="alert">
-            {error}
-          </p>
-        )}
-        <div className="project-dialog-actions">
-          {recovery.kind === "offer" && (
-            <button
-              type="button"
-              className="toolbar-button"
-              disabled={disabled}
-              autoFocus
-              onClick={onRestore}
-            >
-              Restore
-            </button>
-          )}
-          <button
-            type="button"
-            className="toolbar-button"
-            disabled={disabled}
-            autoFocus={recovery.kind !== "offer"}
-            onClick={onDiscard}
-          >
-            {recovery.kind === "offer" ? "Discard" : "Delete it"}
-          </button>
-        </div>
-      </section>
-    </div>
+    <Dialog
+      role="alertdialog"
+      titleId="recovery-dialog-title"
+      title={offer ? "Recover unsaved work?" : "A recovery file cannot be used"}
+      descriptionId="recovery-dialog-description"
+      actions={
+        offer
+          ? [
+              {
+                kind: "other",
+                label: "Discard",
+                disabled,
+                onClick: onDiscard,
+              },
+              {
+                kind: "default",
+                label: "Restore",
+                disabled,
+                onClick: onRestore,
+              },
+            ]
+          : [
+              {
+                kind: "default",
+                label: "Delete it",
+                disabled,
+                onClick: onDiscard,
+              },
+            ]
+      }
+    >
+      {recovery.kind === "offer" ? (
+        <p id="recovery-dialog-description">
+          The program closed before your changes were saved. A copy was written
+          on {formatRecoveryTime(recovery.writtenAtMs)}, from{" "}
+          {recovery.sourcePath
+            ? `the project ${recovery.sourcePath}`
+            : "a document that was never saved"}
+          . Restoring opens it as a new, unsaved document; your project file is
+          not touched.
+        </p>
+      ) : (
+        <p id="recovery-dialog-description">
+          A recovery file was found but cannot be restored: {recovery.reason}{" "}
+          Delete it to start clean.
+        </p>
+      )}
+      {error && (
+        <p className="panel-error" role="alert">
+          {error}
+        </p>
+      )}
+    </Dialog>
   );
 }
