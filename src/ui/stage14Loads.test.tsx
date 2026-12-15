@@ -411,9 +411,13 @@ describe("Stage 14 controls and timer progress", () => {
     "hides %s controls until the Engine reports its state",
     (typeId) => {
       const { document, id } = drawn(typeId);
-      expect(panel(document, stateWith(id, []), () => {})).not.toContain(
-        "<button",
-      );
+      // The panel's own collapse button is not a control of the part.
+      expect(
+        panel(document, stateWith(id, []), () => {}).replace(
+          /<button[^>]*panel-collapse[^>]*>.*?<\/button>/,
+          "",
+        ),
+      ).not.toContain("<button");
     },
   );
 

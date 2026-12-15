@@ -25,6 +25,7 @@ import {
 import { axisName, slotLabel } from "./slotLabels";
 import { formatSi, formatWithSymbol, unitSymbols } from "./units";
 import { dashBackground, traceDash } from "./traceStyle";
+import { Panel } from "./Panel";
 
 export interface OscilloscopeProps {
   readonly simulation: SimulationState;
@@ -371,8 +372,12 @@ export function Oscilloscope({
   }
 
   return (
-    <section className="side-panel scope-panel" aria-labelledby="scope-heading">
-      <h2 id="scope-heading">Oscilloscope</h2>
+    <Panel
+      id="oscilloscope"
+      title="Oscilloscope"
+      headingId="scope-heading"
+      className="scope-panel"
+    >
       <div className="scope-layout">
         <div className="scope-controls">
           <fieldset className="scope-signals">
@@ -469,6 +474,6 @@ export function Oscilloscope({
           )}
         </div>
       </div>
-    </section>
+    </Panel>
   );
 }

@@ -218,7 +218,7 @@ describe("the plot", () => {
   it("draws one trace per signal, one lane per unit", () => {
     const html = render(readySimulation(), tracing());
 
-    expect(html.match(/<svg/g)).toHaveLength(2);
+    expect(html.match(/<svg(?! class="icon")/g)).toHaveLength(2);
     expect(html.match(/<polyline/g)).toHaveLength(2);
     expect(html).toContain("Voltage (V)");
     expect(html).toContain("Current (A)");
@@ -238,7 +238,7 @@ describe("the plot", () => {
       }),
     );
 
-    expect(html.match(/<svg/g)).toHaveLength(1);
+    expect(html.match(/<svg(?! class="icon")/g)).toHaveLength(1);
     expect(html.match(/<polyline/g)).toHaveLength(2);
   });
 
@@ -400,7 +400,7 @@ describe("empty and error states", () => {
       );
 
       expect(html).toContain("Waiting for the simulation backend");
-      expect(html).not.toContain("<svg");
+      expect(html).not.toMatch(/<svg(?! class="icon")/);
     }
   });
 
@@ -428,21 +428,21 @@ describe("empty and error states", () => {
     );
 
     expect(html).toContain("No active run");
-    expect(html).not.toContain("<svg");
+    expect(html).not.toMatch(/<svg(?! class="icon")/);
   });
 
   it("asks for a signal before tracing anything", () => {
     const html = render(readySimulation(), scopeState());
 
     expect(html).toContain("Select a signal to trace it.");
-    expect(html).not.toContain("<svg");
+    expect(html).not.toMatch(/<svg(?! class="icon")/);
   });
 
   it("waits for samples after a signal is chosen", () => {
     const html = render(readySimulation(), scopeState({ selectedKeys: [VC] }));
 
     expect(html).toContain("Waiting for samples");
-    expect(html).not.toContain("<svg");
+    expect(html).not.toMatch(/<svg(?! class="icon")/);
   });
 
   it("says so when the run has produced no samples yet", () => {
@@ -458,7 +458,7 @@ describe("empty and error states", () => {
     );
 
     expect(html).toContain("has not produced samples");
-    expect(html).not.toContain("<svg");
+    expect(html).not.toMatch(/<svg(?! class="icon")/);
   });
 
   it("reports a failed trace read as an alert", () => {
@@ -482,7 +482,7 @@ describe("empty and error states", () => {
       error: "The engine did not deliver the trace.",
     });
 
-    expect(html).toContain("<svg");
+    expect(html).toMatch(/<svg(?! class="icon")/);
     expect(html).toContain("Trace read failed");
   });
 });
@@ -493,7 +493,7 @@ describe("a trace never shown for another circuit", () => {
     const other = readySimulation("00000000-0000-4000-8000-0000000000b2");
     const html = render(other, state);
 
-    expect(html).not.toContain("<svg");
+    expect(html).not.toMatch(/<svg(?! class="icon")/);
     expect(html).toContain("Waiting for samples");
   });
 
@@ -511,7 +511,7 @@ describe("a trace never shown for another circuit", () => {
       state,
     );
 
-    expect(html).not.toContain("<svg");
+    expect(html).not.toMatch(/<svg(?! class="icon")/);
   });
 
   it("says the trace is from the last accepted circuit while an edit is waiting for the engine", () => {
@@ -535,7 +535,7 @@ describe("a trace never shown for another circuit", () => {
   it("still draws after a live parameter update, which keeps the run", () => {
     const html = render(readySimulation(RUN_ID, "rev-2"), tracing());
 
-    expect(html).toContain("<svg");
+    expect(html).toMatch(/<svg(?! class="icon")/);
   });
 });
 
@@ -636,7 +636,7 @@ describe("the oscilloscope following a real simulation", () => {
         onWindowChange={() => {}}
       />,
     );
-    expect(before).toContain("<svg");
+    expect(before).toMatch(/<svg(?! class="icon")/);
 
     // Any other document change recompiles and starts a new run at time zero.
     await simulation.syncDocument({
@@ -655,7 +655,7 @@ describe("the oscilloscope following a real simulation", () => {
       />,
     );
     // No trace of the first run is on screen, even before the new run's samples come.
-    expect(afterReset).not.toContain("<svg");
+    expect(afterReset).not.toMatch(/<svg(?! class="icon")/);
     expect(afterReset).toContain("Waiting for samples");
     await vi.advanceTimersByTimeAsync(0);
     expect(scope.getState().data?.runId).toBe(RUN_B);

@@ -15,7 +15,7 @@ export const mockMarkers = [
   "No predetermined response",
   "No predetermined trace response",
   "No predetermined operator response",
-  "Development mock",
+  "Development build: simulated results",
   "00000000-0000-4000-8000-0000000000a0",
 ];
 

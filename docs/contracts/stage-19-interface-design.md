@@ -27,7 +27,7 @@ It changes presentation only: layout, type, spacing, icons, wording and the orde
 +------------+-------------------------------------------------+-----------------+
 | Oscilloscope | Analyses | Measurements                        (bottom panel)    |
 +--------------------------------------------------------------------------------+
-| Running  t = 1.234 s  1x |  Saved automatically 12:04  | IEC 60617 | 100 %       |
+| Running  t = 1.234 s  1x |  Unsaved changes               | IEC 60617             |
 +--------------------------------------------------------------------------------+
                                                                     (status bar)
 ```
@@ -41,7 +41,7 @@ It changes presentation only: layout, type, spacing, icons, wording and the orde
 | Canvas | The drawing | Unchanged. |
 | Side panels | Inspector, Results, Documentation and the other side panels in one docked column | One style (section 4): a header row with the title and its actions, a body, no outer card shadow. The Inspector groups its fields by section with units (#457). |
 | Bottom panel | Oscilloscope, analyses and the other wide panels | One style with the side panels. |
-| Status bar | Left: the run state and the simulated time and speed. Middle: transient messages (autosave, hints) and the playback error. Right: the symbol standard and the zoom | A single line, 24 px high, `role="status"` for the messages and `role="alert"` for the playback error. The errors of an edit, a project operation and the editor stay next to what failed, as today. |
+| Status bar | Left: the run state and the simulated time and speed. Middle: transient messages (autosave, hints) and the playback error. Right: the symbol standard (the zoom level is deferred: the editor does not report it yet) | A single line, 24 px high, `role="status"` for the messages and `role="alert"` for the playback error. The errors of an edit, a project operation and the editor stay next to what failed, as today. |
 
 ### 2.1 Menus
 
@@ -92,9 +92,9 @@ The layout tokens are not colour tokens: they stay out of `TOKEN_NAMES` and `THE
 
 ## 5. Icons
 
-The icons are original drawings of this project, licensed with it under the GNU General Public License version 3 (no third-party icon set, so there is no second licence to record). They are 16 by 16 SVG paths with a 1.5 px stroke in `currentColor`, kept as React components in `src/ui/icons/`, each with a title for tests. No emoji and no decorative glyph (stars, arrows, check marks typed as text) is used as an icon or as a state mark.
+The icons are original drawings of this project, licensed with it under the GNU General Public License version 3 (no third-party icon set, so there is no second licence to record). They are 16 by 16 SVG paths with a 1.5 px stroke in `currentColor`, kept as React components in `src/ui/icons.tsx`, each with a title for tests. No emoji and no decorative glyph (stars, arrows, check marks typed as text) is used as an icon or as a state mark.
 
-The set: new, open, save, save as, example, undo, redo, cut, copy, paste, delete, find, select, parts, wire, junction, ground, rail, terminal, note, fit, run, pause, step, energized wires, theme, symbol standard, assignment author, assignment student, shortcuts, favourite (outline and filled), pin, unpin, close, chevron (open and closed), warning, error, information.
+The set: new, open, save, save as, example, undo, redo, cut, copy, paste, delete, find, select, parts, wire, junction, ground, rail, terminal, note, fit, run, pause, step, energized wires, theme, symbol standard, assignment author, assignment student, shortcuts, favourite (outline and filled), pin, unpin, close, check and radio (the marks of a checked menu item), chevron (open and closed), warning, error, information.
 
 Every icon button has a tooltip that names the command and its shortcut in the form `Save (Ctrl+S)`.
 

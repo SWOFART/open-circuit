@@ -12,6 +12,7 @@ import { message } from "./messages";
 import { slotDescription } from "./slotLabels";
 import { OperatorControl } from "./OperatorControl";
 import { formatSi, formatWithSymbol } from "./units";
+import { Panel } from "./Panel";
 
 export interface DevicePanelProps {
   readonly state: SimulationState;
@@ -1073,8 +1074,7 @@ export function DevicePanel({
       : [];
 
   return (
-    <section className="side-panel" aria-labelledby="devices-heading">
-      <h2 id="devices-heading">Devices</h2>
+    <Panel id="devices" title="Devices" headingId="devices-heading">
       {devices.length === 0 ? (
         <p className="panel-note" role="status">
           {state.status === "failed"
@@ -1149,6 +1149,6 @@ export function DevicePanel({
           Updating…
         </p>
       )}
-    </section>
+    </Panel>
   );
 }

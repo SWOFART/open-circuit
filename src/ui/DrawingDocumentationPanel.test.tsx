@@ -1,10 +1,10 @@
-import { Children, isValidElement, useState, type ReactNode } from "react";
+import { Children, isValidElement, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { SchematicDocumentStore } from "../store/document";
 import { dividerSchematic } from "../store/fixtures";
 import { saveDrawing } from "../store/projectFiles";
 import { symbolRegistries, type SymbolRegistry } from "../symbols";
-import { DrawingDocumentationPanel } from "./DrawingDocumentationPanel";
+import { DrawingDocumentationContent } from "./DrawingDocumentationPanel";
 
 vi.mock("@tauri-apps/api/core", () => ({ isTauri: () => true }));
 vi.mock("../store/projectFiles", () => ({
@@ -58,8 +58,8 @@ describe("drawing export notation", () => {
     const schematic = store.getState().schematic;
 
     function exportAs(registry: SymbolRegistry) {
-      vi.mocked(useState).mockReturnValueOnce([true, vi.fn()]);
-      const panel = DrawingDocumentationPanel({
+      // The content is mounted only while its panel is expanded.
+      const panel = DrawingDocumentationContent({
         schematic,
         store,
         registry,
