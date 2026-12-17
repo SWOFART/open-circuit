@@ -243,6 +243,8 @@ export class EditorCore {
       "(prefers-reduced-motion: reduce)",
     );
     this.application.renderer.on("resize", this.handleResize);
+    // Pixi renders every frame by default; the canvas is painted only when `flush` redraws it.
+    this.application.ticker.remove(this.application.render, this.application);
     this.application.ticker.add(this.flush);
     this.input = bindCanvasInput(
       this.application.canvas,
@@ -697,13 +699,16 @@ export class EditorCore {
       return;
     }
 
+    let changed = false;
     if (this.contentStale) {
+      changed = true;
       this.contentStale = false;
       this.drawContent();
       this.motorOverlayStale = true;
     }
 
     if (this.overlayStale) {
+      changed = true;
       this.overlayStale = false;
       this.drawOverlay();
     }
@@ -712,9 +717,14 @@ export class EditorCore {
     const moving =
       !reduced && !this.motorPaused && this.motorDirections.size > 0;
     if (this.motorOverlayStale || moving || this.reducedMotion !== reduced) {
+      changed = true;
       this.reducedMotion = reduced;
       this.motorOverlayStale = false;
       this.drawMotorMarkers(moving ? this.application.ticker.deltaMS : 0);
+    }
+
+    if (changed) {
+      this.application.render();
     }
   };
 
