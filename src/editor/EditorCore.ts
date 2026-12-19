@@ -188,6 +188,8 @@ export class EditorCore {
   private motorPaused = true;
   private motorOverlayStale = true;
   private motionPreference: MediaQueryList | null = null;
+  // Pixi follows only the window's resize; a panel that changes the canvas's room needs this.
+  private containerObserver: ResizeObserver | null = null;
   private reducedMotion = false;
   private scene: SceneModel | null = null;
   private geometry: EditorGeometry = EMPTY_GEOMETRY;
@@ -244,6 +246,12 @@ export class EditorCore {
       "(prefers-reduced-motion: reduce)",
     );
     this.application.renderer.on("resize", this.handleResize);
+    if (typeof ResizeObserver !== "undefined") {
+      this.containerObserver = new ResizeObserver(() =>
+        this.application.queueResize(),
+      );
+      this.containerObserver.observe(container);
+    }
     // Pixi renders every frame by default; the canvas is painted only when `flush` redraws it.
     this.application.ticker.remove(this.application.render, this.application);
     this.application.ticker.add(this.flush);
@@ -610,6 +618,9 @@ export class EditorCore {
     this.destroyed = true;
     this.input?.dispose();
     this.input = null;
+
+    this.containerObserver?.disconnect();
+    this.containerObserver = null;
 
     if (this.initialized) {
       this.application.ticker.remove(this.flush);
