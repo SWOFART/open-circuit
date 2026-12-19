@@ -40,6 +40,13 @@ export const EMPTY_VIEW: ViewTransform = { scale: 24, offsetX: 0, offsetY: 0 };
 // One 100 px mouse-wheel notch zooms by a factor of about 1.22.
 const WHEEL_ZOOM_PER_PIXEL = 0.002;
 const WHEEL_LINE_PX = 16;
+// A touchpad pinch arrives as a wheel event with Ctrl set and small deltas.
+const PINCH_ZOOM_PER_PIXEL = 0.01;
+// A mouse wheel notch reports `wheelDeltaY` in multiples of 120 at every display scale, where
+// `deltaY` changes with the scale (80 at 125 %, 66.7 at 150 %). A touchpad reports other values.
+const MOUSE_NOTCH_UNITS = 120;
+// A touchpad streams events; one that follows another within this time is a touchpad's too.
+const TOUCHPAD_STREAM_MS = 250;
 
 // `PointerEvent.button` values.
 const LEFT_BUTTON = 0;
@@ -65,8 +72,48 @@ export const DOUBLE_PRESS_PX = 4;
 export interface CanvasWheel {
   readonly x: number;
   readonly y: number;
+  /** Horizontal travel; non-zero for a two-finger touchpad scroll. */
+  readonly deltaX?: number;
   readonly deltaY: number;
   readonly deltaMode: number;
+  /** Set by the browser for a touchpad pinch, and by Ctrl held on a wheel. */
+  readonly ctrlKey?: boolean;
+  /** The legacy `wheelDeltaY`: a multiple of 120 for a mouse notch. Absent when unknown. */
+  readonly wheelDeltaY?: number;
+  /** `WheelEvent.timeStamp`, in milliseconds. */
+  readonly timeStamp?: number;
+}
+
+export type WheelKind = "mouse" | "touchpad" | "pinch";
+
+/**
+ * What a wheel event is. A mouse notch (or a line or page scroll) zooms, with or without Ctrl; a
+ * touchpad scroll pans; a pinch is a wheel event with Ctrl set that is not a notch. When the
+ * browser does not tell the notch size, only horizontal travel marks a touchpad, so a mouse keeps
+ * zooming as it always did. `lastTouchpadAt` keeps one gesture one kind: the fast part of a flick
+ * can look like a notch.
+ */
+export function wheelKind(
+  wheel: CanvasWheel,
+  lastTouchpadAt: number | null,
+): WheelKind {
+  const notch =
+    wheel.deltaMode !== 0 ||
+    (wheel.wheelDeltaY !== undefined &&
+      wheel.wheelDeltaY !== 0 &&
+      wheel.wheelDeltaY % MOUSE_NOTCH_UNITS === 0);
+  const streaming =
+    lastTouchpadAt !== null &&
+    wheel.timeStamp !== undefined &&
+    wheel.timeStamp - lastTouchpadAt < TOUCHPAD_STREAM_MS;
+  if (wheel.ctrlKey === true) {
+    return notch && !streaming ? "mouse" : "pinch";
+  }
+  if (wheel.deltaMode !== 0) return "mouse";
+  if (streaming) return "touchpad";
+  if (notch) return "mouse";
+  const known = wheel.wheelDeltaY !== undefined;
+  return known || (wheel.deltaX ?? 0) !== 0 ? "touchpad" : "mouse";
 }
 
 /** What a change affects, so the renderer redraws only what it must. */
@@ -412,6 +459,8 @@ export class CanvasInteraction {
   // The first click of the rail tool: the x and one y of the rail being drawn.
   private railStart: GridPoint | null = null;
   private rejected: Rejection | null = null;
+  // When the last touchpad scroll arrived, so a gesture keeps one kind (see `wheelKind`).
+  private lastTouchpadAt: number | null = null;
   // The paste being placed; set exactly while the Paste tool is active.
   private pasting: PastePlacement | null = null;
   // The last press of the Select tool, to recognize a double press. Cleared by a drag, a tool
@@ -1679,8 +1728,26 @@ export class CanvasInteraction {
     }
   }
 
-  /** Zooms around the pointer. */
+  /**
+   * A pinch zooms around the pointer, a two-finger touchpad scroll pans, and a mouse wheel
+   * zooms around the pointer.
+   */
   wheel(wheel: CanvasWheel): void {
+    const kind = wheelKind(wheel, this.lastTouchpadAt);
+    if (kind === "pinch") {
+      this.lastTouchpadAt = wheel.timeStamp ?? this.lastTouchpadAt;
+      const pinch = Math.exp(-wheel.deltaY * PINCH_ZOOM_PER_PIXEL);
+      this.changeView(zoomAt(this.currentView, wheel, pinch));
+      return;
+    }
+    if (kind === "touchpad") {
+      this.lastTouchpadAt = wheel.timeStamp ?? this.lastTouchpadAt;
+      this.changeView(
+        panBy(this.currentView, -(wheel.deltaX ?? 0), -wheel.deltaY),
+      );
+      return;
+    }
+
     const unit =
       wheel.deltaMode === 1
         ? WHEEL_LINE_PX

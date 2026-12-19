@@ -149,8 +149,13 @@ export function bindCanvasInput(
     interaction.wheel({
       x: event.clientX - rect.left,
       y: event.clientY - rect.top,
+      deltaX: event.deltaX,
       deltaY: event.deltaY,
       deltaMode: event.deltaMode,
+      ctrlKey: event.ctrlKey,
+      // The legacy field is the only one that tells a mouse notch from a touchpad at any scale.
+      wheelDeltaY: (event as WheelEvent & { wheelDeltaY?: number }).wheelDeltaY,
+      timeStamp: event.timeStamp,
     });
   };
 
