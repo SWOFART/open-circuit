@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { Icon } from "./icons";
 
 /** Where the collapsed panels are remembered: a per-user preference, never in a project. */
@@ -52,6 +52,8 @@ export interface PanelProps {
   /** The panel's own actions, as icon buttons beside the title. */
   readonly actions?: ReactNode;
   readonly className?: string;
+  /** Inline style of the panel, for a height the user chose; not applied while it is collapsed. */
+  readonly style?: CSSProperties;
   readonly busy?: boolean;
   readonly children: ReactNode;
 }
@@ -68,6 +70,7 @@ export function Panel({
   defaultCollapsed = false,
   actions,
   className,
+  style,
   busy,
   children,
 }: PanelProps) {
@@ -94,6 +97,7 @@ export function Panel({
       className={className ? `side-panel ${className}` : "side-panel"}
       aria-labelledby={headingId}
       aria-busy={busy}
+      style={collapsed ? undefined : style}
       data-collapsed={collapsed || undefined}
     >
       <div className="panel-header">
