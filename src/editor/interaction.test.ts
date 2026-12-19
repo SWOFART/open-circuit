@@ -331,6 +331,112 @@ describe("wheel zoom", () => {
     expect(lines.view.scale).toBeCloseTo(pixels.view.scale, 12);
   });
 
+  it("pans on a two-finger touchpad scroll, in the direction of the fingers", () => {
+    const { interaction } = setup();
+    const start = interaction.view;
+
+    interaction.wheel({ x: 10, y: 10, deltaX: 12, deltaY: 30, deltaMode: 0 });
+
+    expect(interaction.view.scale).toBe(start.scale);
+    expect(interaction.view.offsetX).toBeCloseTo(start.offsetX - 12, 9);
+    expect(interaction.view.offsetY).toBeCloseTo(start.offsetY - 30, 9);
+  });
+
+  it("zooms on a mouse notch at any display scale, and pans on a touchpad's finer steps", () => {
+    const fresh = () => setup().interaction.view.scale;
+    // At 125 %, 150 % and 175 % a notch is 80, 66.7 and 57.1 px but still 120 wheel units.
+    for (const deltaY of [100, 80, 66.67, 57.14, 40]) {
+      const mouse = setup().interaction;
+      mouse.wheel({ x: 10, y: 10, deltaY, deltaMode: 0, wheelDeltaY: -120 });
+      expect(mouse.view.scale, `notch ${deltaY}`).not.toBe(fresh());
+    }
+
+    const pad = setup().interaction;
+    pad.wheel({ x: 10, y: 10, deltaY: 20, deltaMode: 0, wheelDeltaY: -60 });
+    expect(pad.view.scale).toBe(fresh());
+  });
+
+  it("keeps a touchpad flick one gesture, even when a step looks like a notch", () => {
+    const { interaction } = setup();
+    const scale = interaction.view.scale;
+
+    interaction.wheel({
+      x: 10,
+      y: 10,
+      deltaY: 30,
+      deltaMode: 0,
+      wheelDeltaY: -90,
+      timeStamp: 1000,
+    });
+    // The fast middle of the flick: 80 px, which is 240 wheel units, a multiple of 120.
+    interaction.wheel({
+      x: 10,
+      y: 10,
+      deltaY: 80,
+      deltaMode: 0,
+      wheelDeltaY: -240,
+      timeStamp: 1016,
+    });
+    expect(interaction.view.scale).toBe(scale);
+
+    // A notch long after the stream ended zooms again.
+    interaction.wheel({
+      x: 10,
+      y: 10,
+      deltaY: 100,
+      deltaMode: 0,
+      wheelDeltaY: -120,
+      timeStamp: 3000,
+    });
+    expect(interaction.view.scale).not.toBe(scale);
+  });
+
+  it("zooms by the notch step on Ctrl with a mouse notch, as before", () => {
+    const plain = setup().interaction;
+    const ctrl = setup().interaction;
+
+    plain.wheel({ x: 10, y: 10, deltaY: -100, deltaMode: 0, wheelDeltaY: 120 });
+    ctrl.wheel({
+      x: 10,
+      y: 10,
+      deltaY: -100,
+      deltaMode: 0,
+      wheelDeltaY: 120,
+      ctrlKey: true,
+    });
+
+    expect(ctrl.view.scale).toBeCloseTo(plain.view.scale, 12);
+  });
+
+  it("zooms around the pointer on a pinch, which the browser sends with Ctrl set", () => {
+    const { interaction } = setup();
+    const pointer = { x: 300, y: 200 };
+    const anchor = toGrid(pointer, interaction.view);
+    const start = interaction.view.scale;
+
+    interaction.wheel({
+      ...pointer,
+      deltaY: -5,
+      deltaMode: 0,
+      ctrlKey: true,
+      wheelDeltaY: 15,
+    });
+
+    expect(interaction.view.scale).toBeGreaterThan(start);
+    const after = toGrid(pointer, interaction.view);
+    expect(after.x).toBeCloseTo(anchor.x, 9);
+    expect(after.y).toBeCloseTo(anchor.y, 9);
+
+    interaction.wheel({
+      ...pointer,
+      deltaY: 5,
+      deltaMode: 0,
+      ctrlKey: true,
+      wheelDeltaY: -15,
+    });
+    expect(interaction.view.scale).toBeCloseTo(start, 9);
+  });
+
   it("stops following resizes after a zoom", () => {
     const { interaction } = setup();
     interaction.wheel({ x: 10, y: 10, deltaY: -100, deltaMode: 0 });

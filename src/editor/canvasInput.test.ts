@@ -154,6 +154,34 @@ describe("canvas pointer input", () => {
 });
 
 describe("canvas wheel input", () => {
+  it("passes the horizontal travel and the Ctrl flag on, so a touchpad can pan and pinch", () => {
+    const { canvas, interaction } = setup();
+    const start = interaction.view;
+
+    const scroll = domEvent("wheel", {
+      clientX: 200 + RECT.left,
+      clientY: 200 + RECT.top,
+      deltaX: 8,
+      deltaY: 10,
+      deltaMode: 0,
+    });
+    canvas.dispatchEvent(scroll);
+    expect(scroll.defaultPrevented).toBe(true);
+    expect(interaction.view.scale).toBe(start.scale);
+    expect(interaction.view.offsetX).toBeCloseTo(start.offsetX - 8, 9);
+
+    const pinch = domEvent("wheel", {
+      clientX: 200 + RECT.left,
+      clientY: 200 + RECT.top,
+      deltaY: -4,
+      deltaMode: 0,
+      ctrlKey: true,
+      wheelDeltaY: 12,
+    });
+    canvas.dispatchEvent(pinch);
+    expect(interaction.view.scale).toBeGreaterThan(start.scale);
+  });
+
   it("zooms around the pointer and keeps the page from scrolling", () => {
     const { canvas, interaction } = setup();
     const canvasPoint = { x: 410, y: 260 };
