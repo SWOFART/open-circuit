@@ -495,6 +495,15 @@ export function clipboardBounds(
   };
 }
 
+/**
+ * The corner a placed paste is moved from. The bounds of a symbol are not whole grid units (a
+ * circle's radius, a lever's tip), and a move by the pointer's grid point minus a fractional
+ * corner would leave every part off the grid, so the corner is a whole grid point.
+ */
+export function pasteAnchor(bounds: { minX: number; minY: number }): GridPoint {
+  return { x: Math.floor(bounds.minX), y: Math.floor(bounds.minY) };
+}
+
 /** The copy as a drawing, for the translucent preview of a placement. Never stored. */
 export function clipboardDrawing(schematic: ClipboardSchematic): Schematic {
   return {

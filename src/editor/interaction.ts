@@ -238,7 +238,7 @@ export type ClipboardAction = "copy" | "cut" | "paste" | "duplicate";
 /** A paste being placed: the copy, the corner of its bounds, and the move from the source. */
 export interface PastePlacement {
   readonly schematic: ClipboardSchematic;
-  /** The top-left corner of the copy's bounds as it was copied. */
+  /** The whole grid point at or before the top-left corner of the copy's bounds. */
   readonly anchor: GridPoint;
   /** Where the preview starts: the move applied to the copy until the pointer moves. */
   readonly delta: GridPoint;

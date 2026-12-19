@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest";
 import schematicFixture from "../../tests/golden/stage-1-divider.schematic.json";
 import type { Schematic } from "../generated/Schematic";
 import { symbols } from "../symbols";
-import { clipboardBounds, type ClipboardSchematic } from "./clipboard";
+import {
+  clipboardBounds,
+  pasteAnchor,
+  type ClipboardSchematic,
+} from "./clipboard";
 import type { PastePlacement } from "./interaction";
 import { turnPastePlacement } from "./pasteTurn";
 
@@ -16,7 +20,7 @@ function placementOf(copy: ClipboardSchematic): PastePlacement {
   const bounds = clipboardBounds(copy, symbols)!;
   return {
     schematic: copy,
-    anchor: { x: bounds.minX, y: bounds.minY },
+    anchor: pasteAnchor(bounds),
     delta: { x: 2, y: 2 },
   };
 }
@@ -40,6 +44,44 @@ const cornerOf = (placement: PastePlacement) => ({
 });
 
 describe("turning a paste that is being placed", () => {
+  it("keeps the anchor and the move whole, so the copy stays on the grid", () => {
+    const whole = (value: number) => Number.isInteger(value);
+    let fractional = 0;
+    for (const typeId of Object.keys(symbols)) {
+      const copy: ClipboardSchematic = {
+        ...empty,
+        components: [
+          {
+            typeId,
+            id: "00000000-0000-4000-8000-0000000000f1",
+            position: { x: 3, y: 4 },
+            rotationDeg: 0,
+            parameters: {},
+          } as unknown as ClipboardSchematic["components"][number],
+        ],
+      };
+      let placement: PastePlacement | null;
+      try {
+        placement = placementOf(copy);
+        const bounds = clipboardBounds(copy, symbols)!;
+        if (!whole(bounds.minX) || !whole(bounds.minY)) fractional += 1;
+      } catch {
+        continue; // a type whose parameters this bare spec does not carry
+      }
+      for (const turn of ["quarter", "half", "mirror"] as const) {
+        const turned = turnPastePlacement(placement, turn, symbols);
+        if (turned === null) continue;
+        for (const point of [turned.anchor, turned.delta]) {
+          expect(whole(point.x) && whole(point.y), `${typeId} ${turn}`).toBe(
+            true,
+          );
+        }
+      }
+    }
+    // The test is only meaningful if some symbol has bounds off the grid.
+    expect(fractional).toBeGreaterThan(0);
+  });
+
   it("turns a copy of several parts about its own bounds, like a selection of them", () => {
     const placement = placementOf(two);
 

@@ -16,6 +16,7 @@ import {
   clipboardBounds,
   clipboardDrawing,
   PASTE_OFFSET,
+  pasteAnchor,
   translateClipboard,
   type ClipboardSchematic,
 } from "./clipboard";
@@ -572,7 +573,7 @@ export class EditorCore {
 
     this.interaction.startPaste({
       schematic,
-      anchor: { x: bounds.minX, y: bounds.minY },
+      anchor: pasteAnchor(bounds),
       delta,
     });
     this.focusCanvas();

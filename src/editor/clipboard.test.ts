@@ -11,6 +11,7 @@ import {
   copySelection,
   MAX_CLIPBOARD_CHARS,
   parseClipboardText,
+  pasteAnchor,
   translateClipboard,
   type ClipboardSchematic,
 } from "./clipboard";
@@ -338,6 +339,26 @@ describe("placing a copy", () => {
 
     expect(bounds.minX).toBeLessThanOrEqual(3);
     expect(bounds.maxX).toBeGreaterThanOrEqual(9);
+  });
+
+  it("anchors a placement on a whole grid point, so a part pasted at the pointer stays on the grid", () => {
+    const anchor = pasteAnchor({ minX: -1.18, minY: 2.5 });
+
+    expect(anchor).toEqual({ x: -2, y: 2 });
+    // The pointer's grid point minus the anchor is a whole move, whatever the symbol's extent.
+    const pointer = { x: 7, y: 5 };
+    const move = { x: pointer.x - anchor.x, y: pointer.y - anchor.y };
+    expect(Number.isInteger(move.x) && Number.isInteger(move.y)).toBe(true);
+
+    const copy = copyOf(divider, [component(R1)]);
+    const bounds = clipboardBounds(copy, symbols)!;
+    const moved = translateClipboard(copy, {
+      x: pointer.x - pasteAnchor(bounds).x,
+      y: pointer.y - pasteAnchor(bounds).y,
+    });
+    for (const { x, y } of moved.components.map((item) => item.position)) {
+      expect(Number.isInteger(x) && Number.isInteger(y)).toBe(true);
+    }
   });
 
   it("reports what a command added, and nothing else", () => {
