@@ -1,4 +1,4 @@
-import { clipboardBounds, selectedObjects } from "./clipboard";
+import { clipboardBounds, pasteAnchor, selectedObjects } from "./clipboard";
 import { emptyDocumentation } from "./documentation";
 import type { PastePlacement } from "./interaction";
 import { turnSelection, type SelectionTurn } from "./selectionOps";
@@ -54,7 +54,7 @@ export function turnPastePlacement(
     x: placement.anchor.x + placement.delta.x,
     y: placement.anchor.y + placement.delta.y,
   };
-  const anchor = { x: bounds.minX, y: bounds.minY };
+  const anchor = pasteAnchor(bounds);
 
   return {
     schematic: turned,
