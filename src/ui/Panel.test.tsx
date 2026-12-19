@@ -98,4 +98,27 @@ describe("the remembered collapsed panels", () => {
     expect(() => writeCollapsedPanels(broken, new Set(["a"]))).not.toThrow();
     expect(readCollapsedPanels(null).size).toBe(0);
   });
+
+  it("applies a height the user chose, but not while it is collapsed", () => {
+    const open = renderToStaticMarkup(
+      <Panel id="a" title="A" headingId="a-heading" style={{ height: "300px" }}>
+        body
+      </Panel>,
+    );
+    const collapsed = renderToStaticMarkup(
+      <Panel
+        id="b"
+        title="B"
+        headingId="b-heading"
+        defaultCollapsed
+        style={{ height: "300px" }}
+      >
+        body
+      </Panel>,
+    );
+
+    expect(open).toContain("height:300px");
+    expect(collapsed).not.toContain("height:300px");
+    expect(collapsed).toContain("data-collapsed");
+  });
 });

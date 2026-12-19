@@ -470,8 +470,33 @@ input {
   font-variant-numeric: tabular-nums;
 }
 
-.scope-panel {
+.scope-dock {
   grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.panel-resize-handle {
+  height: 8px;
+  margin-bottom: -2px;
+  cursor: ns-resize;
+  touch-action: none;
+  border-radius: var(--radius-panel);
+}
+
+.scope-dock:has(.side-panel[data-collapsed]) .panel-resize-handle {
+  display: none;
+}
+
+.panel-resize-handle:hover {
+  background: var(--line-control);
+}
+
+.panel-resize-handle:focus-visible {
+  background: var(--line-focus);
+  outline: none;
+}
+
+.scope-panel {
   max-height: clamp(104px, 20dvh, 220px);
   overflow: auto;
   overscroll-behavior: contain;

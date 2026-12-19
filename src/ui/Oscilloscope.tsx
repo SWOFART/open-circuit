@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, useRef, useState } from "react";
 import type { StableId } from "../generated/StableId";
 import type { Unit } from "../generated/Unit";
 import { measurementValidityKey } from "../store/measurementValidity";
@@ -26,6 +26,23 @@ import { axisName, slotLabel } from "./slotLabels";
 import { formatSi, formatWithSymbol, unitSymbols } from "./units";
 import { dashBackground, traceDash } from "./traceStyle";
 import { Panel } from "./Panel";
+import {
+  clampPanelHeight,
+  maxPanelHeight,
+  MIN_PANEL_HEIGHT,
+  readPanelHeight,
+  viewportHeight,
+  writePanelHeight,
+} from "./panelHeight";
+import { PanelResizeHandle } from "./PanelResizeHandle";
+
+function browserStorage(): Storage | null {
+  try {
+    return typeof window === "undefined" ? null : window.localStorage;
+  } catch {
+    return null;
+  }
+}
 
 export interface OscilloscopeProps {
   readonly simulation: SimulationState;
@@ -334,6 +351,12 @@ export function Oscilloscope({
   onWindowChange,
 }: OscilloscopeProps) {
   const windowId = useId();
+  const dock = useRef<HTMLDivElement>(null);
+  // The height the user chose, or null for the default; remembered per user.
+  const [chosenHeight, setChosenHeight] = useState<number | null>(() => {
+    const stored = readPanelHeight(browserStorage());
+    return stored === null ? null : clampPanelHeight(stored, viewportHeight());
+  });
   const { run, status } = simulation;
   const slots = status === "ready" && run ? readableSlots(run.layout) : [];
   const requested = new Set(
@@ -371,109 +394,131 @@ export function Oscilloscope({
     notice = { text: "Waiting for samples from the simulation…", alert: false };
   }
 
-  return (
-    <Panel
-      id="oscilloscope"
-      title="Oscilloscope"
-      headingId="scope-heading"
-      className="scope-panel"
-    >
-      <div className="scope-layout">
-        <div className="scope-controls">
-          <fieldset className="scope-signals">
-            <legend>Signals</legend>
-            {slots.length === 0 && (
-              <p className="panel-note">No signals available.</p>
-            )}
-            {slots.map((slot) => {
-              const selected = scope.selectedKeys.includes(slot.key);
-              const index = scope.selectedKeys.indexOf(slot.key);
-              const flag = measurementValidityKey(slot);
-              const needsFlag =
-                flag !== undefined &&
-                slotKeys.has(flag) &&
-                !requested.has(flag);
-              const additionalSlots =
-                Number(!requested.has(slot.key)) + Number(needsFlag);
-              const exceedsLimit =
-                requested.size + additionalSlots > MAX_SCOPE_SIGNALS;
+  const measuredHeight = () =>
+    dock.current?.querySelector<HTMLElement>(".scope-panel")?.offsetHeight ??
+    MIN_PANEL_HEIGHT;
+  const shownHeight = chosenHeight ?? measuredHeight();
+  const style =
+    chosenHeight === null
+      ? undefined
+      : {
+          height: `min(${chosenHeight}px, ${maxPanelHeight(viewportHeight())}px)`,
+          maxHeight: `min(${chosenHeight}px, ${maxPanelHeight(viewportHeight())}px)`,
+        };
 
-              return (
-                <label key={slot.key} className="scope-signal">
-                  <input
-                    type="checkbox"
-                    checked={selected}
-                    disabled={!selected && exceedsLimit}
-                    onChange={() => onToggleSignal(slot.key)}
-                  />
-                  {selected && (
-                    <TraceSwatch
-                      color={colorAt(index)}
-                      dash={traceDash(index)}
+  return (
+    <div className="scope-dock" ref={dock}>
+      <PanelResizeHandle
+        label="Resize the oscilloscope"
+        height={shownHeight}
+        measure={measuredHeight}
+        onResize={setChosenHeight}
+        onCommit={(height) => writePanelHeight(browserStorage(), height)}
+      />
+      <Panel
+        id="oscilloscope"
+        title="Oscilloscope"
+        headingId="scope-heading"
+        className="scope-panel"
+        style={style}
+      >
+        <div className="scope-layout">
+          <div className="scope-controls">
+            <fieldset className="scope-signals">
+              <legend>Signals</legend>
+              {slots.length === 0 && (
+                <p className="panel-note">No signals available.</p>
+              )}
+              {slots.map((slot) => {
+                const selected = scope.selectedKeys.includes(slot.key);
+                const index = scope.selectedKeys.indexOf(slot.key);
+                const flag = measurementValidityKey(slot);
+                const needsFlag =
+                  flag !== undefined &&
+                  slotKeys.has(flag) &&
+                  !requested.has(flag);
+                const additionalSlots =
+                  Number(!requested.has(slot.key)) + Number(needsFlag);
+                const exceedsLimit =
+                  requested.size + additionalSlots > MAX_SCOPE_SIGNALS;
+
+                return (
+                  <label key={slot.key} className="scope-signal">
+                    <input
+                      type="checkbox"
+                      checked={selected}
+                      disabled={!selected && exceedsLimit}
+                      onChange={() => onToggleSignal(slot.key)}
                     />
-                  )}
-                  {slotLabel(slot, labels)}
-                </label>
-              );
-            })}
-            {requested.size >= MAX_SCOPE_SIGNALS && (
-              <p className="panel-note">
-                At most {MAX_SCOPE_SIGNALS} signals at a time, including
-                measurement validity signals.
+                    {selected && (
+                      <TraceSwatch
+                        color={colorAt(index)}
+                        dash={traceDash(index)}
+                      />
+                    )}
+                    {slotLabel(slot, labels)}
+                  </label>
+                );
+              })}
+              {requested.size >= MAX_SCOPE_SIGNALS && (
+                <p className="panel-note">
+                  At most {MAX_SCOPE_SIGNALS} signals at a time, including
+                  measurement validity signals.
+                </p>
+              )}
+            </fieldset>
+            <div className="scope-window">
+              <label htmlFor={windowId}>Time window</label>
+              <select
+                id={windowId}
+                value={scope.windowSeconds}
+                onChange={(event) => onWindowChange(Number(event.target.value))}
+              >
+                {SCOPE_WINDOWS_SECONDS.map((seconds) => (
+                  <option key={seconds} value={seconds}>
+                    {formatSeconds(seconds)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <div className="scope-display">
+            {notice && (
+              <p
+                className={notice.alert ? "panel-error" : "panel-note"}
+                role={notice.alert ? "alert" : "status"}
+              >
+                {notice.text}
               </p>
             )}
-          </fieldset>
-          <div className="scope-window">
-            <label htmlFor={windowId}>Time window</label>
-            <select
-              id={windowId}
-              value={scope.windowSeconds}
-              onChange={(event) => onWindowChange(Number(event.target.value))}
-            >
-              {SCOPE_WINDOWS_SECONDS.map((seconds) => (
-                <option key={seconds} value={seconds}>
-                  {formatSeconds(seconds)}
-                </option>
-              ))}
-            </select>
+            {data && status === "ready" && simulation.updating && (
+              <p className="panel-note" role="status">
+                The simulation has not accepted the latest change yet. This
+                trace is from the last circuit it accepted.
+              </p>
+            )}
+            {data && hasHighFrequencySource && !simulation.updating && (
+              <p className="panel-note" role="status">
+                Above 100 Hz the oscilloscope has fewer than ten samples per
+                period.
+              </p>
+            )}
+            {data && status === "ready" && (
+              <ScopeDisplay
+                data={data}
+                scope={scope}
+                labels={labels}
+                simulation={simulation}
+              />
+            )}
+            {status === "ready" && scope.error !== null && (
+              <p className="panel-error" role="alert">
+                Trace read failed: {scope.error}
+              </p>
+            )}
           </div>
         </div>
-        <div className="scope-display">
-          {notice && (
-            <p
-              className={notice.alert ? "panel-error" : "panel-note"}
-              role={notice.alert ? "alert" : "status"}
-            >
-              {notice.text}
-            </p>
-          )}
-          {data && status === "ready" && simulation.updating && (
-            <p className="panel-note" role="status">
-              The simulation has not accepted the latest change yet. This trace
-              is from the last circuit it accepted.
-            </p>
-          )}
-          {data && hasHighFrequencySource && !simulation.updating && (
-            <p className="panel-note" role="status">
-              Above 100 Hz the oscilloscope has fewer than ten samples per
-              period.
-            </p>
-          )}
-          {data && status === "ready" && (
-            <ScopeDisplay
-              data={data}
-              scope={scope}
-              labels={labels}
-              simulation={simulation}
-            />
-          )}
-          {status === "ready" && scope.error !== null && (
-            <p className="panel-error" role="alert">
-              Trace read failed: {scope.error}
-            </p>
-          )}
-        </div>
-      </div>
-    </Panel>
+      </Panel>
+    </div>
   );
 }
