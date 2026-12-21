@@ -133,3 +133,15 @@ uninstaller has a "Delete the application data" box, unchecked by default.
   not chosen. This is a decision for the owner and the Application workstream.
 - **The first real release rehearsal.** The `draft` job has run only as far as a dry run can reach; the
   first tag will exercise it, with the owner's `release` environment configured (section 5).
+
+## 9. What a user sees of an update
+
+Help has **Check for updates…** and **Check for updates automatically** (on by default, the
+recommendation of decision 4 of the contract, which the owner still has to accept). The application
+checks once at start and then at most once a day while it is open, and the answer of a check the user
+asks for is always shown. An automatic check says nothing when there is no update or it fails, and does
+not interrupt another dialog. A found update is shown with its notes and the choices **Install** and
+**Later**; **Later** is not repeated for that version the same day. With unsaved changes the dialog
+offers **Save and install**, because the application closes when the installer runs. Nothing is
+installed without the choice. The web view cannot name a URL or a file; it only asks the application
+to check and to install the update the last check found (`crates/app/src/updates.rs`).

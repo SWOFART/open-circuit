@@ -10,6 +10,8 @@ and edited into prose before the release tag. Its text is the body of the GitHub
 
 ## [Unreleased]
 
+- Help has Check for updates and an automatic check (on by default, once at start and at most once a day). A found update is shown with its notes and installed only when the user chooses Install.
+
 ## [0.1.0] - 2026-11-30
 
 The first Windows preview of Open Circuit is a per-user x64 NSIS installer. The installer is unsigned.
