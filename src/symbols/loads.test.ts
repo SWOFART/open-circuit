@@ -3,6 +3,9 @@ import catalogFixture from "../../tests/golden/stage-1-catalog.json";
 import type { ComponentTypeId } from "../generated/ComponentTypeId";
 import type { DeviceState } from "../generated/DeviceState";
 import { symbols } from ".";
+import { diodeSymbol } from "./diode";
+import { ledSymbol, zenerDiodeSymbol } from "./semiconductors";
+import type { SymbolPrimitive } from "./types";
 
 // The Stage 14 indicator and actuator loads (docs/contracts/stage-14-more-parts.md): the pin
 // layout is the contract's common two-pin one, and the drawing follows the state the Engine
@@ -283,4 +286,35 @@ describe("the Stage 14 semiconductor symbols", () => {
       ).toBe(drawnAs(undefined));
     },
   );
+});
+
+describe("the LED symbol (issue 486)", () => {
+  const points = (primitives: readonly SymbolPrimitive[]) =>
+    primitives.flatMap((primitive) =>
+      primitive.kind === "polyline" ? primitive.points : [],
+    );
+
+  it("carries its arrows at rest, above the junction, unlike the diode", () => {
+    // Two arrows: a shaft and a head each, ending above the junction.
+    const arrows = ledSymbol.primitives.filter(
+      (primitive) =>
+        primitive.kind === "polyline" &&
+        primitive.points.some((point) => point.y < -0.5),
+    );
+    expect(arrows).toHaveLength(4);
+    for (const other of [diodeSymbol, zenerDiodeSymbol]) {
+      expect(points(other.primitives).every((point) => point.y >= -0.5)).toBe(
+        true,
+      );
+    }
+  });
+
+  it("adds a ring round the junction only while it is lit", () => {
+    const rings = (lit: boolean) =>
+      ledSymbol.drawn!({ kind: "led", componentId: ID, lit }).filter(
+        (primitive) => primitive.kind === "circle",
+      ).length;
+    expect(rings(true)).toBe(1);
+    expect(rings(false)).toBe(0);
+  });
 });

@@ -39,16 +39,26 @@ const zenerBar: SymbolPrimitive = line([
   [0.6, 0.5],
 ]);
 
-const lightRays: SymbolPrimitive[] = [
-  line([
-    [-0.1, -0.7],
-    [0.3, -1.1],
-  ]),
-  line([
-    [0.2, -0.6],
-    [0.6, -1],
-  ]),
-];
+/** The two arrows of IEC 60617 that mark an LED: the light leaves the junction. */
+const emissionArrows: SymbolPrimitive[] = (
+  [
+    [-0.15, -0.6],
+    [0.2, -0.5],
+  ] as const
+).flatMap(([x, y]) => {
+  const tip = [x + 0.45, y - 0.45] as const;
+  return [
+    line([[x, y], tip]),
+    line([[tip[0] - 0.22, tip[1]], tip, [tip[0], tip[1] + 0.22]]),
+  ];
+});
+
+/** A lit LED: a ring round the junction, small enough to stay clear of the designator. */
+const litRing: SymbolPrimitive = {
+  kind: "circle",
+  center: { x: 0, y: 0 },
+  radius: 0.65,
+};
 
 const twoPin = [
   { id: "p", local: { x: -1, y: 0 } },
@@ -58,7 +68,8 @@ const twoPin = [
 const ledDrawn: NonNullable<SymbolDefinition["drawn"]> = (state) => [
   ...diodeBody(),
   bar,
-  ...(state?.kind === "led" && state.lit ? lightRays : []),
+  ...emissionArrows,
+  ...(state?.kind === "led" && state.lit ? [litRing] : []),
 ];
 
 export const ledSymbol: SymbolDefinition = {

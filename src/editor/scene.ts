@@ -114,6 +114,8 @@ export const LABEL_HALF_HEIGHT = 0.3;
 /** The clear space between a part standing upright and its name on its left. */
 const LABEL_GAP_X = 0.3;
 const LABEL_OFFSET_Y = -1;
+/** The clearance between the name of a lying part and a drawing that reaches up to it. */
+const LABEL_GAP_Y = 0.1;
 // A rail name sits above the line's top end, centred on it. Its extent follows its length:
 // the rendered text is about this many grid units wide per character at the default zoom.
 export const RAIL_LABEL_OFFSET_Y = -0.8;
@@ -399,13 +401,28 @@ export function buildScene(
           halfWidth,
         });
       } else {
+        // Above the part; above the arrows of an LED too. Its resting drawing is used, so the
+        // name does not move when the LED lights, and no other part's name moves at all.
+        const tops =
+          component.typeId === "led"
+            ? symbol.primitives.flatMap((primitive) =>
+                primitive.kind === "polyline"
+                  ? primitive.points.map(
+                      (point) => worldPoint(point, component).y,
+                    )
+                  : [],
+              )
+            : [];
         shapes.push({
           kind: "label",
           owner,
           text: label,
           position: {
             x: component.position.x,
-            y: component.position.y + LABEL_OFFSET_Y,
+            y: Math.min(
+              component.position.y + LABEL_OFFSET_Y,
+              Math.min(...tops) - LABEL_HALF_HEIGHT - LABEL_GAP_Y,
+            ),
           },
         });
       }
