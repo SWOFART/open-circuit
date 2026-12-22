@@ -1474,6 +1474,8 @@ fn compute_circuit_with_netlist(
     // Node -> (island, voltage), for the voltage across an open part's pins.
     let mut solved_nodes = HashMap::<usize, (usize, f64)>::new();
     let mut wire_references = HashMap::new();
+    // Nodes that only the leak of an open contact feeds (issue 483).
+    let mut unfed = HashSet::new();
     // The devices of each island, in the order of the specs: one pass over the specs instead of a
     // set of ids and a scan of the specs for every island.
     let mut specs_of_island = vec![Vec::new(); netlist.islands.len()];
@@ -1516,6 +1518,11 @@ fn compute_circuit_with_netlist(
             ));
         }
         memory.reference_domains.extend(domains);
+        let leak_fed = leak_fed_nodes(&island_specs, mode, netlist.nodes.len());
+        for node in &leak_fed {
+            wire_references.remove(node);
+        }
+        unfed.extend(leak_fed);
         let variables = NodeVariables::for_island(
             netlist.nodes.len(),
             &island.node_indices,
@@ -1839,6 +1846,7 @@ fn compute_circuit_with_netlist(
     if has_errors(&diagnostics) {
         return Err(diagnostics);
     }
+    darken_unfed_leds(&mut results, &device_specs, &unfed);
     results.extend(open_results(netlist, open, &solved_nodes));
     results.extend(wire_potential_results(
         netlist,
@@ -2315,6 +2323,26 @@ fn local_reference_nodes(
     (extra_references, domains)
 }
 
+/// An LED on a node that only the leak of an open contact feeds is not lit (issue 483). Its current
+/// stays as solved.
+fn darken_unfed_leds(results: &mut [DeviceResult], specs: &[DeviceSpec], unfed: &HashSet<usize>) {
+    if unfed.is_empty() {
+        return;
+    }
+    let dark: HashSet<&StableId> = specs
+        .iter()
+        .filter(|spec| unfed.contains(&spec.terminals.pin1) || unfed.contains(&spec.terminals.pin2))
+        .map(|spec| &spec.component_id)
+        .collect();
+    for result in results {
+        if let Some(DeviceState::Led { lit, .. }) = &mut result.state
+            && dark.contains(&result.component_id)
+        {
+            *lit = false;
+        }
+    }
+}
+
 /// Choose a display baseline only for conductive groups supplied by a source.
 fn wire_reference_nodes(
     specs: &[&DeviceSpec],
@@ -2388,6 +2416,117 @@ fn wire_reference_nodes(
         references.extend(group.into_iter().map(|node| (node, reference)));
     }
     references
+}
+
+/// The nodes that only the open resistance of a contact connects to a live terminal (issue 483).
+/// The solver puts a voltage on them (a diode behind an open contact passes one half wave of the
+/// leak and the node floats on the other), but nothing supplies them, so their wires report 0 V.
+/// Neutral and minus terminals keep their reading, and so does anything that holds charge.
+fn leak_fed_nodes(specs: &[&DeviceSpec], mode: SolveMode<'_>, node_count: usize) -> Vec<usize> {
+    let mut live = Vec::new();
+    // Return terminals end the walk; held nodes (capacitors) keep their reading but pass it on.
+    let mut returns = HashSet::new();
+    let mut held = HashSet::new();
+    let mut parts = Vec::new();
+    let mut closed = Vec::new();
+    let mut leaks = Vec::new();
+    for &spec in specs {
+        match spec.model {
+            DeviceModel::DcVoltageSource { .. } => {
+                live.push(spec.terminals.pin1);
+                returns.insert(spec.terminals.pin2);
+                continue;
+            }
+            DeviceModel::ThreePhaseSource { windings, star, .. } => {
+                live.extend(windings.map(|winding| winding.pin1));
+                if star {
+                    returns.insert(windings[0].pin2);
+                }
+                continue;
+            }
+            DeviceModel::FrequencyConverter {
+                outputs, enabled, ..
+            } => {
+                if enabled {
+                    live.extend(outputs.map(|output| output.pin1));
+                }
+            }
+            // The secondaries of a transformer supply what is wired to them.
+            DeviceModel::Windings(crate::devices::WindingNetwork::Transformer {
+                windings, ..
+            }) => {
+                live.extend(windings[3..].iter().map(|winding| winding.terminals.pin1));
+                continue;
+            }
+            DeviceModel::Capacitor { .. } => {
+                held.extend([spec.terminals.pin1, spec.terminals.pin2]);
+            }
+            // The poles of a linked contact and of a contactor are taken by their state: the
+            // device paths of the solver list an open pole that leaks as a path too.
+            DeviceModel::DrivenContact { poles, .. } => {
+                let picked = control_state(spec, mode).0 == RelayContactState::Picked;
+                for pole in poles.iter().flatten() {
+                    if pole.closed_when_active == picked {
+                        closed.push(pole.terminals);
+                    } else if pole.open_resistance.is_some() {
+                        leaks.push(pole.terminals);
+                    }
+                }
+                continue;
+            }
+            DeviceModel::Contactor { poles, .. } => {
+                let picked = mode
+                    .states()
+                    .and_then(|states| states.relays.get(&spec.component_id))
+                    .is_some_and(|relay| relay.state == RelayContactState::Picked);
+                for pole in poles.as_slice() {
+                    if pole.closed_when_active == picked {
+                        closed.push(pole.terminals);
+                    } else if pole.open_resistance.is_some() {
+                        leaks.push(pole.terminals);
+                    }
+                }
+                continue;
+            }
+            _ => {}
+        }
+        parts.push(spec);
+    }
+    if leaks.is_empty() {
+        return Vec::new();
+    }
+    let mut adjacency = device_adjacency(&parts, mode, node_count, false, false);
+    for terminals in closed {
+        adjacency[terminals.pin1].push(terminals.pin2);
+        adjacency[terminals.pin2].push(terminals.pin1);
+    }
+    let reached = |adjacency: &[Vec<usize>]| {
+        let mut visited: HashSet<usize> = live.iter().copied().collect();
+        let mut stack = live.clone();
+        while let Some(node) = stack.pop() {
+            // A neutral or minus terminal is a return, not a supply: the walk ends there, or
+            // every lamp on it would lead back into the branches behind the open contacts.
+            // (The minus of one battery may be the plus of the next: a supply goes on.)
+            if returns.contains(&node) && !live.contains(&node) {
+                continue;
+            }
+            for &next in &adjacency[node] {
+                if visited.insert(next) {
+                    stack.push(next);
+                }
+            }
+        }
+        visited
+    };
+    let supplied = reached(&adjacency);
+    for terminals in leaks {
+        adjacency[terminals.pin1].push(terminals.pin2);
+        adjacency[terminals.pin2].push(terminals.pin1);
+    }
+    reached(&adjacency)
+        .into_iter()
+        .filter(|node| !supplied.contains(node) && !returns.contains(node) && !held.contains(node))
+        .collect()
 }
 
 fn build_device_specs(

@@ -16,6 +16,13 @@ pub(crate) const NEWTON_ITOL: f64 = 1e-15;
 pub(crate) const NEWTON_SPEED_ABSTOL: f64 = 1e-9;
 pub(crate) const NEWTON_TORQUE_ABSTOL: f64 = 1e-15;
 pub(crate) const NEWTON_MAX_ITERATIONS: usize = 100;
+/// After this many iterations without meeting the update tolerance the update is judged
+/// against the round-off floor of the solve instead.
+const NEWTON_STALL_ITERATIONS: usize = 20;
+/// The round-off floor, relative to the largest node voltage of the system.
+const NEWTON_STALL_RELTOL: f64 = 1e-6;
+/// The largest physical residual such an iterate may leave, in amperes (volts for a branch row).
+const NEWTON_STALL_RESIDUAL: f64 = 1e-6;
 pub(crate) const THERMAL_VOLTAGE: f64 = 0.02586492578632875;
 
 #[derive(Clone, Default)]
@@ -292,7 +299,7 @@ fn stage(
             continuation_nodes.insert(j.negative);
         }
     }
-    for _ in 0..NEWTON_MAX_ITERATIONS {
+    for iteration in 0..NEWTON_MAX_ITERATIONS {
         #[cfg(test)]
         tests::ITERATIONS.set(tests::ITERATIONS.get() + 1);
         let mut system = base.clone();
@@ -468,6 +475,48 @@ fn stage(
                     estimate = refined;
                     residual = refined_residual;
                 }
+            }
+        }
+        // A junction with no series resistance conducts thousands of amperes beside the
+        // open resistance of a contact: the solve then repeats with a round-off above the
+        // update tolerance for ever. The physical equations are the judge of such an iterate.
+        if !was_limited && !update && iteration >= NEWTON_STALL_ITERATIONS {
+            let voltages = variables.voltage_variable_count();
+            let floor = NEWTON_STALL_RELTOL
+                * next[..voltages]
+                    .iter()
+                    .fold(0.0_f64, |largest, v| largest.max(v.abs()));
+            // Branch currents, speeds and torques have no voltage floor: they are held to
+            // the same relative bound of their own value.
+            let stalled =
+                next.iter()
+                    .zip(&old)
+                    .zip(tolerance)
+                    .enumerate()
+                    .all(|(i, ((a, b), t))| {
+                        let bound = if i < voltages {
+                            floor
+                        } else {
+                            NEWTON_STALL_RELTOL * a.abs().max(b.abs())
+                        };
+                        (a - b).abs() <= bound + t.update
+                    });
+            if stalled
+                && evaluate_residual(
+                    base,
+                    variables,
+                    devices,
+                    tolerance,
+                    &next,
+                    &unlimited,
+                    &continuation_nodes,
+                    conductance,
+                )?
+                .1
+                .iter()
+                .all(|r| r.abs() <= NEWTON_STALL_RESIDUAL)
+            {
+                return Ok(Some((next, unlimited)));
             }
         }
         old = next;
