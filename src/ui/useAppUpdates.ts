@@ -54,6 +54,18 @@ export function viewForCheck(
     : { kind: "failed", message: result.message };
 }
 
+/** Recheck consent after a save dialog, which can outlive the update offer. */
+export async function installWithConsent(
+  save: (() => Promise<boolean>) | null,
+  stillAccepted: () => boolean,
+  install: () => Promise<void>,
+): Promise<boolean> {
+  if (!stillAccepted() || (save && !(await save())) || !stillAccepted())
+    return false;
+  await install();
+  return true;
+}
+
 export interface AppUpdatesOptions {
   readonly port: UpdatePort;
   /** Another dialog is open: an automatic check does not interrupt it with its own. */
@@ -75,7 +87,7 @@ export interface AppUpdates {
 }
 
 /**
- * The update flow of the interface (docs/contracts/stage-18-distribution.md section 6): a check
+ * The update flow of the interface (docs/contracts/stage-18-distribution.md section 6): an opt-in check
  * at start and then at most once a day while open, a check on request, and Install or Later. An
  * automatic check says nothing when there is no update or it fails.
  */
@@ -95,7 +107,7 @@ export function useAppUpdates({
   otherOpen.current = otherDialogOpen;
   const found = useRef<string | null>(null);
   // The check that has not answered yet, and whether an install has started.
-  const inFlight = useRef<number | null>(null);
+  const inFlight = useRef<Promise<UpdateCheck> | null>(null);
   const installing = useRef(false);
   const viewRef = useRef<UpdateView | null>(null);
   viewRef.current = view;
@@ -113,15 +125,28 @@ export function useAppUpdates({
         return;
       }
       const id = ++run.current;
-      inFlight.current = id;
+      found.current = null;
       // Every attempt counts, a failed one too: an unreachable server is tried again tomorrow,
       // not every hour.
       remember({ ...preferenceRef.current, lastCheckedAt: now() });
       if (manual) setView({ kind: "checking" });
-      const result = await port.check();
+      // The native side keeps one pending offer. Share its request even when a
+      // manual check follows an automatic or dismissed check before it finishes.
+      const request = (inFlight.current ??= port.check());
+      let result: UpdateCheck;
+      try {
+        result = await request;
+      } catch {
+        result = {
+          status: "failed",
+          reason: "unreachable",
+          message: "Could not check for updates.",
+        };
+      } finally {
+        if (inFlight.current === request) inFlight.current = null;
+      }
       // The user closed the dialog, or asked again: this answer is no longer wanted.
       if (id !== run.current) return;
-      inFlight.current = null;
 
       const shown = viewForCheck(
         result,
@@ -137,6 +162,7 @@ export function useAppUpdates({
   );
 
   useEffect(() => {
+    if (!preference.automatic) return;
     const automatic = () => {
       // Never while another check runs or the update dialog is open: it would replace what the
       // user is looking at, or the update the last check found.
@@ -148,20 +174,19 @@ export function useAppUpdates({
     automatic();
     const timer = setInterval(automatic, AUTOMATIC_POLL_MS);
     return () => clearInterval(timer);
-  }, [check, now]);
+  }, [check, now, preference.automatic]);
 
   const close = useCallback(() => {
     run.current += 1;
-    inFlight.current = null;
-    setView((current) => {
-      if (current?.kind === "available") {
-        remember({
-          ...preferenceRef.current,
-          postponed: { version: current.version, at: now() },
-        });
-      }
-      return null;
-    });
+    found.current = null;
+    const current = viewRef.current;
+    if (current?.kind === "available") {
+      remember({
+        ...preferenceRef.current,
+        postponed: { version: current.version, at: now() },
+      });
+    }
+    setView(null);
   }, [remember, now]);
 
   const install = useCallback(
@@ -170,15 +195,20 @@ export function useAppUpdates({
         // A second click while the first is saving or starting does nothing.
         if (found.current === null || installing.current) return;
         installing.current = true;
-        if (saveFirst && !(await save())) {
-          installing.current = false;
-          return;
-        }
-        setView({ kind: "installing" });
+        const id = run.current;
         try {
-          await port.install();
+          const started = await installWithConsent(
+            saveFirst ? save : null,
+            () => run.current === id && found.current !== null,
+            () => {
+              setView({ kind: "installing" });
+              return port.install();
+            },
+          );
+          if (!started) installing.current = false;
         } catch (error) {
           installing.current = false;
+          if (run.current !== id) return;
           setView({
             kind: "failed",
             message:
@@ -195,7 +225,7 @@ export function useAppUpdates({
   const checkNow = useCallback(() => {
     // Asking again while a check shows its dialog, or while an install runs, does nothing.
     const current = viewRef.current;
-    if (current?.kind === "checking" || current?.kind === "installing") return;
+    if (current !== null || installing.current) return;
     void check(true);
   }, [check]);
   const setAutomatic = useCallback(

@@ -90,7 +90,7 @@ describe("the update preference", () => {
     };
   };
 
-  it("is on, with no earlier check, when nothing is stored or it cannot be read", () => {
+  it("is off, with no earlier check, when nothing is stored or it cannot be read", () => {
     expect(readUpdatePreference(null)).toEqual(DEFAULT_UPDATE_PREFERENCE);
     expect(readUpdatePreference(memory())).toEqual(DEFAULT_UPDATE_PREFERENCE);
     expect(readUpdatePreference(memory("{not json"))).toEqual(
@@ -99,7 +99,28 @@ describe("the update preference", () => {
     expect(readUpdatePreference(memory("[1]"))).toEqual(
       DEFAULT_UPDATE_PREFERENCE,
     );
-    expect(DEFAULT_UPDATE_PREFERENCE.automatic).toBe(true);
+    expect(DEFAULT_UPDATE_PREFERENCE.automatic).toBe(false);
+    expect(shouldCheckAutomatically(readUpdatePreference(memory()), 1000)).toBe(
+      false,
+    );
+    expect(readUpdatePreference(memory('{"automatic":"true"}')).automatic).toBe(
+      false,
+    );
+  });
+
+  it("only starts automatic checks after an explicit opt-in", () => {
+    const storage = memory();
+    writeUpdatePreference(storage, {
+      ...DEFAULT_UPDATE_PREFERENCE,
+      automatic: true,
+    });
+    expect(shouldCheckAutomatically(readUpdatePreference(storage), 1000)).toBe(
+      true,
+    );
+    writeUpdatePreference(storage, DEFAULT_UPDATE_PREFERENCE);
+    expect(shouldCheckAutomatically(readUpdatePreference(storage), 1000)).toBe(
+      false,
+    );
   });
 
   it("keeps what was stored and ignores fields of the wrong kind", () => {
@@ -141,7 +162,7 @@ describe("the update preference", () => {
 });
 
 describe("when an automatic check runs", () => {
-  const base = DEFAULT_UPDATE_PREFERENCE;
+  const base = { ...DEFAULT_UPDATE_PREFERENCE, automatic: true };
   const day = AUTO_CHECK_INTERVAL_MS;
 
   it("runs at start, then at most once a day", () => {

@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { DEFAULT_UPDATE_PREFERENCE, type UpdateCheck } from "../store/updates";
-import { viewForCheck } from "./useAppUpdates";
+import { installWithConsent, viewForCheck } from "./useAppUpdates";
 
 const available: UpdateCheck = {
   status: "available",
@@ -53,5 +53,40 @@ describe("what a finished update check shows", () => {
     expect(viewForCheck(available, true, later, 1000, true)?.kind).toBe(
       "available",
     );
+  });
+});
+
+describe("installation consent", () => {
+  it("never installs after Later during save, or a cancelled save", async () => {
+    const install = vi.fn(async () => {});
+    let accepted = true;
+    const pending = installWithConsent(
+      async () => true,
+      () => accepted,
+      install,
+    );
+    accepted = false;
+    expect(await pending).toBe(false);
+    expect(
+      await installWithConsent(
+        async () => false,
+        () => true,
+        install,
+      ),
+    ).toBe(false);
+    expect(await installWithConsent(null, () => false, install)).toBe(false);
+    expect(install).not.toHaveBeenCalled();
+  });
+
+  it("installs exactly once after a successful save and continued consent", async () => {
+    const install = vi.fn(async () => {});
+    expect(
+      await installWithConsent(
+        async () => true,
+        () => true,
+        install,
+      ),
+    ).toBe(true);
+    expect(install).toHaveBeenCalledTimes(1);
   });
 });

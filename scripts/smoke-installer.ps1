@@ -8,6 +8,7 @@
   waits for its main window, stops it, uninstalls silently, and checks that the program is gone while
   a file placed in a user directory and the application's own data are not touched.
 
+  With -RollbackInstaller it also runs the older installer and checks the version, user file and launch.
   It refuses to run when the application is already installed, so it never replaces or removes a
   real installation. It prints no environment variables and handles no secret.
 #>
@@ -15,7 +16,8 @@
 param(
   [Parameter(Mandatory = $true)][string]$Installer,
   [string]$InstallDir = (Join-Path $env:LOCALAPPDATA 'Open Circuit'),
-  [int]$WindowTimeoutSeconds = 90
+  [int]$WindowTimeoutSeconds = 90,
+  [string]$RollbackInstaller
 )
 
 $ErrorActionPreference = 'Stop'
@@ -30,6 +32,7 @@ function Step([string]$message) { Write-Host "==> $message" }
 function Fail([string]$message) { throw "Smoke test failed: $message" }
 
 if (-not (Test-Path -LiteralPath $Installer -PathType Leaf)) { Fail "The installer '$Installer' does not exist." }
+if ($RollbackInstaller -and -not (Test-Path -LiteralPath $RollbackInstaller -PathType Leaf)) { Fail 'Missing rollback installer.' }
 if (Test-Path -LiteralPath $uninstallKey) { Fail "$productName is already installed on this machine; refusing to touch it." }
 if (Test-Path -LiteralPath $InstallDir) { Fail "The install directory '$InstallDir' already exists; refusing to touch it." }
 
@@ -56,22 +59,36 @@ try {
   if ($entry.DisplayName -ne $productName) { Fail "The list of apps shows '$($entry.DisplayName)', not '$productName'." }
   Step "Installed version $($entry.DisplayVersion)"
 
-  Step 'Starting the installed application'
-  $app = Start-Process -FilePath $exe -PassThru
-  $deadline = (Get-Date).AddSeconds($WindowTimeoutSeconds)
-  $shown = $false
-  while ((Get-Date) -lt $deadline) {
-    $app.Refresh()
-    if ($app.HasExited) { Fail "The application exited early with code $($app.ExitCode)." }
-    if ($app.MainWindowHandle -ne 0 -and $app.MainWindowTitle -eq $productName) { $shown = $true; break }
-    Start-Sleep -Milliseconds 500
-  }
-  if (-not $shown) { Fail "The main window '$productName' did not appear within $WindowTimeoutSeconds seconds." }
-  Step "The main window appeared: '$($app.MainWindowTitle)'"
+  function Test-InstalledWindow {
+    Step 'Starting the installed application'
+    $app = Start-Process -FilePath $exe -PassThru
+    $deadline = (Get-Date).AddSeconds($WindowTimeoutSeconds)
+    $shown = $false
+    while ((Get-Date) -lt $deadline) {
+      $app.Refresh()
+      if ($app.HasExited) { Fail "The application exited early with code $($app.ExitCode)." }
+      if ($app.MainWindowHandle -ne 0 -and ($app.MainWindowTitle -eq $productName -or $app.MainWindowTitle.StartsWith("$productName - "))) { $shown = $true; break }
+      Start-Sleep -Milliseconds 500
+    }
+    if (-not $shown) { Fail "The main window '$productName' did not appear within $WindowTimeoutSeconds seconds." }
+    Step 'The main window appeared.'
 
-  Step 'Stopping the application'
-  Stop-Process -Id $app.Id -Force
-  $app.WaitForExit(15000) | Out-Null
+    Step 'Stopping the application'
+    Stop-Process -Id $app.Id -Force
+    if (-not $app.WaitForExit(15000)) { Fail 'Application did not stop.' }
+  }
+
+  Test-InstalledWindow
+  if ($RollbackInstaller) {
+    Step 'Running the previous installer directly'
+    $rollback = Start-Process -FilePath $RollbackInstaller -ArgumentList @('/S', "/D=$InstallDir") -Wait -PassThru
+    if ($rollback.ExitCode -ne 0) { Fail "Rollback installer exited with code $($rollback.ExitCode)." }
+    $previous = (Get-ItemProperty -LiteralPath $uninstallKey).DisplayVersion
+    if ([version]$previous -ge [version]$entry.DisplayVersion) { Fail 'Rollback did not restore an older version.' }
+    if ((Get-Content -LiteralPath $sentinel -Raw).Trim() -ne 'a project the user saved') { Fail 'Rollback changed the user file.' }
+    Step "Rolled back to $previous"
+    Test-InstalledWindow
+  }
   Step 'Uninstalling silently'
   # `_?=` makes the uninstaller run in place and wait; it then leaves itself behind, which is removed.
   $uninstall = Start-Process -FilePath (Join-Path $InstallDir 'uninstall.exe') -ArgumentList @('/S', "_?=$InstallDir") -Wait -PassThru

@@ -141,12 +141,12 @@ export class UpdateInstallError extends Error {
 // Preferences of this user, kept by the web view like the other preferences. A storage that cannot
 // be read leaves the defaults.
 
-export const UPDATE_PREFERENCE_KEY = "open-circuit.updates";
-/** At most one automatic check a day, and one at start (contract section 6). */
+export const UPDATE_PREFERENCE_KEY = "open-circuit.updates.opt-in";
+/** After opt-in, check at startup if a day has elapsed (contract section 6). */
 export const AUTO_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 export interface UpdatePreference {
-  /** The automatic check; on by default (decision 4 of the contract, recommended). */
+  /** The automatic check; off until the user opts in (contract decision 4). */
   readonly automatic: boolean;
   /** When the last check ran, in milliseconds since the epoch, or null. */
   readonly lastCheckedAt: number | null;
@@ -155,7 +155,7 @@ export interface UpdatePreference {
 }
 
 export const DEFAULT_UPDATE_PREFERENCE: UpdatePreference = {
-  automatic: true,
+  automatic: false,
   lastCheckedAt: null,
   postponed: null,
 };
@@ -170,7 +170,7 @@ export function readUpdatePreference(
     if (!isRecord(parsed)) return DEFAULT_UPDATE_PREFERENCE;
     const postponed = isRecord(parsed.postponed) ? parsed.postponed : undefined;
     return {
-      automatic: parsed.automatic !== false,
+      automatic: parsed.automatic === true,
       lastCheckedAt:
         typeof parsed.lastCheckedAt === "number" &&
         Number.isFinite(parsed.lastCheckedAt)

@@ -41,21 +41,27 @@ publishes a release and holds the signing material (sections 5 and 6). The workf
    - the **stages whose acceptance record** the release contains (`docs/acceptance/`);
    - whether the **project or assignment format changed**, and the migration;
    - any **removed behavior**;
-   - whether the installer is **signed**, or an unsigned preview.
+   - the Windows warning in section 3 and whether a Tauri update signature is included.
 4. The release workflow reads the section with `node scripts/release-notes.mjs extract --version 0.2.0`
    and fails a tag build when `CHANGELOG.md` has no section for that version. It adds the SHA-256 of
-   the installer to the body of the draft. The same text is the `notes` of the update file
-   (`latest.json`) once updates exist (issue #242).
+   the installer to the body of the draft. Stable updates use the changelog text as the notes in `latest.json`.
 
 ## 3. The release workflow
 
-`.github/workflows/release.yml` has four jobs: **verify** (the checks of CI and the full test
-suites, which the pull-request CI does not run), **build** (the NSIS installer on `windows-latest`
-with `pnpm install --frozen-lockfile` and `--locked`, a check that the lock files are unchanged, a
-SHA-256 file, and a search of what is published for the shapes of keys and tokens), **smoke** (on a
-fresh runner: silent install, start, the main window appears, uninstall, the program is gone and a
-file of the user is not) and **draft** (a tag only: a GitHub **draft pre-release** with the installer,
-its checksum and the notes).
+The [release workflow](../.github/workflows/release.yml) runs checks and the full test
+suites, then selects one Windows build. Both use frozen dependencies, check lock files,
+scan artifacts for secrets and record SHA-256 checksums. A fresh runner checks the
+checksums, installs, launches and uninstalls the application, and checks file preservation.
+Only a tag push can create a draft, after a second checksum check.
+
+- **Stable tag** (for example `v1.2.3`). The protected `stable` job compiles without
+  secrets. Only the Tauri bundle step receives the signing credentials. CI generates
+  `latest.json` and runs `cargo run --locked --release -p open-circuit-app --example verify_update`
+  to verify the exact installer, signature, tag, signed version and manifest against the
+  committed public key. Any failure stops the release. The draft includes the installer,
+  its detached signature, the manifest and checksums.
+- **Pre-release tag** (for example `v1.2.3-rc.1`) or **dry run**. The `build` job never
+  signs or creates a manifest. A preview draft includes the installer and checksums.
 
 | Trigger | What happens |
 | --- | --- |
@@ -63,13 +69,20 @@ its checksum and the notes).
 | `workflow_dispatch` (Actions, Release, Run workflow) | **Dry run:** the same verify, build and smoke, no release object; the installer is kept as a workflow artifact for 7 days. |
 | A pull request that changes the release files | The same dry run, so the pipeline is tested before it is used. It has no secrets. |
 
-Until signing exists (issue #242) every draft is a **pre-release** whose notes say it is an unsigned
-preview; the updater never offers a pre-release.
+Never promote a preview to stable. Publish a new stable tag through the verified workflow.
+
+**Stable release requirements** under [ADR 0003](adr/0003-windows-update-signing.md)
+apply even while Authenticode is deferred. Include this warning in every release without it:
+
+> This installer has no Windows publisher signature. Windows may display an unknown
+> publisher or SmartScreen warning or block installation.
+
+For stable releases, the Tauri signature protects in-app updates. It does not identify
+the publisher to Windows during a manual installation.
 
 ## 4. Checklist
 
-Copy this list into the release pull request or issue and tick it. A release does not go out with an
-open item that is not named in the notes.
+Copy this list into the release pull request or issue and tick it. List pending acceptance items in the notes. Mandatory signing checks cannot be waived.
 
 - [ ] **Version and notes.** The version is changed in the four places and `pnpm version:check`
       passes; the `CHANGELOG.md` section is written as in section 2 and reviewed.
@@ -79,28 +92,29 @@ open item that is not named in the notes.
 - [ ] **Dry run.** A dry run of the same commit (`workflow_dispatch`) passed, and its installer was
       installed, run and uninstalled by hand on a clean Windows machine. The update path cannot be
       tried on a dry run; it is tried after publishing (the last item).
-- [ ] **Signing** (from issue #242). The signing material is in place, the updater private key and its
-      two offline backups are confirmed, and the signature checks passed.
 - [ ] **Tag.** The tag `vX.Y.Z` is created on the release commit of `main` by the project owner or a
       maintainer they named. Tags `v*` are protected and are never moved or deleted once a release uses
       them.
+- [ ] **Stable releases only, mandatory.** Confirm the updater key and both offline backups.
+      Require CI verification of the installer signature and signed version against the
+      committed key, tag and manifest (contract section 5.2). Check the draft contains the
+      verified installer, its .sig file and latest.json. Stop on any missing or failed check.
 - [ ] **Draft.** The workflow's draft release exists; its checksums and notes are reviewed.
-- [ ] **Publish.** The project owner publishes the draft. (This is what makes the updater offer it,
-      once updates exist, for a stable release.)
-- [ ] **After publishing.** The update path is tried from the previous release on a clean machine and
-      the result is recorded.
+- [ ] **Publish.** The project owner publishes the draft. Only published stable releases enter the update channel.
+- [ ] **After stable publication.** Record the clean Windows update from the previous stable
+      version. Record the first stable version as the baseline. Keep #244 pending until a
+      verified update and manual rollback have both been demonstrated.
 
 ## 5. What only the project owner can do
 
 These are decisions and settings of the contract (section 12) that engineering cannot make:
 
 - **The `release` environment** with required reviewers, and **protection of the tags `v*`**
-  (decision 8). The `draft` job names the environment; until it has reviewers the job is not gated
-  (it holds no secret today, and only drafts a pre-release).
-- **The Windows signing arrangement** and the identity validation it needs (decision 1).
+  (decision 8). The stable build and tag draft both require environment approval.
+- **Windows publisher signing** is deferred to #480 and does not block stable releases.
 - **The updater key**: generating it offline, keeping two offline backups, and storing the private key
   and its password only as secrets of the `release` environment (decision 2).
-- **The default of the automatic update check** (decision 4), the offline WebView2 installer (decision
+- **Automatic checks are opt-in** (decision 4), the offline WebView2 installer (decision
   3), and publishing every release (decision 7).
 
 ## 6. Withdrawing a bad release
@@ -112,6 +126,20 @@ the previous installer from its release page by hand (their files and the applic
 the install directory, and a project saved by a newer format is refused by an older application with
 the message the format contracts define). The updater never moves backward and downgrades are not
 enabled. Every release keeps its installer and checksums on its release page.
+
+### Manual rollback test on clean Windows
+
+Use a disposable Windows account with no existing install. Verify both installers against
+their release checksums. Run the following in PowerShell with the newer installer first
+and the previous stable installer second (replace both example paths).
+
+```powershell
+./scripts/smoke-installer.ps1 -Installer C:\test\newer.exe -RollbackInstaller C:\test\previous.exe
+```
+
+Record both versions, warnings, launch and file preservation in the Stage 18 acceptance
+record. A blocked install or unchanged version fails the test. Also exercise the actual
+in-app update separately before claiming #244.
 
 ## 7. Dry runs
 
@@ -131,15 +159,15 @@ uninstaller has a "Delete the application data" box, unchecked by default.
 - **The licence notices of the dependencies** (contract section 2): the installer carries `LICENSE`
   and the font licence; the tool that gathers the notices of the Rust and JavaScript dependencies is
   not chosen. This is a decision for the owner and the Application workstream.
-- **The first real release rehearsal.** The `draft` job has run only as far as a dry run can reach; the
-  first tag will exercise it, with the owner's `release` environment configured (section 5).
+- **Stable release rehearsal.** [The v0.1.0 tag run](https://github.com/SWOFART/open-circuit/actions/runs/46485392169)
+  produced an unsigned preview. A tagged rehearsal with verified Tauri artifacts remains pending.
 
 ## 9. What a user sees of an update
 
-Help has **Check for updates…** and **Check for updates automatically** (on by default, the
-recommendation of decision 4 of the contract, which the owner still has to accept). The application
-checks once at start and then at most once a day while it is open, and the answer of a check the user
-asks for is always shown. An automatic check says nothing when there is no update or it fails, and does
+Help offers **Check for updates…** for a single request. **Check for updates automatically**
+is off by default. Enable it to check when due at startup or while running, at most once
+per 24 hours. GitHub sees the IP address. The application sends no user identifier.
+Manual checks always show their result and leave the preference unchanged. An automatic check says nothing when there is no update or it fails, and does
 not interrupt another dialog. A found update is shown with its notes and the choices **Install** and
 **Later**; **Later** is not repeated for that version the same day. With unsaved changes the dialog
 offers **Save and install**, because the application closes when the installer runs. Nothing is

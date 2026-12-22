@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Open Circuit — Desktop electrical circuit simulator</title>
+    <meta
+      name="description"
+      content="Learn circuit theory with Open Circuit, a free desktop simulator for DC, AC and three-phase circuits. Compare voltage readings and explore the editor."
+    />
+    <link rel="stylesheet" href="overview.css" />
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="#top"
+        ><svg
+          width="44"
+          height="32"
+          viewBox="0 0 44 32"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="3"
+          aria-hidden="true"
+        >
+          <path d="M1 22h9m24 0h9M16 20 34 6" />
+          <circle cx="13" cy="22" r="3" />
+          <circle cx="31" cy="22" r="3" /></svg
+        >Open Circuit</a
+      >
+      <nav aria-label="Main">
+        <a href="#examples">Examples</a><a href="#setup">Setup</a
+        ><a href="https://github.com/SWOFART/open-circuit">GitHub ↗</a>
+      </nav>
+    </header>
+    <main id="top">
+      <section class="hero">
+        <div>
+          <h1>Draw a circuit.<br />See it work.</h1>
+          <p>
+            Open Circuit is a free, open-source desktop simulator for learning
+            electronics and electrical controls. Wire a circuit, flip a switch
+            and watch the readings change.
+          </p>
+          <a class="button" href="#setup">Run from source</a>
+          <a class="link" href="#examples">Explore the editor</a>
+        </div>
+        <figure class="bench">
+          <figcaption>Voltage divider <span>5 V DC</span></figcaption>
+          <svg
+            viewBox="0 0 500 302"
+            role="img"
+            aria-label="A five-volt source feeds two resistors in series. The meter reads the voltage across R2."
+          >
+            <g
+              fill="none"
+              stroke="currentColor"
+              stroke-width="3.5"
+              stroke-linejoin="round"
+            >
+              <path
+                d="M81 134V32H224V60M224 121V151H390V176M224 151V183M224 243V269H81V152M224 269H390V251"
+              />
+              <path
+                d="M55 134H107M68 152H94M51 108V124M43 116H59M224 269V282M205 282H243M212 289H236M219 296H229"
+              />
+              <rect x="211" y="60" width="26" height="61" class="adjust" />
+              <rect x="211" y="183" width="26" height="60" />
+              <g fill="currentColor">
+                <circle cx="224" cy="151" r="5" />
+                <circle cx="224" cy="269" r="5" />
+              </g>
+              <rect
+                x="318"
+                y="176"
+                width="144"
+                height="75"
+                rx="9"
+                fill="#102f39"
+                stroke="#ffc362"
+              />
+            </g>
+            <g fill="currentColor" font-size="21">
+              <text x="25" y="190">5 V</text>
+              <text x="166" y="98">R1</text>
+              <text x="166" y="221">R2</text>
+              <text x="249" y="98" id="resistance" fill="#ffc362">1 kΩ</text>
+              <text x="249" y="221">1 kΩ</text>
+              <text
+                x="390"
+                y="225"
+                text-anchor="middle"
+                fill="#ffc362"
+                font-size="34"
+                font-weight="bold"
+                id="reading"
+              >
+                2.50 V
+              </text>
+            </g>
+          </svg>
+          <div class="controls" hidden>
+            <span>Change R1</span>
+            <button aria-pressed="true" data-volts="2.50 V">1 kΩ</button>
+            <button aria-pressed="false" data-volts="1.25 V">3 kΩ</button>
+          </div>
+          <output class="sr">R1 at 1 kΩ gives 2.50 V across R2</output>
+          <small
+            >Rounded readings from two
+            <a
+              href="https://github.com/SWOFART/open-circuit/blob/main/docs/solver/stage-1-resistive.md"
+              >reference cases</a
+            >.</small
+          >
+        </figure>
+      </section>
+      <section id="examples">
+        <h2>Inside the desktop app</h2>
+        <p>
+          Pick one of eight editable circuits from
+          <strong>File → Open example…</strong>
+        </p>
+        <article>
+          <a href="motor.jpg"
+            ><img
+              src="motor.jpg"
+              alt="View the full motor starter schematic with three voltage traces"
+              width="1283"
+              height="831"
+          /></a>
+          <div>
+            <h3>Start a three-phase motor</h3>
+            <p>
+              Open <strong>Direct-on-line motor start</strong> and close S1.
+              Follow the three wires through the contactor to the motor. Which
+              contacts move together?
+            </p>
+            <p>
+              Select the L1, L2 and L3 voltages on the oscilloscope. Pause and
+              step forward by 1 ms to compare the waves.
+            </p>
+          </div>
+        </article>
+        <article>
+          <a href="divider.jpg"
+            ><img
+              loading="lazy"
+              src="divider.jpg"
+              alt="View the full voltage divider with the R1 parameter editor open"
+              width="1283"
+              height="831"
+          /></a>
+          <div>
+            <h3>Test the voltage divider</h3>
+            <p>
+              Open <strong>Voltage divider</strong> and select R2 Voltage.
+              Double-click R1 and change its resistance from 1 kΩ to 3 kΩ.
+            </p>
+            <p>
+              R2 now accounts for one quarter of the two resistors’ total
+              resistance. Its voltage drops from about 2.50 V to 1.25 V.
+            </p>
+          </div>
+        </article>
+      </section>
+      <section id="setup">
+        <div>
+          <h2>Run from source</h2>
+          <p>
+            Build the desktop app on Windows, macOS or Linux. Install Git,
+            Node.js, pnpm, Rust and the Tauri dependencies for your platform
+            first.
+          </p>
+          <a
+            class="link"
+            href="https://github.com/SWOFART/open-circuit#prerequisites"
+            >Check versions and prerequisites</a
+          >
+        </div>
+        <pre
+          tabindex="0"
+          aria-label="Terminal commands"
+        ><code>git clone https://github.com/SWOFART/open-circuit.git
+cd open-circuit
+pnpm install --frozen-lockfile
+pnpm dev</code></pre>
+      </section>
+    </main>
+    <footer>
+      <strong>Open Circuit</strong
+      ><a href="https://github.com/SWOFART/open-circuit/blob/main/LICENSE"
+        >GPL-3.0-or-later</a
+      ><a
+        href="https://github.com/SWOFART/open-circuit/blob/main/ARCHITECTURE.md"
+        >Architecture</a
+      >
+    </footer>
+    <script>
+      const controls = document.querySelector(".controls");
+      controls.hidden = false;
+      const buttons = controls.querySelectorAll("button");
+      for (const button of buttons) {
+        button.addEventListener("click", () => {
+          for (const option of buttons)
+            option.setAttribute("aria-pressed", String(option === button));
+          document.querySelector("#resistance").textContent =
+            button.textContent;
+          document.querySelector("#reading").textContent = button.dataset.volts;
+          document.querySelector("output").textContent =
+            "R1 at " +
+            button.textContent +
+            " gives " +
+            button.dataset.volts +
+            " across R2";
+        });
+      }
+    </script>
+  </body>
+</html>

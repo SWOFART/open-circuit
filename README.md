@@ -1,19 +1,61 @@
 # Open Circuit
 
-Open Circuit is an open-source desktop application for drawing and simulating electrical circuits. The repository is a Cargo and pnpm monorepo. The Rust engine is kept independent of Tauri, while the desktop shell lives in `crates/app` and the React/TypeScript/PixiJS frontend lives in `src/`.
+Open Circuit is a free, open-source **desktop simulator for learning and teaching electrical circuits**.
+Draw a schematic, operate its switches and measure what changes as the circuit runs.
+Start with two resistors and a battery, then work up to relay logic and three-phase motor starters.
 
-The current application opens the Stage 1 voltage divider (a battery and two resistors) in a PixiJS schematic editor. The Parts drawer (the Parts button, or the / key) lists the catalog parts by category with a search; click or press Enter on a part, drag it onto the canvas, or press Shift+Enter in the search to place it at the center. It places DC voltage sources, resistors, capacitors, inductors, SPDT relays, fuses, permanent-magnet DC motors, voltmeters and ammeters with their catalog defaults, and keeps your favorite and recently used parts and its width on this machine only, never in a project (a capacitor, inductor or motor may also be given optional initial values in the inspector, which restarts the run from time zero); double-clicking a part (with the Select tool), or pressing Enter with a part selected on the canvas, opens a parameter editor next to it with the same fields as the Inspector (Enter commits a field, Escape restores it and then closes the editor); components can be dragged, rotated with R, and deleted with Delete or Backspace, and every edit can be undone (Ctrl+Z, or Command+Z on macOS) and redone (Ctrl+Shift+Z or Command+Shift+Z). The Wire tool draws orthogonal wires (click corners, click a pin or wire or press Enter to finish, hold Shift to bend vertical-first); the Junction tool connects two wires where they cross, and the Ground tool marks a pin or wire as the reference. Selecting a wire shows handles to reshape it, and markers can be dragged or deleted. The React inspector edits every component parameter, and a result panel shows the readings. The three-pole contactor, three-pole breaker, thermal overload relay, three-phase induction motor, three-phase transformer and star and delta loads have symbols and are placed like any other part; a breaker is closed or opened (an open also resets a trip) by its control in the Devices panel, an overload relay is reset by its button there, and the motor's speed, torque and winding currents are shown from the engine. A Devices panel shows what the engine reports for relays (released or picked), fuses (intact or tripped, with the accumulated I²t), motors (angular velocity) and meters (their readings), taken from the same frame as the numbers; it calculates nothing. Each edit is sent to the engine: a parameter change as a lightweight update, anything else as a recompile of the drawn circuit, whose diagnostics are shown without discarding the drawing. In the desktop app the circuit is compiled and solved by the Rust engine on its own simulation thread. The first result comes back with the compile, live results then arrive as binary frames over a Tauri channel (at most 60 per second), and changing a resistance recalculates through the engine. Opened outside the desktop app (for example in a plain browser) there is no engine, so the result panel reports that the backend is unavailable instead of showing numbers. The frame format and the commands are specified in `docs/contracts/stage-1.md` section 8. An oscilloscope panel below the editor plots the voltage and current of any component against simulation time: choose up to eight signals and a time window from 10 ms to 10 s, and the panel draws the bounded history the engine recorded (decimated to at most 2048 points with the minimum and maximum of each bucket kept). Compiling a new run, which every edit except a lightweight parameter update causes, clears the traces; the trace formats and the display rules are in `docs/contracts/stage-1.md` section 8.3 and `docs/contracts/stage-3-dynamics.md` section 7.
+[Run from source](#prerequisites) · [First experiment](#first-experiment) · [Example circuits](crates/app/examples) · [Architecture](ARCHITECTURE.md) · [License](LICENSE)
+
+![Open Circuit running a direct-on-line motor starter with the parts drawer, source settings and three phase voltages on the oscilloscope](docs/motor.jpg)
+
+## What you can do
+
+- **Build a circuit.** Wire DC and AC sources, passive components, semiconductors, relays and motors. Switch between IEC 60617 and GOST ESKD symbols without rewiring.
+- **Measure a change.** Use the virtual multimeter or plot up to eight signals on the oscilloscope. Pause a run and advance it one millisecond at a time.
+- **Trace a fault.** Follow diagnostics back to the affected parts and wires. Watch a fuse trip or check whether a relay stays energized after you release Start.
+- **Teach a lab.** Create assignments with checks, hints and scores. Share editable drawings as `.ocircuit` files or export schematics to PDF, PNG or SVG.
+
+The models are for education. They cannot certify the safety of a real installation.
+
+## First experiment
+
+How much of a 5 V supply appears across the second resistor?
+
+1. [Start the desktop app](#run-the-desktop-app). Choose **File → Open example… → Voltage divider**. Use **Fit to circuit** if the drawing is out of view.
+2. Select **R2 Voltage** in the oscilloscope. Both resistors are 1 kΩ, so the voltage across R2 is about **2.50 V**.
+3. Double-click **R1**, change its resistance to **3 kΩ** and press Enter. Leave R2 at 1 kΩ. The voltage across R2 falls to about **1.25 V** because R2 now accounts for a quarter of the external resistance.
+
+[See the reference calculation](docs/solver/stage-1-resistive.md) including the source’s 0.1 Ω internal resistance.
+
+![Editing R1 in the voltage divider with R2 Voltage selected](docs/divider.jpg)
+
+### More experiments
+
+The [eight bundled examples](crates/app/examples/manifest.json) open as editable, untitled drawings. Use **Save As** to keep your version.
+
+| Open example | Try this |
+| --- | --- |
+| RC charging | Compare the capacitor voltage with the current through the resistor as it charges. |
+| Relay latch | Trace the contact that keeps the coil energized. |
+| Start and stop | Press Start, release it, then press Stop. Watch the contactor. |
+| Start and stop with a separate coil | Select a contact to find the coil that drives it. |
+| DC rail circuit | Follow the source connections to the two named rails. |
+| Timed three-phase starter | Close the switch and watch the change from star to delta. |
+| Direct-on-line motor start | Close S1 and plot the L1, L2 and L3 source voltages as in the screenshot above. |
+
+## Editor guide
+
+- **Place parts.** Press **/** to search the Parts drawer. Drag a part onto the grid or press Shift+Enter in the search field to place it at the center. Favorites, recent parts and drawer width stay on this computer.
+- **Edit parts.** Drag to move, press R to rotate and Delete or Backspace to remove. With Select active, double-click a part or press Enter on a selected part. Enter applies a field and Escape restores an edit. The Inspector also exposes the parameters.
+- **Connect parts.** With Wire, click corners and finish on a pin or wire, or press Enter. Hold Shift to bend vertically first. Drag handles on a selected wire to reshape it. Use Junction to connect crossing wires and Ground to mark a reference.
+- **Undo and redo.** Use Ctrl+Z and Ctrl+Shift+Z, or Command+Z and Command+Shift+Z on macOS.
+- **Inspect a run.** The Devices panel shows relay and fuse states, motor speed and meter readings. Use the oscilloscope’s 10 ms to 10 s window to inspect voltage and current. A new compilation clears the traces. Changing an initial capacitor voltage, inductor current or motor speed restarts the simulation.
 
 Use **Pause** to hold the current simulation time, **Step** to advance a
 paused simulation by 1 ms, and **Play** to resume. The speed selector
 offers 0.25x, 0.5x, 1x, and 2x playback. Operator controls and live
 parameter edits still apply while paused at the current simulation time.
 A newly compiled circuit starts playing at 1x.
-
-**Open Example** offers seven editable circuits, from a voltage divider
-to a timed three-phase starter. Opening one follows the unsaved-changes
-prompt and starts an untitled document. Use **Save As** to keep a copy.
-The bundled manifest and project drawings are in `crates/app/examples`.
 
 Teachers can enable **Scoring and hints** in a build assignment, set how
 many points each check is worth, and attach a hint to a failed check.
@@ -30,7 +72,7 @@ are rejected. See [the project-format notes](docs/format/stage-8-projects.md) an
 
 ### Schematic symbol standards
 
-Use **Symbol standard** in the application header to switch between
+Use **Symbol standard** in the View menu to switch between
 **IEC 60617** (the default) and **GOST ESKD**. The setting applies to the
 canvas, parts previews, and drawing exports. Both modes keep the same
 terminal positions and connections.
@@ -94,6 +136,16 @@ available while an assignment is open, and Open refuses a project that contains 
    wires, `...-no-seal-in...`, which drops out when START is released: wrong wiring is shown, not
    repaired).
 
+## How it works
+
+The [Rust engine](crates/engine) solves the schematic on a dedicated simulation thread in the [Tauri desktop app](crates/app).
+The [React and PixiJS editor](src) displays results at up to 60 frames per second.
+Most parameter changes update the running circuit directly. Rewiring starts a new run.
+If the engine cannot solve a circuit, the drawing remains editable.
+
+See the [architecture](ARCHITECTURE.md), [frame contract](docs/contracts/stage-1.md) and [oscilloscope contract](docs/contracts/stage-3-dynamics.md).
+The [project overview](docs/index.html) is a static page. Simulation requires the desktop app.
+
 ## Prerequisites
 
 - Git.
@@ -139,7 +191,7 @@ The root command starts the Tauri application defined in `crates/app`; no genera
 ## Project files
 
 Use **New** to start an empty schematic, **Open** to load an `.ocircuit` project,
-or **Open Example** to return to the built-in voltage divider. **Save** writes
+or **Open example…** to choose a bundled circuit. **Save** writes
 the current schematic; for a new document it opens the Save dialog. **Save As**
 always lets you choose a destination. The file is versioned JSON containing the
 schematic only; simulation results and runtime state are recalculated when it
