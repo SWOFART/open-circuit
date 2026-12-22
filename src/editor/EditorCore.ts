@@ -1,6 +1,7 @@
 // The Tauri CSP forbids `unsafe-eval`, and by default PixiJS builds its shader
 // helpers with `new Function`. This module provides eval-free replacements and
 // must be imported before the first `Application` is created.
+import { ReadingsThrottle } from "./readingsThrottle";
 import "pixi.js/unsafe-eval";
 import { Application, Container, Graphics, Text } from "pixi.js";
 import type { ComponentTypeId } from "../generated/ComponentTypeId";
@@ -176,6 +177,10 @@ export class EditorCore {
   private deviceStatesKey = "";
   /** The wires the Engine reports as energized; empty draws every wire normally. */
   private energizedWires: ReadonlySet<StableId> = new Set();
+  private readings: ReadonlyMap<StableId, string> = new Map();
+  private readonly readingsThrottle = new ReadingsThrottle((readings) =>
+    this.applyReadings(readings),
+  );
   private operable = false;
   private probeMarkers: readonly (GridPoint | null)[] = [];
   private readonly motorRings = new Map<
@@ -278,6 +283,7 @@ export class EditorCore {
       states: this.deviceStates,
       flaggedObjects: this.flaggedObjects,
       energizedWires: this.energizedWires,
+      readings: this.readings,
     });
     this.interaction.setScene(this.scene, this.geometry);
     if (this.pendingSelection) {
@@ -356,6 +362,7 @@ export class EditorCore {
         states: this.deviceStates,
         flaggedObjects: this.flaggedObjects,
         energizedWires: this.energizedWires,
+        readings: this.readings,
       });
       this.interaction.setScene(this.scene, this.geometry);
       this.contentStale = true;
@@ -381,10 +388,44 @@ export class EditorCore {
         states: this.deviceStates,
         flaggedObjects: this.flaggedObjects,
         energizedWires: this.energizedWires,
+        readings: this.readings,
       });
       this.interaction.setScene(this.scene, this.geometry);
       this.contentStale = true;
     }
+  }
+
+  /** Shows the readings of the meters, a few times a second while they change. */
+  setReadings(readings: ReadonlyMap<StableId, string>): void {
+    this.readingsThrottle.push(readings);
+  }
+
+  private applyReadings(next: ReadonlyMap<StableId, string>): boolean {
+    if (this.destroyed) return false;
+
+    const same =
+      next.size === this.readings.size &&
+      [...next].every(([id, text]) => this.readings.get(id) === text);
+
+    if (same) {
+      return false;
+    }
+
+    this.readings = next;
+
+    if (this.schematic) {
+      this.scene = buildScene(this.schematic, this.registry, {
+        labels: this.labels,
+        geometry: this.geometry,
+        states: this.deviceStates,
+        flaggedObjects: this.flaggedObjects,
+        energizedWires: this.energizedWires,
+        readings: this.readings,
+      });
+      this.interaction.setScene(this.scene, this.geometry);
+      this.contentStale = true;
+    }
+    return true;
   }
 
   /**
@@ -409,6 +450,7 @@ export class EditorCore {
           states: this.deviceStates,
           flaggedObjects: this.flaggedObjects,
           energizedWires: this.energizedWires,
+          readings: this.readings,
         });
         this.interaction.setScene(this.scene, this.geometry);
         this.contentStale = true;
@@ -616,6 +658,7 @@ export class EditorCore {
 
   destroy(): void {
     this.destroyed = true;
+    this.readingsThrottle.dispose();
     this.input?.dispose();
     this.input = null;
 
@@ -769,6 +812,7 @@ export class EditorCore {
         states: this.deviceStates,
         flaggedObjects: this.flaggedObjects,
         energizedWires: this.energizedWires,
+        readings: this.readings,
       });
     }
 
