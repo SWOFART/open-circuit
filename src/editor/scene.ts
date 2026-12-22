@@ -17,6 +17,7 @@ import {
 } from "../symbols";
 import type { EditorGeometry } from "./connectivity";
 import { isDistributedSource, resolvePinPositions, toWorld } from "./geometry";
+import { METERS } from "./meterReadings";
 import { noteExtent } from "./noteRules";
 
 export interface ScenePoint {
@@ -105,6 +106,12 @@ export interface SceneOptions {
   readonly flaggedObjects?: ReadonlySet<StableId>;
   /** The wires the Engine reports as energized (src/editor/wireEnergy.ts). */
   readonly energizedWires?: ReadonlySet<StableId>;
+  /**
+   * The meter readings of the run on screen (src/editor/meterReadings.ts). Present, even empty,
+   * on the canvas: every meter then shows its reading or its unit above itself. Drawings that
+   * leave it out, such as the exported page, show neither.
+   */
+  readonly readings?: ReadonlyMap<StableId, string>;
 }
 
 export const JUNCTION_RADIUS = 0.12;
@@ -116,6 +123,8 @@ const LABEL_GAP_X = 0.3;
 const LABEL_OFFSET_Y = -1;
 /** The clearance between the name of a lying part and a drawing that reaches up to it. */
 const LABEL_GAP_Y = 0.1;
+/** A meter's reading stands this far above its name. */
+const READING_OFFSET_Y = -0.65;
 // A rail name sits above the line's top end, centred on it. Its extent follows its length:
 // the rendered text is about this many grid units wide per character at the default zoom.
 export const RAIL_LABEL_OFFSET_Y = -0.8;
@@ -369,7 +378,14 @@ export function buildScene(
       }
     }
 
-    if (label !== undefined) {
+    // A meter's line stands above its name, or in its place when it has none.
+    const meter = options.readings && METERS[component.typeId];
+    const reading = meter
+      ? (options.readings?.get(component.id) ?? meter.unit)
+      : undefined;
+    const lift = label === undefined ? 0 : READING_OFFSET_Y;
+
+    if (label !== undefined || reading !== undefined) {
       const pins = resolvePinPositions(component, registry).map(
         ({ position }) => position,
       );
@@ -389,42 +405,63 @@ export function buildScene(
                 ? [shape.center.x - shape.radius]
                 : [],
           );
-        const halfWidth = railLabelHalfWidth(label);
-        shapes.push({
-          kind: "label",
-          owner,
-          text: label,
-          position: {
-            x: Math.min(...drawing, ...xs) - LABEL_GAP_X - halfWidth,
-            y: (Math.max(...ys) + Math.min(...ys)) / 2,
-          },
-          halfWidth,
-        });
+        const right = Math.min(...drawing, ...xs) - LABEL_GAP_X;
+        const middle = (Math.max(...ys) + Math.min(...ys)) / 2;
+        for (const [text, y] of [
+          [label, middle],
+          [reading, middle + lift],
+        ] as const) {
+          if (text === undefined) continue;
+          const halfWidth = railLabelHalfWidth(text);
+          shapes.push({
+            kind: "label",
+            owner,
+            text,
+            position: { x: right - halfWidth, y },
+            halfWidth,
+          });
+        }
       } else {
-        // Above the part; above the arrows of an LED too. Its resting drawing is used, so the
-        // name does not move when the LED lights, and no other part's name moves at all.
+        // Above the part; above the arrows of an LED and the circle of a wattmeter too. The
+        // resting drawing is used, so the name does not move when the LED lights, and no
+        // other part's name moves at all.
         const tops =
-          component.typeId === "led"
+          component.typeId === "led" || component.typeId === "wattmeter"
             ? symbol.primitives.flatMap((primitive) =>
                 primitive.kind === "polyline"
                   ? primitive.points.map(
                       (point) => worldPoint(point, component).y,
                     )
-                  : [],
+                  : primitive.kind === "circle"
+                    ? [
+                        worldPoint(primitive.center, component).y -
+                          primitive.radius,
+                      ]
+                    : [],
               )
             : [];
-        shapes.push({
-          kind: "label",
-          owner,
-          text: label,
-          position: {
-            x: component.position.x,
-            y: Math.min(
-              component.position.y + LABEL_OFFSET_Y,
-              Math.min(...tops) - LABEL_HALF_HEIGHT - LABEL_GAP_Y,
-            ),
-          },
-        });
+        const y = Math.min(
+          component.position.y + LABEL_OFFSET_Y,
+          Math.min(...tops) - LABEL_HALF_HEIGHT - LABEL_GAP_Y,
+        );
+        const { x } = component.position;
+        if (label !== undefined) {
+          shapes.push({
+            kind: "label",
+            owner,
+            text: label,
+            position: { x, y },
+          });
+        }
+        if (reading !== undefined) {
+          shapes.push({
+            kind: "label",
+            owner,
+            text: reading,
+            position: { x, y: y + lift },
+            halfWidth: railLabelHalfWidth(reading),
+          });
+        }
       }
     }
   }

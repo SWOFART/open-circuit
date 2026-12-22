@@ -35,6 +35,7 @@ import { motorDirections } from "../editor/motorRotation";
 import { useSymbolStandard } from "./useSymbolStandard";
 import { useShowEnergizedWires } from "./useShowEnergizedWires";
 import { energizedWireIds } from "../editor/wireEnergy";
+import { meterReadings } from "../editor/meterReadings";
 import { isTextEntryTarget } from "../editor/canvasInput";
 import {
   detectPlatform,
@@ -1016,6 +1017,26 @@ export function App({
   useEffect(() => {
     editorRef.current?.setEnergizedWires(energizedWires);
   }, [energizedWires]);
+
+  // Each meter shows its reading while a run is on screen, and its unit otherwise.
+  const readings = useMemo(
+    () =>
+      state.status === "ready" &&
+      !state.stopped &&
+      state.run !== null &&
+      state.snapshot !== null &&
+      state.run.runId === state.snapshot.metadata.runId
+        ? meterReadings(
+            document.schematic.components,
+            state.run.layout,
+            state.snapshot.values,
+          )
+        : new Map<StableId, string>(),
+    [document.schematic, state],
+  );
+  useEffect(() => {
+    editorRef.current?.setReadings(readings);
+  }, [readings]);
 
   const runningMotorSnapshot =
     state.status === "ready" && !state.stopped ? state.snapshot : null;

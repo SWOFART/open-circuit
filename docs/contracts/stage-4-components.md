@@ -102,6 +102,7 @@ Both meters are passive two-terminal resistive components, and both affect the c
 
 - The voltmeter is a resistance `inputResistanceOhms` across `pin1` and `pin2`. Its reading is `V(pin1) - V(pin2)`; its input current is reported using the normal pin-1 sign convention. It is not an infinite-impedance probe.
 - The ammeter is a series resistance `burdenResistanceOhms`. Its reading is the current entering `pin1`; its burden voltage is `V(pin1) - V(pin2)`. It is not an ideal zero-resistance probe.
+- On the canvas every meter, the AC meters and the wattmeter included, shows above itself the Engine's reading with its unit, and the unit alone while no valid reading is on screen (no run, a stopped or failed run, or an AC window not yet full). A changing value is redrawn at most about four times a second. The exported drawing shows neither.
 
 There is no range switching, accuracy/quantization model, AC response, autoranging, lead resistance, or manufacturer-specific profile. The finite defaults are generic teaching values. Fluke manuals provide model- and range-specific examples (including 10 MΩ nominal voltmeter input impedance and current-dependent burden voltage), which support modeling loading rather than treating meters as ideal [Fluke 78 manual](https://assets.fluke.com/manuals/78______umeng0100.pdf), [Fluke 87 manual](https://assets.fluke.com/manuals/87______umeng0800.pdf).
 
