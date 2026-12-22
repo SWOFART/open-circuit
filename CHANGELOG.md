@@ -11,6 +11,7 @@ and edited into prose before the release tag. Its text is the body of the GitHub
 ## [Unreleased]
 
 - Fixed: the LED is drawn with its two arrows and can be told from a diode; a lit LED adds a ring, and the name is written above the arrows (#486).
+- Fixed: indicator LEDs behind an open contact no longer light and its wire no longer reads as live, and an LED put straight across a phase beside a motor no longer freezes the run (#483).
 - Help has Check for updates and an automatic check (off by default, at most once a day after opt-in). A found update is shown with its notes and installed only when the user chooses Install.
 
 ## [0.1.0] - 2026-11-30

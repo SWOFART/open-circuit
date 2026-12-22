@@ -72,7 +72,12 @@ changeover) assigned to a control coil, uses a fixed 100 kΩ resistance. This te
 current a dissipative path at interruption. Pole voltage and current include
 this path, while the contact state still reports open. The model approximates
 interruption and does not resolve contact arcs. Auxiliary poles and other
-ideal open contacts contribute no conductance. Existing island/reference,
+ideal open contacts contribute no conductance. A node that only the open resistance of a contact
+connects to a source terminal (a phase, a plus terminal, a converter output or a transformer
+secondary, not through a neutral or minus terminal) is shown as unfed (issue #483): its wires report
+0 V and an LED on it is not lit; currents and all other readings stay as solved, and the nodes of a
+capacitor keep their reading. An open contact between an LED and the neutral is not covered: that
+node is fed through the LED, and the LED still shows the leak. Existing island/reference,
 solve and diagnostic rules apply when the available circuit cannot interrupt
 an ideal inductive path. Every device has one linked state.
 Derive all of its contact stamps together. Collect simultaneous
