@@ -41,7 +41,7 @@ publishes a release and holds the signing material (sections 5 and 6). The workf
    - the **stages whose acceptance record** the release contains (`docs/acceptance/`);
    - whether the **project or assignment format changed**, and the migration;
    - any **removed behavior**;
-   - whether the installer is **signed**, or an unsigned preview.
+   - the Windows warning in section 3 and whether a Tauri update signature is included.
 4. The release workflow reads the section with `node scripts/release-notes.mjs extract --version 0.2.0`
    and fails a tag build when `CHANGELOG.md` has no section for that version. It adds the SHA-256 of
    the installer to the body of the draft. The same text is the `notes` of the update file
@@ -63,13 +63,21 @@ its checksum and the notes).
 | `workflow_dispatch` (Actions, Release, Run workflow) | **Dry run:** the same verify, build and smoke, no release object; the installer is kept as a workflow artifact for 7 days. |
 | A pull request that changes the release files | The same dry run, so the pipeline is tested before it is used. It has no secrets. |
 
-Until signing exists (issue #242) every draft is a **pre-release** whose notes say it is an unsigned
-preview; the updater never offers a pre-release.
+**Current workflow.** Until #242 implements Tauri signing and verification, every draft
+remains an unsigned preview. Never promote a preview to stable. Previews have no update feed.
+
+**Stable release requirements** under [ADR 0003](adr/0003-windows-update-signing.md)
+apply even while Authenticode is deferred. Include this warning in every release without it:
+
+> This installer has no Windows publisher signature. Windows may display an unknown
+> publisher or SmartScreen warning or block installation.
+
+For stable releases, the Tauri signature protects in-app updates. It does not identify
+the publisher to Windows during a manual installation.
 
 ## 4. Checklist
 
-Copy this list into the release pull request or issue and tick it. A release does not go out with an
-open item that is not named in the notes.
+Copy this list into the release pull request or issue and tick it. List pending acceptance items in the notes. Mandatory signing checks cannot be waived.
 
 - [ ] **Version and notes.** The version is changed in the four places and `pnpm version:check`
       passes; the `CHANGELOG.md` section is written as in section 2 and reviewed.
@@ -79,15 +87,19 @@ open item that is not named in the notes.
 - [ ] **Dry run.** A dry run of the same commit (`workflow_dispatch`) passed, and its installer was
       installed, run and uninstalled by hand on a clean Windows machine. The update path cannot be
       tried on a dry run; it is tried after publishing (the last item).
-- [ ] **Signing** (from issue #242). The signing material is in place, the updater private key and its
-      two offline backups are confirmed, and the signature checks passed.
 - [ ] **Tag.** The tag `vX.Y.Z` is created on the release commit of `main` by the project owner or a
       maintainer they named. Tags `v*` are protected and are never moved or deleted once a release uses
       them.
+- [ ] **Stable releases only, mandatory.** Confirm the updater key and both offline backups.
+      Require CI verification of the installer signature and signed version against the
+      committed key, tag and manifest (contract section 5.2). Check the draft contains the
+      verified installer, its .sig file and latest.json. Stop on any missing or failed check.
 - [ ] **Draft.** The workflow's draft release exists; its checksums and notes are reviewed.
 - [ ] **Publish.** The project owner publishes the draft. (This is what makes the updater offer it,
       once updates exist, for a stable release.)
-- [ ] **After publishing.** The update path is tried from the previous release on a clean machine and
+- [ ] **After stable publication.** Record the clean Windows update from the previous stable
+      version. Record the first stable version as the baseline. Keep #244 pending until a
+      verified update and manual rollback have both been demonstrated.
       the result is recorded.
 
 ## 5. What only the project owner can do
@@ -97,7 +109,7 @@ These are decisions and settings of the contract (section 12) that engineering c
 - **The `release` environment** with required reviewers, and **protection of the tags `v*`**
   (decision 8). The `draft` job names the environment; until it has reviewers the job is not gated
   (it holds no secret today, and only drafts a pre-release).
-- **The Windows signing arrangement** and the identity validation it needs (decision 1).
+- **Windows publisher signing** is deferred to #480 and does not block stable releases.
 - **The updater key**: generating it offline, keeping two offline backups, and storing the private key
   and its password only as secrets of the `release` environment (decision 2).
 - **The default of the automatic update check** (decision 4), the offline WebView2 installer (decision
@@ -131,5 +143,5 @@ uninstaller has a "Delete the application data" box, unchecked by default.
 - **The licence notices of the dependencies** (contract section 2): the installer carries `LICENSE`
   and the font licence; the tool that gathers the notices of the Rust and JavaScript dependencies is
   not chosen. This is a decision for the owner and the Application workstream.
-- **The first real release rehearsal.** The `draft` job has run only as far as a dry run can reach; the
-  first tag will exercise it, with the owner's `release` environment configured (section 5).
+- **Stable release rehearsal.** [The v0.1.0 tag run](https://github.com/SWOFART/open-circuit/actions/runs/46485392169)
+  produced an unsigned preview. A tagged rehearsal with verified Tauri artifacts remains pending.
