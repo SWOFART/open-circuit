@@ -226,9 +226,16 @@ A Newton solve takes at most `NEWTON_MAX_ITERATIONS = 100` iterations. If the pl
 
 The added conductance is an aid. The last stage has none, and the solution is accepted only from that stage; a result of an earlier stage is never reported, committed, or used as a start for anything but the next stage. No source stepping, no pseudo-transient, and no randomization exist in this release.
 
+**Round-off stall (issue #483).** A junction with no series resistance conducts thousands of amperes
+beside the open resistance of a contact; the absolute solve then repeats with a round-off above the
+update tolerance of section 4.4 for any number of iterations. From the 21st iteration of a stage, an
+iterate that was not limited is also accepted when every unknown changed by no more than
+`1e-6` of the largest node voltage (plus its update tolerance) and every physical residual is at most
+`1e-6` (A, V or N m).
+
 ### 4.6 The final solution
 
-The accepted solution is the iterate of the plain solve or of the last continuation stage that passed section 4.4 with `g_c = 0`. The range check comes after those tests and never replaces them: a circuit whose settled iterate lies beyond the supported range passes section 4.4 in the extended function (the scale `S` of the residual test uses the terms, which is what keeps that true), and is then refused here. In addition, every junction argument at the accepted solution must satisfy `x <= 80` (section 3.1), or the solve fails with `ModelRangeExceeded`; and every number the solve produces must be finite, or it fails with `NonFiniteState`. Device results are computed from the device equations at this solution, never from a linearization.
+The accepted solution is the iterate of the plain solve or of the last continuation stage that passed section 4.4 (or the round-off stall rule of section 4.5) with `g_c = 0`. The range check comes after those tests and never replaces them: a circuit whose settled iterate lies beyond the supported range passes section 4.4 in the extended function (the scale `S` of the residual test uses the terms, which is what keeps that true), and is then refused here. In addition, every junction argument at the accepted solution must satisfy `x <= 80` (section 3.1), or the solve fails with `ModelRangeExceeded`; and every number the solve produces must be finite, or it fails with `NonFiniteState`. Device results are computed from the device equations at this solution, never from a linearization.
 
 ## 5. Where the solve is used
 
