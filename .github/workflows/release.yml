@@ -2,15 +2,14 @@ name: Release
 
 # The Windows installer (docs/contracts/stage-18-distribution.md section 4).
 #
-# - A pushed tag `v*` is a real release: verify, build, smoke test, then a DRAFT pre-release with the
+# - A pushed tag `v*` is a real release: verify, build, smoke test, then a DRAFT release with the
 #   installer. A person publishes it; nothing here publishes (contract section 4).
 # - `workflow_dispatch` is a dry run: the same verify, build and smoke test, no release object, the
 #   installer kept as a workflow artifact for 7 days.
 # - A pull request that changes the release files runs the same dry run, so the pipeline is tested
 #   before it is used. It has no secrets and never reaches the `draft` job.
 #
-# This workflow signs nothing yet (issue #242): its installer is an unsigned preview, and the draft
-# is always marked a pre-release so the updater never offers it.
+# Only stable tag pushes sign updates. Pre-releases carry no update metadata.
 
 on:
   push:
@@ -21,7 +20,10 @@ on:
       - .github/workflows/release.yml
       - crates/app/tauri.conf.json
       - crates/app/tauri.release.conf.json
+      - crates/app/tauri.stable.conf.json
       - Cargo.toml
+      - scripts/update-manifest*.mjs
+      - crates/app/examples/verify_update.rs
       - scripts/check-types.mjs
       - scripts/check-version.mjs
       - scripts/release-notes.mjs
@@ -98,7 +100,9 @@ jobs:
         run: pnpm typecheck
 
       - name: Test (cargo test, Vitest)
-        run: pnpm test
+        run: |
+          pnpm test
+          cargo test --locked -p open-circuit-app --example verify_update
 
       - name: Check generated TypeScript types are current
         run: pnpm types:check
@@ -112,11 +116,12 @@ jobs:
           pnpm bundle:check
 
   build:
-    name: Build the Windows installer
+    name: Build a preview or dry run
+    if: github.event_name != 'push' || contains(github.ref_name, '-')
     needs: verify
     runs-on: windows-latest
     timeout-minutes: 60
-    steps:
+    steps: &installer_steps
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -141,8 +146,22 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       # `--locked` through `tauri build` keeps Cargo.lock as committed; the check below proves it.
-      - name: Build the NSIS installer
+      - name: Build the NSIS installer without update artifacts
+        if: github.event_name != 'push' || contains(github.ref_name, '-')
         run: pnpm --filter @open-circuit/app tauri build --config tauri.release.conf.json -- --locked
+
+      - name: Compile without access to the signing key
+        if: github.event_name == 'push' && github.ref_type == 'tag' && !contains(github.ref_name, '-')
+        run: pnpm --filter @open-circuit/app tauri build --config tauri.release.conf.json --no-bundle -- --locked
+
+      - name: Bundle and sign a stable installer
+        if: github.event_name == 'push' && github.ref_type == 'tag' && !contains(github.ref_name, '-')
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          test -n "$TAURI_SIGNING_PRIVATE_KEY" && test -n "$TAURI_SIGNING_PRIVATE_KEY_PASSWORD" || exit 1
+          pnpm --filter @open-circuit/app tauri bundle --config tauri.release.conf.json --config tauri.stable.conf.json
 
       - name: Check lockfiles were not modified by the build
         run: git diff --exit-code -- Cargo.lock pnpm-lock.yaml
@@ -174,6 +193,14 @@ jobs:
             echo "No changelog section for this version yet: this is a dry run." > release/RELEASE_NOTES.md
           fi
 
+      - name: Generate the stable feed and verify the signed version and installer
+        if: github.event_name == 'push' && github.ref_type == 'tag' && !contains(github.ref_name, '-')
+        run: |
+          cp target/release/bundle/nsis/*-setup.exe.sig "release/Open-Circuit_${GITHUB_REF_NAME#v}_x64-setup.exe.sig"
+          node scripts/update-manifest.mjs "$GITHUB_REF_NAME" release
+          cargo run --locked --release -p open-circuit-app --example verify_update
+          (cd release && sha256sum *-setup.exe.sig latest.json >> SHA256SUMS.txt)
+
       - name: Check that what is published carries no secret
         run: node scripts/scan-for-secrets.mjs release target/release/bundle
 
@@ -185,9 +212,23 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
+  stable:
+    name: Build the signed Windows update
+    needs: verify
+    if: github.event_name == 'push' && github.ref_type == 'tag' && !contains(github.ref_name, '-')
+    environment: release
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps: *installer_steps
+
   smoke:
     name: Install, run and uninstall on a clean runner
-    needs: build
+    needs: [build, stable]
+    # Exactly one build runs. A skipped sibling must not skip the smoke test.
+    if: >-
+      ${{ !cancelled() &&
+      ((needs.build.result == 'success' && needs.stable.result == 'skipped') ||
+       (needs.stable.result == 'success' && needs.build.result == 'skipped')) }}
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
@@ -214,12 +255,12 @@ jobs:
   draft:
     name: Draft the release (a person publishes it)
     # Only a pushed tag. A pull request and a dry run never get here.
-    if: github.ref_type == 'tag'
+    if: ${{ !cancelled() && needs.smoke.result == 'success' && github.event_name == 'push' && github.ref_type == 'tag' }}
     needs: smoke
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # The `release` environment holds the signing material and its required reviewers
-    # (decision 8 of the contract). This job needs none of it yet.
+    # (decision 8 of the contract). Only the stable build reads signing secrets.
     environment: release
     permissions:
       contents: write
@@ -230,17 +271,32 @@ jobs:
           name: installer
           path: release
 
-      - name: Draft a pre-release with the installer and its checksum
+      - name: Draft the verified release or preview
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
+          (cd release && sha256sum --check SHA256SUMS.txt)
+          assets=("release/Open-Circuit_${TAG#v}_x64-setup.exe" release/SHA256SUMS.txt)
+          flags=()
+          title="Open Circuit $TAG"
+          if [[ "$TAG" == *-* ]]; then
+            flags+=(--prerelease)
+            title+=" (unsigned preview)"
+          else
+            assets+=("${assets[0]}.sig" release/latest.json)
+          fi
           {
             cat release/RELEASE_NOTES.md
             echo
             echo "---"
             echo
-            echo "Unsigned preview. This installer is not signed with a Windows code-signing certificate, so Windows SmartScreen may warn when it is run."
+            echo "This installer has no Windows publisher signature. Windows may display an unknown publisher or SmartScreen warning or block installation."
+            if [[ "$TAG" == *-* ]]; then
+              echo "Unsigned preview. No update signature is provided."
+            else
+              echo "In-app updates use a verified Tauri signature."
+            fi
             echo
             echo "SHA-256:"
             echo
@@ -249,7 +305,7 @@ jobs:
             echo '```'
           } > notes.md
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --draft --prerelease \
-            --title "Open Circuit $TAG (unsigned preview)" \
+            --draft "${flags[@]}" \
+            --title "$title" \
             --notes-file notes.md \
-            release/*-setup.exe release/SHA256SUMS.txt
+            "${assets[@]}"

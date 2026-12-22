@@ -133,6 +133,9 @@ import { PartsDrawer } from "./drawer/PartsDrawer";
 import { usePartsDrawer } from "./drawer/usePartsDrawer";
 import { Palette, toolHint } from "./Palette";
 import { UnsavedChangesDialog } from "./UnsavedChangesDialog";
+import { UpdateDialog } from "./UpdateDialog";
+import { useAppUpdates } from "./useAppUpdates";
+import { tauriUpdates, type UpdatePort } from "../store/updates";
 import { RailPanel, type RailFields } from "./RailPanel";
 import { bannerReducer, NO_BANNERS } from "./banners";
 import { ResultPanel } from "./ResultPanel";
@@ -158,6 +161,7 @@ interface AppProps {
   readonly probes?: ProbePort;
   readonly recoveryFiles?: RecoveryPort;
   readonly analysis?: AnalysisPort;
+  readonly updates?: UpdatePort;
 }
 
 export function App({
@@ -166,6 +170,7 @@ export function App({
   probes = tauriProbes,
   recoveryFiles = tauriRecoveryFiles,
   analysis: analysisPort = tauriAnalysis,
+  updates: updatePort = tauriUpdates,
 }: AppProps = {}) {
   const canvasHost = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -637,6 +642,12 @@ export function App({
   // Ctrl/Cmd+F again while the field is open brings the focus back to it.
   const [searchFocusRequest, setSearchFocusRequest] = useState(0);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const updates = useAppUpdates({
+    port: updatePort,
+    otherDialogOpen:
+      pendingAction !== null || recovery.pending !== null || shortcutsOpen,
+    save: () => saveProject(),
+  });
   useEffect(() => {
     const platform = detectPlatform();
     const onGlobalKey = (event: KeyboardEvent): void => {
@@ -1539,6 +1550,20 @@ export function App({
           shortcut: keyOf("help.shortcuts"),
           onSelect: () => setShortcutsOpen(true),
         },
+        { kind: "separator" },
+        {
+          kind: "item",
+          id: "check-updates",
+          label: "Check for updates…",
+          onSelect: updates.checkNow,
+        },
+        {
+          kind: "item",
+          id: "auto-updates",
+          label: "Check for updates automatically",
+          checked: updates.preference.automatic,
+          onSelect: () => updates.setAutomatic(!updates.preference.automatic),
+        },
       ],
     },
   ];
@@ -2087,6 +2112,14 @@ export function App({
           error={recovery.error}
           onRestore={recovery.restore}
           onDiscard={recovery.discard}
+        />
+      )}
+      {updates.view !== null && (
+        <UpdateDialog
+          view={updates.view}
+          dirty={document.isDirty}
+          onInstall={updates.install}
+          onClose={updates.close}
         />
       )}
       {pendingAction !== null && (

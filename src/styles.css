@@ -1663,3 +1663,16 @@ input {
   color: var(--text-muted);
   font-size: var(--text-small);
 }
+
+.update-notes {
+  max-height: 200px;
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  overflow: auto;
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--surface-inset);
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
