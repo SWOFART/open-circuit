@@ -10,6 +10,20 @@ and edited into prose before the release tag. Its text is the body of the GitHub
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-23
+
+- Fixed the buttons, fields and lists in Drawing documentation, Terminals and wire
+  numbers, and Multimeter. They now follow the selected light or dark theme. Probe
+  coordinates share a row, and drawing export formats sit together.
+
+This Windows x64 patch follows v0.2.0. No commands were removed. Projects and
+assignments need no migration. The installer has no Windows publisher signature.
+Windows may warn or block installation. In-app updates use a verified Tauri signature.
+
+The [acceptance records](https://github.com/SWOFART/open-circuit/tree/v0.2.1/docs/acceptance)
+for Stages 1–17 and 19 retain their documented limitations. Stage 18 update and
+rollback checks on clean Windows remain pending.
+
 ## [0.2.0] - 2026-12-23
 
 The first stable Windows x64 release follows the v0.1.0 preview. Install it manually.

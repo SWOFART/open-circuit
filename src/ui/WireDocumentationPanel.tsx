@@ -86,6 +86,7 @@ export function WireDocumentationPanel({
   return (
     <Panel
       id="wire-documentation"
+      className="panel-form"
       title="Terminals and wire numbers"
       headingId="wire-documentation-heading"
     >

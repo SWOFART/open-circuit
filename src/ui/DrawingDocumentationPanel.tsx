@@ -120,7 +120,7 @@ export function DrawingDocumentationPanel(props: Props) {
       id="drawing-documentation"
       title={message("drawing.documentation")}
       headingId="drawing-documentation-heading"
-      className="drawing-documentation"
+      className="drawing-documentation panel-form"
       defaultCollapsed
     >
       <DrawingDocumentationContent {...props} />
@@ -276,7 +276,10 @@ export function DrawingDocumentationContent({
           {message("drawing.useToday")}
         </button>
       </fieldset>
-      <fieldset disabled={disabled || !desktop || pending}>
+      <fieldset
+        className="drawing-export"
+        disabled={disabled || !desktop || pending}
+      >
         <legend>{message("drawing.export")}</legend>
         {sheets.length === 0 && (
           <label>
