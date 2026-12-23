@@ -27,6 +27,9 @@ on:
       - scripts/check-types.mjs
       - scripts/check-version.mjs
       - scripts/release-notes.mjs
+      - scripts/release-notices*.mjs
+      - Cargo.lock
+      - pnpm-lock.yaml
       - scripts/scan-for-secrets.mjs
       - scripts/smoke-installer.ps1
 
@@ -144,6 +147,9 @@ jobs:
 
       - name: Install JavaScript dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Gather Windows and web dependency notices
+        run: pnpm release:notices
 
       # `--locked` through `tauri build` keeps Cargo.lock as committed; the check below proves it.
       - name: Build the NSIS installer without update artifacts

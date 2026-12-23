@@ -1,6 +1,6 @@
 {
   "name": "open-circuit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@12.3.4",
@@ -23,6 +23,7 @@
     "boundaries:check": "node scripts/check-boundaries.mjs",
     "bundle:check": "node scripts/check-production-bundle.mjs",
     "version:check": "node scripts/check-version.mjs",
+    "release:notices": "pnpm list --prod --depth Infinity --json | node scripts/release-notices.mjs",
     "icons:generate": "pnpm --filter @open-circuit/app icons:generate"
   },
   "dependencies": {
