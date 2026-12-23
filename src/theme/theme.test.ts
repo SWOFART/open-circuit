@@ -227,6 +227,29 @@ describe("no component hard-codes a color", () => {
     expect(offenders).toEqual([]);
   });
 
+  it("keeps the documentation and multimeter controls on the themed panel styles", () => {
+    for (const component of [
+      "DrawingDocumentationPanel",
+      "WireDocumentationPanel",
+      "MultimeterPanel",
+    ]) {
+      const markup = readFileSync(
+        join(source, "ui", component + ".tsx"),
+        "utf8",
+      );
+      expect(markup, component).toMatch(
+        /<Panel\s[^>]*className="[^"]*\bpanel-form\b/,
+      );
+    }
+    const css = readFileSync(join(source, "styles.css"), "utf8");
+    expect(css).toMatch(
+      /\.panel-form \.panel-body button\s*\{[^}]*var\(--surface-raised\)/,
+    );
+    expect(css).toMatch(
+      /\.panel-form \.panel-body :is\(button, input, select\)\s*\{[^}]*var\(--surface-inset\)/,
+    );
+  });
+
   it("uses only custom properties that a theme defines", () => {
     const css = readFileSync(join(source, "styles.css"), "utf8");
     const used = new Set(

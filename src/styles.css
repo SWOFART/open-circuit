@@ -294,20 +294,77 @@ input {
   font-weight: 600;
 }
 
+/* Panel forms share the toolbar palette without changing header icon buttons. */
+.panel-form .panel-body :is(button, input, select) {
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--size-control);
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-width) solid var(--line-control);
+  border-radius: var(--radius-control);
+  font: inherit;
+  color: var(--text);
+  background: var(--surface-inset);
+}
+
+.panel-form .panel-body button {
+  background: var(--surface-raised);
+  cursor: pointer;
+}
+
+.panel-form .panel-body button:where(:enabled):hover {
+  background: var(--surface-track);
+}
+
+.panel-form .panel-body button[aria-pressed="true"] {
+  background: var(--surface-selected);
+  border-color: var(--line-accent);
+  font-weight: 600;
+}
+
+.panel-form .panel-body :is(button, input, select):focus-visible {
+  outline: 2px solid var(--line-focus);
+  outline-offset: 1px;
+}
+
+.panel-form .panel-body :is(button, input, select):disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.panel-form label {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-2);
+  color: var(--text-soft);
+}
+
+.panel-form form,
 .drawing-documentation fieldset {
   display: grid;
-  gap: 6px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
   min-width: 0;
-  margin: 10px 0;
+  margin: 0 0 var(--space-3);
 }
 
-.drawing-documentation label {
-  display: grid;
-  gap: 3px;
+.drawing-documentation fieldset {
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--line);
+  border-radius: var(--radius-panel);
 }
 
-.drawing-documentation input {
-  min-width: 0;
+.drawing-documentation legend {
+  padding: 0 var(--space-2);
+  font-weight: 600;
+}
+
+.drawing-documentation .drawing-export {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.drawing-export label {
+  grid-column: 1 / -1;
 }
 
 .drawing-preview {
@@ -1109,28 +1166,27 @@ input {
   display: none;
 }
 
-.probe-controls,
-.probe-coordinates {
+.probe-controls {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
-  gap: 0.5rem;
-  margin-block: 0.5rem;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
 }
 
-.probe-controls label,
-.probe-coordinates label {
-  display: grid;
-  gap: 0.25rem;
-  min-width: 0;
+.probe-controls label {
+  flex: 1 1 8rem;
 }
 
-.probe-controls select {
-  max-width: 100%;
+.panel-form .probe-coordinates {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: var(--border-width) solid var(--line);
 }
 
-.probe-coordinates input {
-  width: 6ch;
+.probe-coordinates button {
+  grid-column: 1 / -1;
 }
 
 #multimeter-title ~ output {

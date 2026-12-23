@@ -412,7 +412,12 @@ export function MultimeterPanel({
       ? ["Positive probe", "Negative probe"]
       : ["Probe A", "Probe B"];
   return (
-    <Panel id="multimeter" title="Multimeter" headingId="multimeter-title">
+    <Panel
+      className="panel-form"
+      id="multimeter"
+      title="Multimeter"
+      headingId="multimeter-title"
+    >
       <div className="probe-controls">
         <label>
           Mode{" "}
