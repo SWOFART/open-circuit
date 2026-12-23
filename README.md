@@ -6,7 +6,7 @@ Start with two resistors and a battery, then work up to relay logic and three-ph
 
 [Run from source](#prerequisites) · [First experiment](#first-experiment) · [Example circuits](crates/app/examples) · [Architecture](ARCHITECTURE.md) · [License](LICENSE)
 
-![Open Circuit running a direct-on-line motor starter with the parts drawer, source settings and three phase voltages on the oscilloscope](docs/motor.jpg)
+![Open Circuit running a direct-on-line motor starter with source settings and three phase voltages on the oscilloscope](docs/motor.jpg)
 
 ## What you can do
 
