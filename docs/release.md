@@ -20,7 +20,7 @@ publishes a release and holds the signing material (sections 5 and 6). The workf
   `pnpm version:check` (also run by CI on every pull request) fails when they differ.
 - Releasing starts with **one reviewed pull request** that changes the version in those four places
   and adds the changelog section (section 2).
-- The project schema version (3 today) and the assignment version are **not** the application
+- The project schema version (4 today) and the assignment version are **not** the application
   version. A release note says when a release changes either.
 
 ## 2. Changelog and release notes
@@ -88,6 +88,7 @@ Copy this list into the release pull request or issue and tick it. List pending 
       passes; the `CHANGELOG.md` section is written as in section 2 and reviewed.
 - [ ] **Acceptance records.** Every stage the release claims has its record in `docs/acceptance/`;
       the pending items of each record are closed or named in the notes.
+- [ ] **Notices.** Check the installed `THIRD-PARTY-NOTICES.txt` and review any dependency licence changes (section 8).
 - [ ] **CI.** CI is green on Windows, Ubuntu and macOS for the release commit.
 - [ ] **Dry run.** A dry run of the same commit (`workflow_dispatch`) passed, and its installer was
       installed, run and uninstalled by hand on a clean Windows machine. The update path cannot be
@@ -154,11 +155,33 @@ a directory of its own, the main window "Open Circuit" appeared, silent uninstal
 and its entry in the list of apps and left a file of the user and the application data in place. The
 uninstaller has a "Delete the application data" box, unchecked by default.
 
-## 8. Not decided yet
+### 0.2.0 preparation
 
-- **The licence notices of the dependencies** (contract section 2): the installer carries `LICENSE`
-  and the font licence; the tool that gathers the notices of the Rust and JavaScript dependencies is
-  not chosen. This is a decision for the owner and the Application workstream.
+On 2026-12-23 the local unsigned Windows x64 build for #243 produced a 5,849,598-byte
+NSIS installer (SHA-256 `418b0ad3419ceb2033881020577d7d8f408ea55737f43b956b2787a107599dca`).
+The extracted dependency notices matched the generated file byte for byte (268 Rust
+and 17 JavaScript packages). The font licence was present and the artifact scan passed.
+This check covered packaging only. Record the release commit's Actions dry run and clean
+Windows observations separately before tagging. The earlier [#479 dry run](https://github.com/SWOFART/open-circuit/actions/runs/50939683172)
+passed verification, build and smoke on the preview version and did not exercise signing.
+
+## 8. Dependency notices and release evidence
+
+Run `pnpm install --frozen-lockfile` and `pnpm release:notices` from the repository root
+before building a local NSIS installer. Both release jobs do this before bundling.
+The generator reads the locked Cargo graph for normal dependencies of the Windows x64
+app and the installed pnpm production tree, including transitive packages. It collects
+the licence and notice files into `target/THIRD-PARTY-NOTICES.txt`. The release configuration
+installs it beside the executable and the font licence. The smoke test requires both
+dependency sections.
+
+Some archives omit their licence file. The generator reads the MPL notice in the selectors
+source and fetches other missing texts from pinned upstream revisions over HTTPS. Network
+access is required. A missing notice or checksum mismatch stops packaging. On dependency
+upgrades, review the licence terms and the corresponding upstream revision before updating
+a version or digest in `scripts/release-notices.mjs`. This inventory does not assess licence
+compatibility.
+
 - **Stable release rehearsal.** [The v0.1.0 tag run](https://github.com/SWOFART/open-circuit/actions/runs/46485392169)
   produced an unsigned preview. A tagged rehearsal with verified Tauri artifacts remains pending.
 

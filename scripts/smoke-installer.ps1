@@ -57,6 +57,11 @@ try {
   if (-not (Test-Path -LiteralPath $uninstallKey)) { Fail 'The uninstall entry is not in the list of apps.' }
   $entry = Get-ItemProperty -LiteralPath $uninstallKey
   if ($entry.DisplayName -ne $productName) { Fail "The list of apps shows '$($entry.DisplayName)', not '$productName'." }
+  $notices = Join-Path $InstallDir 'THIRD-PARTY-NOTICES.txt'
+  if (-not (Test-Path -LiteralPath $notices -PathType Leaf)) { Fail 'Missing dependency notices.' }
+  foreach ($section in @('Rust dependencies', 'JavaScript dependencies')) {
+    if (-not (Select-String -LiteralPath $notices -Pattern "^$section$" -Quiet)) { Fail "Missing $section." }
+  }
   Step "Installed version $($entry.DisplayVersion)"
 
   function Test-InstalledWindow {
