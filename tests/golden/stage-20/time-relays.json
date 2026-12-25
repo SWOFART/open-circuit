@@ -1,0 +1,3816 @@
+{
+  "stepSeconds": 0.001,
+  "cases": {
+    "diagram-pulse-on": {
+      "type": "relay_pulse_on",
+      "settings": {
+        "pulseSeconds": 0.004
+      },
+      "segments": [
+        {
+          "lastStep": 23,
+          "inputs": {
+            "coil": [
+              [2, true],
+              [12, false],
+              [16, true],
+              [19, false]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [2, true],
+                [6, false],
+                [16, true],
+                [19, false]
+              ]
+            },
+            "phases": [
+              [2, 6],
+              [16, 19]
+            ]
+          }
+        }
+      ]
+    },
+    "diagram-pulse-off": {
+      "type": "relay_pulse_off",
+      "settings": {
+        "pulseSeconds": 0.004
+      },
+      "segments": [
+        {
+          "lastStep": 23,
+          "inputs": {
+            "coil": [
+              [2, true],
+              [6, false],
+              [16, true],
+              [18, false],
+              [20, true],
+              [21, false]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [6, true],
+                [10, false],
+                [18, true],
+                [20, false],
+                [21, true]
+              ]
+            },
+            "phases": [
+              [6, 10],
+              [18, 20],
+              [21, null]
+            ]
+          }
+        }
+      ]
+    },
+    "diagram-on-off-delay": {
+      "type": "relay_on_off_delay",
+      "settings": {
+        "onDelaySeconds": 0.003,
+        "offDelaySeconds": 0.005
+      },
+      "segments": [
+        {
+          "lastStep": 23,
+          "inputs": {
+            "coil": [
+              [2, true],
+              [10, false],
+              [16, true],
+              [18, false]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [5, true],
+                [15, false]
+              ]
+            },
+            "phases": [
+              [2, 5],
+              [10, 15],
+              [16, 18]
+            ]
+          }
+        }
+      ]
+    },
+    "diagram-flasher-start-1": {
+      "type": "relay_flasher",
+      "settings": {
+        "onSeconds": 0.015,
+        "offSeconds": 0.01,
+        "startWithPulse": 1
+      },
+      "segments": [
+        {
+          "lastStep": 84,
+          "inputs": {
+            "coil": [
+              [10, true],
+              [65, false]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [10, true],
+                [25, false],
+                [35, true],
+                [50, false],
+                [60, true],
+                [65, false]
+              ]
+            },
+            "phases": [
+              [10, 25],
+              [25, 35],
+              [35, 50],
+              [50, 60],
+              [60, 65]
+            ]
+          }
+        }
+      ]
+    },
+    "diagram-flasher-start-0": {
+      "type": "relay_flasher",
+      "settings": {
+        "onSeconds": 0.015,
+        "offSeconds": 0.01,
+        "startWithPulse": 0
+      },
+      "segments": [
+        {
+          "lastStep": 84,
+          "inputs": {
+            "coil": [
+              [10, true],
+              [65, false]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [20, true],
+                [35, false],
+                [45, true],
+                [60, false]
+              ]
+            },
+            "phases": [
+              [10, 20],
+              [20, 35],
+              [35, 45],
+              [45, 60],
+              [60, 65]
+            ]
+          }
+        }
+      ]
+    },
+    "diagram-star-delta": {
+      "type": "relay_star_delta",
+      "settings": {
+        "starSeconds": 0.005,
+        "changeoverSeconds": 0.002
+      },
+      "segments": [
+        {
+          "lastStep": 17,
+          "inputs": {
+            "coil": [
+              [2, true],
+              [14, false]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "star": [
+                [2, true],
+                [7, false]
+              ],
+              "delta": [
+                [9, true],
+                [14, false]
+              ]
+            },
+            "phases": [
+              [2, 7],
+              [7, 9]
+            ]
+          }
+        }
+      ]
+    },
+    "diagram-control-off-delay": {
+      "type": "relay_control_off_delay",
+      "settings": {
+        "delaySeconds": 0.003
+      },
+      "segments": [
+        {
+          "lastStep": 18,
+          "inputs": {
+            "coil": [
+              [1, true],
+              [17, false]
+            ],
+            "b1": [
+              [3, true],
+              [6, false],
+              [10, true],
+              [13, false],
+              [16, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [3, true],
+                [9, false],
+                [10, true],
+                [17, false]
+              ]
+            },
+            "phases": [
+              [6, 9],
+              [13, 16]
+            ]
+          }
+        }
+      ]
+    },
+    "diagram-control-pulse": {
+      "type": "relay_control_pulse",
+      "settings": {
+        "pulseSeconds": 0.004
+      },
+      "segments": [
+        {
+          "lastStep": 17,
+          "inputs": {
+            "coil": [
+              [1, true],
+              [16, false]
+            ],
+            "b1": [
+              [3, true],
+              [4, false],
+              [8, true],
+              [14, false],
+              [15, true],
+              [16, false]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [3, true],
+                [7, false],
+                [8, true],
+                [12, false],
+                [15, true],
+                [16, false]
+              ]
+            },
+            "phases": [
+              [3, 7],
+              [8, 12],
+              [15, 16]
+            ]
+          }
+        }
+      ]
+    },
+    "pulse-on-release-3ms-before": {
+      "type": "relay_pulse_on",
+      "settings": {
+        "pulseSeconds": 0.003
+      },
+      "segments": [
+        {
+          "lastStep": 38,
+          "inputs": {
+            "coil": [
+              [1, true],
+              [3, false],
+              [10, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [1, true],
+                [3, false],
+                [10, true],
+                [13, false]
+              ]
+            },
+            "phases": [
+              [1, 3],
+              [10, 13]
+            ]
+          }
+        }
+      ]
+    },
+    "pulse-on-release-3ms-at": {
+      "type": "relay_pulse_on",
+      "settings": {
+        "pulseSeconds": 0.003
+      },
+      "segments": [
+        {
+          "lastStep": 38,
+          "inputs": {
+            "coil": [
+              [1, true],
+              [4, false],
+              [10, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [1, true],
+                [4, false],
+                [10, true],
+                [13, false]
+              ]
+            },
+            "phases": [
+              [1, 4],
+              [10, 13]
+            ]
+          }
+        }
+      ]
+    },
+    "pulse-on-release-3500us-before": {
+      "type": "relay_pulse_on",
+      "settings": {
+        "pulseSeconds": 0.0035
+      },
+      "segments": [
+        {
+          "lastStep": 44,
+          "inputs": {
+            "coil": [
+              [1, true],
+              [4, false],
+              [12, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [1, true],
+                [4, false],
+                [12, true],
+                [16, false]
+              ]
+            },
+            "phases": [
+              [1, 4],
+              [12, 16]
+            ]
+          }
+        }
+      ]
+    },
+    "pulse-on-release-3500us-at": {
+      "type": "relay_pulse_on",
+      "settings": {
+        "pulseSeconds": 0.0035
+      },
+      "segments": [
+        {
+          "lastStep": 44,
+          "inputs": {
+            "coil": [
+              [1, true],
+              [5, false],
+              [12, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [1, true],
+                [5, false],
+                [12, true],
+                [16, false]
+              ]
+            },
+            "phases": [
+              [1, 5],
+              [12, 16]
+            ]
+          }
+        }
+      ]
+    },
+    "pulse-off-energize-3ms-before": {
+      "type": "relay_pulse_off",
+      "settings": {
+        "pulseSeconds": 0.003
+      },
+      "segments": [
+        {
+          "lastStep": 38,
+          "inputs": {
+            "coil": [
+              [1, true],
+              [3, false],
+              [5, true],
+              [14, false]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [3, true],
+                [5, false],
+                [14, true],
+                [17, false]
+              ]
+            },
+            "phases": [
+              [3, 5],
+              [14, 17]
+            ]
+          }
+        }
+      ]
+    },
+    "pulse-off-energize-3ms-at": {
+      "type": "relay_pulse_off",
+      "settings": {
+        "pulseSeconds": 0.003
+      },
+      "segments": [
+        {
+          "lastStep": 38,
+          "inputs": {
+            "coil": [
+              [1, true],
+              [3, false],
+              [6, true],
+              [14, false]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [3, true],
+                [6, false],
+                [14, true],
+                [17, false]
+              ]
+            },
+            "phases": [
+              [3, 6],
+              [14, 17]
+            ]
+          }
+        }
+      ]
+    },
+    "pulse-off-energize-3500us-before": {
+      "type": "relay_pulse_off",
+      "settings": {
+        "pulseSeconds": 0.0035
+      },
+      "segments": [
+        {
+          "lastStep": 44,
+          "inputs": {
+            "coil": [
+              [1, true],
+              [3, false],
+              [6, true],
+              [16, false]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [3, true],
+                [6, false],
+                [16, true],
+                [20, false]
+              ]
+            },
+            "phases": [
+              [3, 6],
+              [16, 20]
+            ]
+          }
+        }
+      ]
+    },
+    "pulse-off-energize-3500us-at": {
+      "type": "relay_pulse_off",
+      "settings": {
+        "pulseSeconds": 0.0035
+      },
+      "segments": [
+        {
+          "lastStep": 44,
+          "inputs": {
+            "coil": [
+              [1, true],
+              [3, false],
+              [7, true],
+              [16, false]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [3, true],
+                [7, false],
+                [16, true],
+                [20, false]
+              ]
+            },
+            "phases": [
+              [3, 7],
+              [16, 20]
+            ]
+          }
+        }
+      ]
+    },
+    "on-delay-release-3ms-before": {
+      "type": "relay_on_off_delay",
+      "settings": {
+        "onDelaySeconds": 0.003,
+        "offDelaySeconds": 0.003
+      },
+      "segments": [
+        {
+          "lastStep": 38,
+          "inputs": {
+            "coil": [
+              [1, true],
+              [3, false],
+              [12, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [15, true]
+              ]
+            },
+            "phases": [
+              [1, 3],
+              [12, 15]
+            ]
+          }
+        }
+      ]
+    },
+    "on-delay-release-3ms-at": {
+      "type": "relay_on_off_delay",
+      "settings": {
+        "onDelaySeconds": 0.003,
+        "offDelaySeconds": 0.003
+      },
+      "segments": [
+        {
+          "lastStep": 38,
+          "inputs": {
+            "coil": [
+              [1, true],
+              [4, false],
+              [12, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [15, true]
+              ]
+            },
+            "phases": [
+              [1, 4],
+              [12, 15]
+            ]
+          }
+        }
+      ]
+    },
+    "on-delay-release-3500us-before": {
+      "type": "relay_on_off_delay",
+      "settings": {
+        "onDelaySeconds": 0.0035,
+        "offDelaySeconds": 0.003
+      },
+      "segments": [
+        {
+          "lastStep": 44,
+          "inputs": {
+            "coil": [
+              [1, true],
+              [4, false],
+              [14, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [18, true]
+              ]
+            },
+            "phases": [
+              [1, 4],
+              [14, 18]
+            ]
+          }
+        }
+      ]
+    },
+    "on-delay-release-3500us-at": {
+      "type": "relay_on_off_delay",
+      "settings": {
+        "onDelaySeconds": 0.0035,
+        "offDelaySeconds": 0.003
+      },
+      "segments": [
+        {
+          "lastStep": 44,
+          "inputs": {
+            "coil": [
+              [1, true],
+              [5, false],
+              [14, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [18, true]
+              ]
+            },
+            "phases": [
+              [1, 5],
+              [14, 18]
+            ]
+          }
+        }
+      ]
+    },
+    "off-delay-energize-3ms-before": {
+      "type": "relay_on_off_delay",
+      "settings": {
+        "onDelaySeconds": 0.003,
+        "offDelaySeconds": 0.003
+      },
+      "segments": [
+        {
+          "lastStep": 38,
+          "inputs": {
+            "coil": [
+              [1, true],
+              [8, false],
+              [10, true],
+              [22, false]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [4, true],
+                [25, false]
+              ]
+            },
+            "phases": [
+              [1, 4],
+              [8, 10],
+              [22, 25]
+            ]
+          }
+        }
+      ]
+    },
+    "off-delay-energize-3ms-at": {
+      "type": "relay_on_off_delay",
+      "settings": {
+        "onDelaySeconds": 0.003,
+        "offDelaySeconds": 0.003
+      },
+      "segments": [
+        {
+          "lastStep": 38,
+          "inputs": {
+            "coil": [
+              [1, true],
+              [8, false],
+              [11, true],
+              [22, false]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [4, true],
+                [25, false]
+              ]
+            },
+            "phases": [
+              [1, 4],
+              [8, 11],
+              [22, 25]
+            ]
+          }
+        }
+      ]
+    },
+    "off-delay-energize-3500us-before": {
+      "type": "relay_on_off_delay",
+      "settings": {
+        "onDelaySeconds": 0.003,
+        "offDelaySeconds": 0.0035
+      },
+      "segments": [
+        {
+          "lastStep": 44,
+          "inputs": {
+            "coil": [
+              [1, true],
+              [8, false],
+              [11, true],
+              [24, false]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [4, true],
+                [28, false]
+              ]
+            },
+            "phases": [
+              [1, 4],
+              [8, 11],
+              [24, 28]
+            ]
+          }
+        }
+      ]
+    },
+    "off-delay-energize-3500us-at": {
+      "type": "relay_on_off_delay",
+      "settings": {
+        "onDelaySeconds": 0.003,
+        "offDelaySeconds": 0.0035
+      },
+      "segments": [
+        {
+          "lastStep": 44,
+          "inputs": {
+            "coil": [
+              [1, true],
+              [8, false],
+              [12, true],
+              [24, false]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [4, true],
+                [28, false]
+              ]
+            },
+            "phases": [
+              [1, 4],
+              [8, 12],
+              [24, 28]
+            ]
+          }
+        }
+      ]
+    },
+    "flasher-on-release-10ms-before": {
+      "type": "relay_flasher",
+      "settings": {
+        "onSeconds": 0.01,
+        "offSeconds": 0.01,
+        "startWithPulse": 1
+      },
+      "segments": [
+        {
+          "lastStep": 80,
+          "inputs": {
+            "coil": [
+              [1, true],
+              [10, false],
+              [24, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [1, true],
+                [10, false],
+                [24, true],
+                [34, false],
+                [44, true],
+                [54, false],
+                [64, true],
+                [74, false]
+              ]
+            },
+            "phases": [
+              [1, 10],
+              [24, 34],
+              [34, 44],
+              [44, 54],
+              [54, 64],
+              [64, 74],
+              [74, null]
+            ]
+          }
+        }
+      ]
+    },
+    "flasher-on-release-10ms-at": {
+      "type": "relay_flasher",
+      "settings": {
+        "onSeconds": 0.01,
+        "offSeconds": 0.01,
+        "startWithPulse": 1
+      },
+      "segments": [
+        {
+          "lastStep": 80,
+          "inputs": {
+            "coil": [
+              [1, true],
+              [11, false],
+              [24, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [1, true],
+                [11, false],
+                [24, true],
+                [34, false],
+                [44, true],
+                [54, false],
+                [64, true],
+                [74, false]
+              ]
+            },
+            "phases": [
+              [1, 11],
+              [24, 34],
+              [34, 44],
+              [44, 54],
+              [54, 64],
+              [64, 74],
+              [74, null]
+            ]
+          }
+        }
+      ]
+    },
+    "flasher-on-release-10500us-before": {
+      "type": "relay_flasher",
+      "settings": {
+        "onSeconds": 0.0105,
+        "offSeconds": 0.01,
+        "startWithPulse": 1
+      },
+      "segments": [
+        {
+          "lastStep": 86,
+          "inputs": {
+            "coil": [
+              [1, true],
+              [11, false],
+              [26, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [1, true],
+                [11, false],
+                [26, true],
+                [37, false],
+                [47, true],
+                [58, false],
+                [68, true],
+                [79, false]
+              ]
+            },
+            "phases": [
+              [1, 11],
+              [26, 37],
+              [37, 47],
+              [47, 58],
+              [58, 68],
+              [68, 79],
+              [79, null]
+            ]
+          }
+        }
+      ]
+    },
+    "flasher-on-release-10500us-at": {
+      "type": "relay_flasher",
+      "settings": {
+        "onSeconds": 0.0105,
+        "offSeconds": 0.01,
+        "startWithPulse": 1
+      },
+      "segments": [
+        {
+          "lastStep": 86,
+          "inputs": {
+            "coil": [
+              [1, true],
+              [12, false],
+              [26, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [1, true],
+                [12, false],
+                [26, true],
+                [37, false],
+                [47, true],
+                [58, false],
+                [68, true],
+                [79, false]
+              ]
+            },
+            "phases": [
+              [1, 12],
+              [26, 37],
+              [37, 47],
+              [47, 58],
+              [58, 68],
+              [68, 79],
+              [79, null]
+            ]
+          }
+        }
+      ]
+    },
+    "flasher-off-release-10ms-before": {
+      "type": "relay_flasher",
+      "settings": {
+        "onSeconds": 0.01,
+        "offSeconds": 0.01,
+        "startWithPulse": 0
+      },
+      "segments": [
+        {
+          "lastStep": 80,
+          "inputs": {
+            "coil": [
+              [1, true],
+              [10, false],
+              [24, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [34, true],
+                [44, false],
+                [54, true],
+                [64, false],
+                [74, true]
+              ]
+            },
+            "phases": [
+              [1, 10],
+              [24, 34],
+              [34, 44],
+              [44, 54],
+              [54, 64],
+              [64, 74],
+              [74, null]
+            ]
+          }
+        }
+      ]
+    },
+    "flasher-off-release-10ms-at": {
+      "type": "relay_flasher",
+      "settings": {
+        "onSeconds": 0.01,
+        "offSeconds": 0.01,
+        "startWithPulse": 0
+      },
+      "segments": [
+        {
+          "lastStep": 80,
+          "inputs": {
+            "coil": [
+              [1, true],
+              [11, false],
+              [24, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [34, true],
+                [44, false],
+                [54, true],
+                [64, false],
+                [74, true]
+              ]
+            },
+            "phases": [
+              [1, 11],
+              [24, 34],
+              [34, 44],
+              [44, 54],
+              [54, 64],
+              [64, 74],
+              [74, null]
+            ]
+          }
+        }
+      ]
+    },
+    "flasher-off-release-10500us-before": {
+      "type": "relay_flasher",
+      "settings": {
+        "onSeconds": 0.01,
+        "offSeconds": 0.0105,
+        "startWithPulse": 0
+      },
+      "segments": [
+        {
+          "lastStep": 86,
+          "inputs": {
+            "coil": [
+              [1, true],
+              [11, false],
+              [26, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [37, true],
+                [47, false],
+                [58, true],
+                [68, false],
+                [79, true]
+              ]
+            },
+            "phases": [
+              [1, 11],
+              [26, 37],
+              [37, 47],
+              [47, 58],
+              [58, 68],
+              [68, 79],
+              [79, null]
+            ]
+          }
+        }
+      ]
+    },
+    "flasher-off-release-10500us-at": {
+      "type": "relay_flasher",
+      "settings": {
+        "onSeconds": 0.01,
+        "offSeconds": 0.0105,
+        "startWithPulse": 0
+      },
+      "segments": [
+        {
+          "lastStep": 86,
+          "inputs": {
+            "coil": [
+              [1, true],
+              [12, false],
+              [26, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [37, true],
+                [47, false],
+                [58, true],
+                [68, false],
+                [79, true]
+              ]
+            },
+            "phases": [
+              [1, 12],
+              [26, 37],
+              [37, 47],
+              [47, 58],
+              [58, 68],
+              [68, 79],
+              [79, null]
+            ]
+          }
+        }
+      ]
+    },
+    "star-release-3ms-before": {
+      "type": "relay_star_delta",
+      "settings": {
+        "starSeconds": 0.003,
+        "changeoverSeconds": 0.002
+      },
+      "segments": [
+        {
+          "lastStep": 38,
+          "inputs": {
+            "coil": [
+              [1, true],
+              [3, false],
+              [12, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "star": [
+                [1, true],
+                [3, false],
+                [12, true],
+                [15, false]
+              ],
+              "delta": [
+                [17, true]
+              ]
+            },
+            "phases": [
+              [1, 3],
+              [12, 15],
+              [15, 17]
+            ]
+          }
+        }
+      ]
+    },
+    "star-release-3ms-at": {
+      "type": "relay_star_delta",
+      "settings": {
+        "starSeconds": 0.003,
+        "changeoverSeconds": 0.002
+      },
+      "segments": [
+        {
+          "lastStep": 38,
+          "inputs": {
+            "coil": [
+              [1, true],
+              [4, false],
+              [12, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "star": [
+                [1, true],
+                [4, false],
+                [12, true],
+                [15, false]
+              ],
+              "delta": [
+                [17, true]
+              ]
+            },
+            "phases": [
+              [1, 4],
+              [12, 15],
+              [15, 17]
+            ]
+          }
+        }
+      ]
+    },
+    "star-release-3500us-before": {
+      "type": "relay_star_delta",
+      "settings": {
+        "starSeconds": 0.0035,
+        "changeoverSeconds": 0.002
+      },
+      "segments": [
+        {
+          "lastStep": 44,
+          "inputs": {
+            "coil": [
+              [1, true],
+              [4, false],
+              [14, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "star": [
+                [1, true],
+                [4, false],
+                [14, true],
+                [18, false]
+              ],
+              "delta": [
+                [20, true]
+              ]
+            },
+            "phases": [
+              [1, 4],
+              [14, 18],
+              [18, 20]
+            ]
+          }
+        }
+      ]
+    },
+    "star-release-3500us-at": {
+      "type": "relay_star_delta",
+      "settings": {
+        "starSeconds": 0.0035,
+        "changeoverSeconds": 0.002
+      },
+      "segments": [
+        {
+          "lastStep": 44,
+          "inputs": {
+            "coil": [
+              [1, true],
+              [5, false],
+              [14, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "star": [
+                [1, true],
+                [5, false],
+                [14, true],
+                [18, false]
+              ],
+              "delta": [
+                [20, true]
+              ]
+            },
+            "phases": [
+              [1, 5],
+              [14, 18],
+              [18, 20]
+            ]
+          }
+        }
+      ]
+    },
+    "changeover-release-3ms-before": {
+      "type": "relay_star_delta",
+      "settings": {
+        "starSeconds": 0.002,
+        "changeoverSeconds": 0.003
+      },
+      "segments": [
+        {
+          "lastStep": 38,
+          "inputs": {
+            "coil": [
+              [1, true],
+              [5, false],
+              [14, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "star": [
+                [1, true],
+                [3, false],
+                [14, true],
+                [16, false]
+              ],
+              "delta": [
+                [19, true]
+              ]
+            },
+            "phases": [
+              [1, 3],
+              [3, 5],
+              [14, 16],
+              [16, 19]
+            ]
+          }
+        }
+      ]
+    },
+    "changeover-release-3ms-at": {
+      "type": "relay_star_delta",
+      "settings": {
+        "starSeconds": 0.002,
+        "changeoverSeconds": 0.003
+      },
+      "segments": [
+        {
+          "lastStep": 38,
+          "inputs": {
+            "coil": [
+              [1, true],
+              [6, false],
+              [14, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "star": [
+                [1, true],
+                [3, false],
+                [14, true],
+                [16, false]
+              ],
+              "delta": [
+                [19, true]
+              ]
+            },
+            "phases": [
+              [1, 3],
+              [3, 6],
+              [14, 16],
+              [16, 19]
+            ]
+          }
+        }
+      ]
+    },
+    "changeover-release-3500us-before": {
+      "type": "relay_star_delta",
+      "settings": {
+        "starSeconds": 0.002,
+        "changeoverSeconds": 0.0035
+      },
+      "segments": [
+        {
+          "lastStep": 44,
+          "inputs": {
+            "coil": [
+              [1, true],
+              [6, false],
+              [16, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "star": [
+                [1, true],
+                [3, false],
+                [16, true],
+                [18, false]
+              ],
+              "delta": [
+                [22, true]
+              ]
+            },
+            "phases": [
+              [1, 3],
+              [3, 6],
+              [16, 18],
+              [18, 22]
+            ]
+          }
+        }
+      ]
+    },
+    "changeover-release-3500us-at": {
+      "type": "relay_star_delta",
+      "settings": {
+        "starSeconds": 0.002,
+        "changeoverSeconds": 0.0035
+      },
+      "segments": [
+        {
+          "lastStep": 44,
+          "inputs": {
+            "coil": [
+              [1, true],
+              [7, false],
+              [16, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "star": [
+                [1, true],
+                [3, false],
+                [16, true],
+                [18, false]
+              ],
+              "delta": [
+                [22, true]
+              ]
+            },
+            "phases": [
+              [1, 3],
+              [3, 7],
+              [16, 18],
+              [18, 22]
+            ]
+          }
+        }
+      ]
+    },
+    "control-off-delay-signal-3ms-before": {
+      "type": "relay_control_off_delay",
+      "settings": {
+        "delaySeconds": 0.003
+      },
+      "segments": [
+        {
+          "lastStep": 38,
+          "inputs": {
+            "coil": [
+              [0, true]
+            ],
+            "b1": [
+              [1, true],
+              [3, false],
+              [5, true],
+              [14, false]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [1, true],
+                [17, false]
+              ]
+            },
+            "phases": [
+              [3, 5],
+              [14, 17]
+            ]
+          }
+        }
+      ]
+    },
+    "control-off-delay-signal-3ms-at": {
+      "type": "relay_control_off_delay",
+      "settings": {
+        "delaySeconds": 0.003
+      },
+      "segments": [
+        {
+          "lastStep": 38,
+          "inputs": {
+            "coil": [
+              [0, true]
+            ],
+            "b1": [
+              [1, true],
+              [3, false],
+              [6, true],
+              [14, false]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [1, true],
+                [17, false]
+              ]
+            },
+            "phases": [
+              [3, 6],
+              [14, 17]
+            ]
+          }
+        }
+      ]
+    },
+    "control-off-delay-signal-3500us-before": {
+      "type": "relay_control_off_delay",
+      "settings": {
+        "delaySeconds": 0.0035
+      },
+      "segments": [
+        {
+          "lastStep": 44,
+          "inputs": {
+            "coil": [
+              [0, true]
+            ],
+            "b1": [
+              [1, true],
+              [3, false],
+              [6, true],
+              [16, false]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [1, true],
+                [20, false]
+              ]
+            },
+            "phases": [
+              [3, 6],
+              [16, 20]
+            ]
+          }
+        }
+      ]
+    },
+    "control-off-delay-signal-3500us-at": {
+      "type": "relay_control_off_delay",
+      "settings": {
+        "delaySeconds": 0.0035
+      },
+      "segments": [
+        {
+          "lastStep": 44,
+          "inputs": {
+            "coil": [
+              [0, true]
+            ],
+            "b1": [
+              [1, true],
+              [3, false],
+              [7, true],
+              [16, false]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [1, true],
+                [20, false]
+              ]
+            },
+            "phases": [
+              [3, 7],
+              [16, 20]
+            ]
+          }
+        }
+      ]
+    },
+    "control-off-delay-supply-3ms-before": {
+      "type": "relay_control_off_delay",
+      "settings": {
+        "delaySeconds": 0.003
+      },
+      "segments": [
+        {
+          "lastStep": 38,
+          "inputs": {
+            "coil": [
+              [0, true],
+              [5, false],
+              [14, true]
+            ],
+            "b1": [
+              [1, true],
+              [3, false],
+              [16, true],
+              [18, false]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [1, true],
+                [5, false],
+                [16, true],
+                [21, false]
+              ]
+            },
+            "phases": [
+              [3, 5],
+              [18, 21]
+            ]
+          }
+        }
+      ]
+    },
+    "control-off-delay-supply-3ms-at": {
+      "type": "relay_control_off_delay",
+      "settings": {
+        "delaySeconds": 0.003
+      },
+      "segments": [
+        {
+          "lastStep": 38,
+          "inputs": {
+            "coil": [
+              [0, true],
+              [6, false],
+              [14, true]
+            ],
+            "b1": [
+              [1, true],
+              [3, false],
+              [16, true],
+              [18, false]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [1, true],
+                [6, false],
+                [16, true],
+                [21, false]
+              ]
+            },
+            "phases": [
+              [3, 6],
+              [18, 21]
+            ]
+          }
+        }
+      ]
+    },
+    "control-off-delay-supply-3500us-before": {
+      "type": "relay_control_off_delay",
+      "settings": {
+        "delaySeconds": 0.0035
+      },
+      "segments": [
+        {
+          "lastStep": 44,
+          "inputs": {
+            "coil": [
+              [0, true],
+              [6, false],
+              [16, true]
+            ],
+            "b1": [
+              [1, true],
+              [3, false],
+              [18, true],
+              [20, false]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [1, true],
+                [6, false],
+                [18, true],
+                [24, false]
+              ]
+            },
+            "phases": [
+              [3, 6],
+              [20, 24]
+            ]
+          }
+        }
+      ]
+    },
+    "control-off-delay-supply-3500us-at": {
+      "type": "relay_control_off_delay",
+      "settings": {
+        "delaySeconds": 0.0035
+      },
+      "segments": [
+        {
+          "lastStep": 44,
+          "inputs": {
+            "coil": [
+              [0, true],
+              [7, false],
+              [16, true]
+            ],
+            "b1": [
+              [1, true],
+              [3, false],
+              [18, true],
+              [20, false]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [1, true],
+                [7, false],
+                [18, true],
+                [24, false]
+              ]
+            },
+            "phases": [
+              [3, 7],
+              [20, 24]
+            ]
+          }
+        }
+      ]
+    },
+    "control-pulse-retrigger-3ms-before": {
+      "type": "relay_control_pulse",
+      "settings": {
+        "pulseSeconds": 0.003
+      },
+      "segments": [
+        {
+          "lastStep": 38,
+          "inputs": {
+            "coil": [
+              [0, true]
+            ],
+            "b1": [
+              [1, true],
+              [2, false],
+              [3, true],
+              [4, false]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [1, true],
+                [4, false]
+              ]
+            },
+            "phases": [
+              [1, 4]
+            ]
+          }
+        }
+      ]
+    },
+    "control-pulse-retrigger-3ms-at": {
+      "type": "relay_control_pulse",
+      "settings": {
+        "pulseSeconds": 0.003
+      },
+      "segments": [
+        {
+          "lastStep": 38,
+          "inputs": {
+            "coil": [
+              [0, true]
+            ],
+            "b1": [
+              [1, true],
+              [2, false],
+              [4, true],
+              [5, false]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [1, true],
+                [7, false]
+              ]
+            },
+            "phases": [
+              [1, 4],
+              [4, 7]
+            ]
+          }
+        }
+      ]
+    },
+    "control-pulse-retrigger-3500us-before": {
+      "type": "relay_control_pulse",
+      "settings": {
+        "pulseSeconds": 0.0035
+      },
+      "segments": [
+        {
+          "lastStep": 44,
+          "inputs": {
+            "coil": [
+              [0, true]
+            ],
+            "b1": [
+              [1, true],
+              [2, false],
+              [4, true],
+              [5, false]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [1, true],
+                [5, false]
+              ]
+            },
+            "phases": [
+              [1, 5]
+            ]
+          }
+        }
+      ]
+    },
+    "control-pulse-retrigger-3500us-at": {
+      "type": "relay_control_pulse",
+      "settings": {
+        "pulseSeconds": 0.0035
+      },
+      "segments": [
+        {
+          "lastStep": 44,
+          "inputs": {
+            "coil": [
+              [0, true]
+            ],
+            "b1": [
+              [1, true],
+              [2, false],
+              [5, true],
+              [6, false]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [1, true],
+                [9, false]
+              ]
+            },
+            "phases": [
+              [1, 5],
+              [5, 9]
+            ]
+          }
+        }
+      ]
+    },
+    "control-pulse-supply-3ms-before": {
+      "type": "relay_control_pulse",
+      "settings": {
+        "pulseSeconds": 0.003
+      },
+      "segments": [
+        {
+          "lastStep": 38,
+          "inputs": {
+            "coil": [
+              [0, true],
+              [3, false],
+              [12, true]
+            ],
+            "b1": [
+              [1, true],
+              [2, false],
+              [14, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [1, true],
+                [3, false],
+                [14, true],
+                [17, false]
+              ]
+            },
+            "phases": [
+              [1, 3],
+              [14, 17]
+            ]
+          }
+        }
+      ]
+    },
+    "control-pulse-supply-3ms-at": {
+      "type": "relay_control_pulse",
+      "settings": {
+        "pulseSeconds": 0.003
+      },
+      "segments": [
+        {
+          "lastStep": 38,
+          "inputs": {
+            "coil": [
+              [0, true],
+              [4, false],
+              [12, true]
+            ],
+            "b1": [
+              [1, true],
+              [2, false],
+              [14, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [1, true],
+                [4, false],
+                [14, true],
+                [17, false]
+              ]
+            },
+            "phases": [
+              [1, 4],
+              [14, 17]
+            ]
+          }
+        }
+      ]
+    },
+    "control-pulse-supply-3500us-before": {
+      "type": "relay_control_pulse",
+      "settings": {
+        "pulseSeconds": 0.0035
+      },
+      "segments": [
+        {
+          "lastStep": 44,
+          "inputs": {
+            "coil": [
+              [0, true],
+              [4, false],
+              [14, true]
+            ],
+            "b1": [
+              [1, true],
+              [2, false],
+              [16, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [1, true],
+                [4, false],
+                [16, true],
+                [20, false]
+              ]
+            },
+            "phases": [
+              [1, 4],
+              [16, 20]
+            ]
+          }
+        }
+      ]
+    },
+    "control-pulse-supply-3500us-at": {
+      "type": "relay_control_pulse",
+      "settings": {
+        "pulseSeconds": 0.0035
+      },
+      "segments": [
+        {
+          "lastStep": 44,
+          "inputs": {
+            "coil": [
+              [0, true],
+              [5, false],
+              [14, true]
+            ],
+            "b1": [
+              [1, true],
+              [2, false],
+              [16, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [1, true],
+                [5, false],
+                [16, true],
+                [20, false]
+              ]
+            },
+            "phases": [
+              [1, 5],
+              [16, 20]
+            ]
+          }
+        }
+      ]
+    },
+    "on-off-delay-zero-on": {
+      "type": "relay_on_off_delay",
+      "settings": {
+        "onDelaySeconds": 0,
+        "offDelaySeconds": 0.003
+      },
+      "segments": [
+        {
+          "lastStep": 20,
+          "inputs": {
+            "coil": [
+              [2, true],
+              [8, false],
+              [14, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [2, true],
+                [11, false],
+                [14, true]
+              ]
+            },
+            "phases": [
+              [8, 11]
+            ]
+          }
+        }
+      ]
+    },
+    "on-off-delay-zero-on-at-compile": {
+      "type": "relay_on_off_delay",
+      "settings": {
+        "onDelaySeconds": 0,
+        "offDelaySeconds": 0.003
+      },
+      "segments": [
+        {
+          "lastStep": 20,
+          "inputs": {
+            "coil": [
+              [0, true],
+              [8, false],
+              [14, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [0, true],
+                [11, false],
+                [14, true]
+              ]
+            },
+            "phases": [
+              [8, 11]
+            ]
+          }
+        }
+      ]
+    },
+    "on-off-delay-zero-off": {
+      "type": "relay_on_off_delay",
+      "settings": {
+        "onDelaySeconds": 0.003,
+        "offDelaySeconds": 0
+      },
+      "segments": [
+        {
+          "lastStep": 20,
+          "inputs": {
+            "coil": [
+              [2, true],
+              [8, false],
+              [14, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [5, true],
+                [8, false],
+                [17, true]
+              ]
+            },
+            "phases": [
+              [2, 5],
+              [14, 17]
+            ]
+          }
+        }
+      ]
+    },
+    "on-off-delay-zero-off-at-compile": {
+      "type": "relay_on_off_delay",
+      "settings": {
+        "onDelaySeconds": 0.003,
+        "offDelaySeconds": 0
+      },
+      "segments": [
+        {
+          "lastStep": 20,
+          "inputs": {
+            "coil": [
+              [0, true],
+              [8, false],
+              [14, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [3, true],
+                [8, false],
+                [17, true]
+              ]
+            },
+            "phases": [
+              [0, 3],
+              [14, 17]
+            ]
+          }
+        }
+      ]
+    },
+    "on-off-delay-zero-both": {
+      "type": "relay_on_off_delay",
+      "settings": {
+        "onDelaySeconds": 0,
+        "offDelaySeconds": 0
+      },
+      "segments": [
+        {
+          "lastStep": 20,
+          "inputs": {
+            "coil": [
+              [2, true],
+              [8, false],
+              [14, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [2, true],
+                [8, false],
+                [14, true]
+              ]
+            },
+            "phases": []
+          }
+        }
+      ]
+    },
+    "on-off-delay-zero-both-at-compile": {
+      "type": "relay_on_off_delay",
+      "settings": {
+        "onDelaySeconds": 0,
+        "offDelaySeconds": 0
+      },
+      "segments": [
+        {
+          "lastStep": 20,
+          "inputs": {
+            "coil": [
+              [0, true],
+              [8, false],
+              [14, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [0, true],
+                [8, false],
+                [14, true]
+              ]
+            },
+            "phases": []
+          }
+        }
+      ]
+    },
+    "control-off-delay-zero": {
+      "type": "relay_control_off_delay",
+      "settings": {
+        "delaySeconds": 0
+      },
+      "segments": [
+        {
+          "lastStep": 12,
+          "inputs": {
+            "coil": [
+              [0, true]
+            ],
+            "b1": [
+              [0, true],
+              [3, false],
+              [6, true],
+              [9, false]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [0, true],
+                [3, false],
+                [6, true],
+                [9, false]
+              ]
+            },
+            "phases": []
+          }
+        }
+      ]
+    },
+    "pulse-on-energized-at-compile": {
+      "type": "relay_pulse_on",
+      "settings": {
+        "pulseSeconds": 0.003
+      },
+      "segments": [
+        {
+          "lastStep": 30,
+          "inputs": {
+            "coil": [
+              [0, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [0, true],
+                [3, false]
+              ]
+            },
+            "phases": [
+              [0, 3]
+            ]
+          }
+        }
+      ]
+    },
+    "pulse-on-reset": {
+      "type": "relay_pulse_on",
+      "settings": {
+        "pulseSeconds": 0.003
+      },
+      "segments": [
+        {
+          "lastStep": 1,
+          "inputs": {
+            "coil": [
+              [0, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [0, true]
+              ]
+            },
+            "phases": [
+              [0, null]
+            ]
+          }
+        },
+        {
+          "lastStep": 30,
+          "inputs": {
+            "coil": [
+              [0, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [0, true],
+                [3, false]
+              ]
+            },
+            "phases": [
+              [0, 3]
+            ]
+          }
+        }
+      ]
+    },
+    "pulse-off-energized-at-compile": {
+      "type": "relay_pulse_off",
+      "settings": {
+        "pulseSeconds": 0.003
+      },
+      "segments": [
+        {
+          "lastStep": 30,
+          "inputs": {
+            "coil": [
+              [0, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": []
+            },
+            "phases": []
+          }
+        }
+      ]
+    },
+    "pulse-off-reset": {
+      "type": "relay_pulse_off",
+      "settings": {
+        "pulseSeconds": 0.003
+      },
+      "segments": [
+        {
+          "lastStep": 3,
+          "inputs": {
+            "coil": [
+              [0, true],
+              [2, false]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [2, true]
+              ]
+            },
+            "phases": [
+              [2, null]
+            ]
+          }
+        },
+        {
+          "lastStep": 30,
+          "inputs": {
+            "coil": [
+              [0, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": []
+            },
+            "phases": []
+          }
+        }
+      ]
+    },
+    "on-off-delay-energized-at-compile": {
+      "type": "relay_on_off_delay",
+      "settings": {
+        "onDelaySeconds": 0.003,
+        "offDelaySeconds": 0.003
+      },
+      "segments": [
+        {
+          "lastStep": 30,
+          "inputs": {
+            "coil": [
+              [0, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [3, true]
+              ]
+            },
+            "phases": [
+              [0, 3]
+            ]
+          }
+        }
+      ]
+    },
+    "on-off-delay-reset": {
+      "type": "relay_on_off_delay",
+      "settings": {
+        "onDelaySeconds": 0.003,
+        "offDelaySeconds": 0.003
+      },
+      "segments": [
+        {
+          "lastStep": 1,
+          "inputs": {
+            "coil": [
+              [0, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": []
+            },
+            "phases": [
+              [0, null]
+            ]
+          }
+        },
+        {
+          "lastStep": 30,
+          "inputs": {
+            "coil": [
+              [0, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [3, true]
+              ]
+            },
+            "phases": [
+              [0, 3]
+            ]
+          }
+        }
+      ]
+    },
+    "flasher-energized-at-compile": {
+      "type": "relay_flasher",
+      "settings": {
+        "onSeconds": 0.01,
+        "offSeconds": 0.01,
+        "startWithPulse": 1
+      },
+      "segments": [
+        {
+          "lastStep": 30,
+          "inputs": {
+            "coil": [
+              [0, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [0, true],
+                [10, false],
+                [20, true],
+                [30, false]
+              ]
+            },
+            "phases": [
+              [0, 10],
+              [10, 20],
+              [20, 30],
+              [30, null]
+            ]
+          }
+        }
+      ]
+    },
+    "flasher-reset": {
+      "type": "relay_flasher",
+      "settings": {
+        "onSeconds": 0.01,
+        "offSeconds": 0.01,
+        "startWithPulse": 1
+      },
+      "segments": [
+        {
+          "lastStep": 1,
+          "inputs": {
+            "coil": [
+              [0, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [0, true]
+              ]
+            },
+            "phases": [
+              [0, null]
+            ]
+          }
+        },
+        {
+          "lastStep": 30,
+          "inputs": {
+            "coil": [
+              [0, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [0, true],
+                [10, false],
+                [20, true],
+                [30, false]
+              ]
+            },
+            "phases": [
+              [0, 10],
+              [10, 20],
+              [20, 30],
+              [30, null]
+            ]
+          }
+        }
+      ]
+    },
+    "star-delta-energized-at-compile": {
+      "type": "relay_star_delta",
+      "settings": {
+        "starSeconds": 0.003,
+        "changeoverSeconds": 0.002
+      },
+      "segments": [
+        {
+          "lastStep": 30,
+          "inputs": {
+            "coil": [
+              [0, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "star": [
+                [0, true],
+                [3, false]
+              ],
+              "delta": [
+                [5, true]
+              ]
+            },
+            "phases": [
+              [0, 3],
+              [3, 5]
+            ]
+          }
+        }
+      ]
+    },
+    "star-delta-reset": {
+      "type": "relay_star_delta",
+      "settings": {
+        "starSeconds": 0.003,
+        "changeoverSeconds": 0.002
+      },
+      "segments": [
+        {
+          "lastStep": 1,
+          "inputs": {
+            "coil": [
+              [0, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "star": [
+                [0, true]
+              ],
+              "delta": []
+            },
+            "phases": [
+              [0, null]
+            ]
+          }
+        },
+        {
+          "lastStep": 30,
+          "inputs": {
+            "coil": [
+              [0, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "star": [
+                [0, true],
+                [3, false]
+              ],
+              "delta": [
+                [5, true]
+              ]
+            },
+            "phases": [
+              [0, 3],
+              [3, 5]
+            ]
+          }
+        }
+      ]
+    },
+    "control-off-delay-energized-at-compile": {
+      "type": "relay_control_off_delay",
+      "settings": {
+        "delaySeconds": 0.003
+      },
+      "segments": [
+        {
+          "lastStep": 30,
+          "inputs": {
+            "coil": [
+              [0, true]
+            ],
+            "b1": [
+              [0, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [0, true]
+              ]
+            },
+            "phases": []
+          }
+        }
+      ]
+    },
+    "control-off-delay-reset": {
+      "type": "relay_control_off_delay",
+      "settings": {
+        "delaySeconds": 0.003
+      },
+      "segments": [
+        {
+          "lastStep": 3,
+          "inputs": {
+            "coil": [
+              [0, true]
+            ],
+            "b1": [
+              [0, true],
+              [2, false]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [0, true]
+              ]
+            },
+            "phases": [
+              [2, null]
+            ]
+          }
+        },
+        {
+          "lastStep": 30,
+          "inputs": {
+            "coil": [
+              [0, true]
+            ],
+            "b1": [
+              [0, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [0, true]
+              ]
+            },
+            "phases": []
+          }
+        }
+      ]
+    },
+    "control-pulse-energized-at-compile": {
+      "type": "relay_control_pulse",
+      "settings": {
+        "pulseSeconds": 0.003
+      },
+      "segments": [
+        {
+          "lastStep": 30,
+          "inputs": {
+            "coil": [
+              [0, true]
+            ],
+            "b1": [
+              [0, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [0, true],
+                [3, false]
+              ]
+            },
+            "phases": [
+              [0, 3]
+            ]
+          }
+        }
+      ]
+    },
+    "control-pulse-reset": {
+      "type": "relay_control_pulse",
+      "settings": {
+        "pulseSeconds": 0.003
+      },
+      "segments": [
+        {
+          "lastStep": 1,
+          "inputs": {
+            "coil": [
+              [0, true]
+            ],
+            "b1": [
+              [0, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [0, true]
+              ]
+            },
+            "phases": [
+              [0, null]
+            ]
+          }
+        },
+        {
+          "lastStep": 30,
+          "inputs": {
+            "coil": [
+              [0, true]
+            ],
+            "b1": [
+              [0, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [0, true],
+                [3, false]
+              ]
+            },
+            "phases": [
+              [0, 3]
+            ]
+          }
+        }
+      ]
+    },
+    "control-off-delay-supply-only": {
+      "type": "relay_control_off_delay",
+      "settings": {
+        "delaySeconds": 0.003
+      },
+      "segments": [
+        {
+          "lastStep": 10,
+          "inputs": {
+            "coil": [
+              [0, true]
+            ],
+            "b1": []
+          },
+          "expected": {
+            "changes": {
+              "output": []
+            },
+            "phases": []
+          }
+        }
+      ]
+    },
+    "control-pulse-b1-before-supply": {
+      "type": "relay_control_pulse",
+      "settings": {
+        "pulseSeconds": 0.003
+      },
+      "segments": [
+        {
+          "lastStep": 12,
+          "inputs": {
+            "coil": [
+              [4, true]
+            ],
+            "b1": [
+              [0, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [4, true],
+                [7, false]
+              ]
+            },
+            "phases": [
+              [4, 7]
+            ]
+          }
+        }
+      ]
+    },
+    "control-off-delay-b1-before-supply": {
+      "type": "relay_control_off_delay",
+      "settings": {
+        "delaySeconds": 0.003
+      },
+      "segments": [
+        {
+          "lastStep": 12,
+          "inputs": {
+            "coil": [
+              [4, true]
+            ],
+            "b1": [
+              [0, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [4, true]
+              ]
+            },
+            "phases": []
+          }
+        }
+      ]
+    },
+    "flasher-100-periods": {
+      "type": "relay_flasher",
+      "settings": {
+        "onSeconds": 0.0105,
+        "offSeconds": 0.01,
+        "startWithPulse": 1
+      },
+      "segments": [
+        {
+          "lastStep": 2100,
+          "inputs": {
+            "coil": [
+              [0, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [0, true],
+                [11, false],
+                [21, true],
+                [32, false],
+                [42, true],
+                [53, false],
+                [63, true],
+                [74, false],
+                [84, true],
+                [95, false],
+                [105, true],
+                [116, false],
+                [126, true],
+                [137, false],
+                [147, true],
+                [158, false],
+                [168, true],
+                [179, false],
+                [189, true],
+                [200, false],
+                [210, true],
+                [221, false],
+                [231, true],
+                [242, false],
+                [252, true],
+                [263, false],
+                [273, true],
+                [284, false],
+                [294, true],
+                [305, false],
+                [315, true],
+                [326, false],
+                [336, true],
+                [347, false],
+                [357, true],
+                [368, false],
+                [378, true],
+                [389, false],
+                [399, true],
+                [410, false],
+                [420, true],
+                [431, false],
+                [441, true],
+                [452, false],
+                [462, true],
+                [473, false],
+                [483, true],
+                [494, false],
+                [504, true],
+                [515, false],
+                [525, true],
+                [536, false],
+                [546, true],
+                [557, false],
+                [567, true],
+                [578, false],
+                [588, true],
+                [599, false],
+                [609, true],
+                [620, false],
+                [630, true],
+                [641, false],
+                [651, true],
+                [662, false],
+                [672, true],
+                [683, false],
+                [693, true],
+                [704, false],
+                [714, true],
+                [725, false],
+                [735, true],
+                [746, false],
+                [756, true],
+                [767, false],
+                [777, true],
+                [788, false],
+                [798, true],
+                [809, false],
+                [819, true],
+                [830, false],
+                [840, true],
+                [851, false],
+                [861, true],
+                [872, false],
+                [882, true],
+                [893, false],
+                [903, true],
+                [914, false],
+                [924, true],
+                [935, false],
+                [945, true],
+                [956, false],
+                [966, true],
+                [977, false],
+                [987, true],
+                [998, false],
+                [1008, true],
+                [1019, false],
+                [1029, true],
+                [1040, false],
+                [1050, true],
+                [1061, false],
+                [1071, true],
+                [1082, false],
+                [1092, true],
+                [1103, false],
+                [1113, true],
+                [1124, false],
+                [1134, true],
+                [1145, false],
+                [1155, true],
+                [1166, false],
+                [1176, true],
+                [1187, false],
+                [1197, true],
+                [1208, false],
+                [1218, true],
+                [1229, false],
+                [1239, true],
+                [1250, false],
+                [1260, true],
+                [1271, false],
+                [1281, true],
+                [1292, false],
+                [1302, true],
+                [1313, false],
+                [1323, true],
+                [1334, false],
+                [1344, true],
+                [1355, false],
+                [1365, true],
+                [1376, false],
+                [1386, true],
+                [1397, false],
+                [1407, true],
+                [1418, false],
+                [1428, true],
+                [1439, false],
+                [1449, true],
+                [1460, false],
+                [1470, true],
+                [1481, false],
+                [1491, true],
+                [1502, false],
+                [1512, true],
+                [1523, false],
+                [1533, true],
+                [1544, false],
+                [1554, true],
+                [1565, false],
+                [1575, true],
+                [1586, false],
+                [1596, true],
+                [1607, false],
+                [1617, true],
+                [1628, false],
+                [1638, true],
+                [1649, false],
+                [1659, true],
+                [1670, false],
+                [1680, true],
+                [1691, false],
+                [1701, true],
+                [1712, false],
+                [1722, true],
+                [1733, false],
+                [1743, true],
+                [1754, false],
+                [1764, true],
+                [1775, false],
+                [1785, true],
+                [1796, false],
+                [1806, true],
+                [1817, false],
+                [1827, true],
+                [1838, false],
+                [1848, true],
+                [1859, false],
+                [1869, true],
+                [1880, false],
+                [1890, true],
+                [1901, false],
+                [1911, true],
+                [1922, false],
+                [1932, true],
+                [1943, false],
+                [1953, true],
+                [1964, false],
+                [1974, true],
+                [1985, false],
+                [1995, true],
+                [2006, false],
+                [2016, true],
+                [2027, false],
+                [2037, true],
+                [2048, false],
+                [2058, true],
+                [2069, false],
+                [2079, true],
+                [2090, false],
+                [2100, true]
+              ]
+            },
+            "phases": [
+              [0, 11],
+              [11, 21],
+              [21, 32],
+              [32, 42],
+              [42, 53],
+              [53, 63],
+              [63, 74],
+              [74, 84],
+              [84, 95],
+              [95, 105],
+              [105, 116],
+              [116, 126],
+              [126, 137],
+              [137, 147],
+              [147, 158],
+              [158, 168],
+              [168, 179],
+              [179, 189],
+              [189, 200],
+              [200, 210],
+              [210, 221],
+              [221, 231],
+              [231, 242],
+              [242, 252],
+              [252, 263],
+              [263, 273],
+              [273, 284],
+              [284, 294],
+              [294, 305],
+              [305, 315],
+              [315, 326],
+              [326, 336],
+              [336, 347],
+              [347, 357],
+              [357, 368],
+              [368, 378],
+              [378, 389],
+              [389, 399],
+              [399, 410],
+              [410, 420],
+              [420, 431],
+              [431, 441],
+              [441, 452],
+              [452, 462],
+              [462, 473],
+              [473, 483],
+              [483, 494],
+              [494, 504],
+              [504, 515],
+              [515, 525],
+              [525, 536],
+              [536, 546],
+              [546, 557],
+              [557, 567],
+              [567, 578],
+              [578, 588],
+              [588, 599],
+              [599, 609],
+              [609, 620],
+              [620, 630],
+              [630, 641],
+              [641, 651],
+              [651, 662],
+              [662, 672],
+              [672, 683],
+              [683, 693],
+              [693, 704],
+              [704, 714],
+              [714, 725],
+              [725, 735],
+              [735, 746],
+              [746, 756],
+              [756, 767],
+              [767, 777],
+              [777, 788],
+              [788, 798],
+              [798, 809],
+              [809, 819],
+              [819, 830],
+              [830, 840],
+              [840, 851],
+              [851, 861],
+              [861, 872],
+              [872, 882],
+              [882, 893],
+              [893, 903],
+              [903, 914],
+              [914, 924],
+              [924, 935],
+              [935, 945],
+              [945, 956],
+              [956, 966],
+              [966, 977],
+              [977, 987],
+              [987, 998],
+              [998, 1008],
+              [1008, 1019],
+              [1019, 1029],
+              [1029, 1040],
+              [1040, 1050],
+              [1050, 1061],
+              [1061, 1071],
+              [1071, 1082],
+              [1082, 1092],
+              [1092, 1103],
+              [1103, 1113],
+              [1113, 1124],
+              [1124, 1134],
+              [1134, 1145],
+              [1145, 1155],
+              [1155, 1166],
+              [1166, 1176],
+              [1176, 1187],
+              [1187, 1197],
+              [1197, 1208],
+              [1208, 1218],
+              [1218, 1229],
+              [1229, 1239],
+              [1239, 1250],
+              [1250, 1260],
+              [1260, 1271],
+              [1271, 1281],
+              [1281, 1292],
+              [1292, 1302],
+              [1302, 1313],
+              [1313, 1323],
+              [1323, 1334],
+              [1334, 1344],
+              [1344, 1355],
+              [1355, 1365],
+              [1365, 1376],
+              [1376, 1386],
+              [1386, 1397],
+              [1397, 1407],
+              [1407, 1418],
+              [1418, 1428],
+              [1428, 1439],
+              [1439, 1449],
+              [1449, 1460],
+              [1460, 1470],
+              [1470, 1481],
+              [1481, 1491],
+              [1491, 1502],
+              [1502, 1512],
+              [1512, 1523],
+              [1523, 1533],
+              [1533, 1544],
+              [1544, 1554],
+              [1554, 1565],
+              [1565, 1575],
+              [1575, 1586],
+              [1586, 1596],
+              [1596, 1607],
+              [1607, 1617],
+              [1617, 1628],
+              [1628, 1638],
+              [1638, 1649],
+              [1649, 1659],
+              [1659, 1670],
+              [1670, 1680],
+              [1680, 1691],
+              [1691, 1701],
+              [1701, 1712],
+              [1712, 1722],
+              [1722, 1733],
+              [1733, 1743],
+              [1743, 1754],
+              [1754, 1764],
+              [1764, 1775],
+              [1775, 1785],
+              [1785, 1796],
+              [1796, 1806],
+              [1806, 1817],
+              [1817, 1827],
+              [1827, 1838],
+              [1838, 1848],
+              [1848, 1859],
+              [1859, 1869],
+              [1869, 1880],
+              [1880, 1890],
+              [1890, 1901],
+              [1901, 1911],
+              [1911, 1922],
+              [1922, 1932],
+              [1932, 1943],
+              [1943, 1953],
+              [1953, 1964],
+              [1964, 1974],
+              [1974, 1985],
+              [1985, 1995],
+              [1995, 2006],
+              [2006, 2016],
+              [2016, 2027],
+              [2027, 2037],
+              [2037, 2048],
+              [2048, 2058],
+              [2058, 2069],
+              [2069, 2079],
+              [2079, 2090],
+              [2090, 2100],
+              [2100, null]
+            ]
+          }
+        }
+      ]
+    },
+    "feedback-pulse-on": {
+      "type": "relay_pulse_on",
+      "settings": {
+        "pulseSeconds": 0.003
+      },
+      "feedback": "coil",
+      "segments": [
+        {
+          "lastStep": 48,
+          "inputs": {
+            "coil": [
+              [0, true]
+            ]
+          },
+          "expected": {
+            "error": {
+              "code": "EventChatter",
+              "step": 0
+            }
+          }
+        }
+      ]
+    },
+    "feedback-pulse-off": {
+      "type": "relay_pulse_off",
+      "settings": {
+        "pulseSeconds": 0.003
+      },
+      "feedback": "coil",
+      "segments": [
+        {
+          "lastStep": 48,
+          "inputs": {
+            "coil": [
+              [0, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": []
+            },
+            "phases": []
+          }
+        }
+      ]
+    },
+    "feedback-on-off-delay-3-5ms": {
+      "type": "relay_on_off_delay",
+      "settings": {
+        "onDelaySeconds": 0.003,
+        "offDelaySeconds": 0.005
+      },
+      "feedback": "coil",
+      "segments": [
+        {
+          "lastStep": 48,
+          "inputs": {
+            "coil": [
+              [0, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [3, true],
+                [8, false],
+                [11, true],
+                [16, false],
+                [19, true],
+                [24, false],
+                [27, true],
+                [32, false],
+                [35, true],
+                [40, false],
+                [43, true],
+                [48, false]
+              ]
+            },
+            "phases": [
+              [0, 3],
+              [3, 8],
+              [8, 11],
+              [11, 16],
+              [16, 19],
+              [19, 24],
+              [24, 27],
+              [27, 32],
+              [32, 35],
+              [35, 40],
+              [40, 43],
+              [43, 48],
+              [48, null]
+            ]
+          }
+        }
+      ]
+    },
+    "feedback-on-off-delay-3-0ms": {
+      "type": "relay_on_off_delay",
+      "settings": {
+        "onDelaySeconds": 0.003,
+        "offDelaySeconds": 0
+      },
+      "feedback": "coil",
+      "segments": [
+        {
+          "lastStep": 48,
+          "inputs": {
+            "coil": [
+              [0, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [3, true],
+                [3, false],
+                [6, true],
+                [6, false],
+                [9, true],
+                [9, false],
+                [12, true],
+                [12, false],
+                [15, true],
+                [15, false],
+                [18, true],
+                [18, false],
+                [21, true],
+                [21, false],
+                [24, true],
+                [24, false],
+                [27, true],
+                [27, false],
+                [30, true],
+                [30, false],
+                [33, true],
+                [33, false],
+                [36, true],
+                [36, false],
+                [39, true],
+                [39, false],
+                [42, true],
+                [42, false],
+                [45, true],
+                [45, false],
+                [48, true],
+                [48, false]
+              ]
+            },
+            "phases": [
+              [0, 3],
+              [3, 6],
+              [6, 9],
+              [9, 12],
+              [12, 15],
+              [15, 18],
+              [18, 21],
+              [21, 24],
+              [24, 27],
+              [27, 30],
+              [30, 33],
+              [33, 36],
+              [36, 39],
+              [39, 42],
+              [42, 45],
+              [45, 48],
+              [48, null]
+            ]
+          }
+        }
+      ]
+    },
+    "feedback-on-off-delay-0-5ms": {
+      "type": "relay_on_off_delay",
+      "settings": {
+        "onDelaySeconds": 0,
+        "offDelaySeconds": 0.005
+      },
+      "feedback": "coil",
+      "segments": [
+        {
+          "lastStep": 48,
+          "inputs": {
+            "coil": [
+              [0, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [0, true],
+                [5, false],
+                [5, true],
+                [10, false],
+                [10, true],
+                [15, false],
+                [15, true],
+                [20, false],
+                [20, true],
+                [25, false],
+                [25, true],
+                [30, false],
+                [30, true],
+                [35, false],
+                [35, true],
+                [40, false],
+                [40, true],
+                [45, false],
+                [45, true]
+              ]
+            },
+            "phases": [
+              [0, 5],
+              [5, 10],
+              [10, 15],
+              [15, 20],
+              [20, 25],
+              [25, 30],
+              [30, 35],
+              [35, 40],
+              [40, 45],
+              [45, null]
+            ]
+          }
+        }
+      ]
+    },
+    "feedback-on-off-delay-0-0ms": {
+      "type": "relay_on_off_delay",
+      "settings": {
+        "onDelaySeconds": 0,
+        "offDelaySeconds": 0
+      },
+      "feedback": "coil",
+      "segments": [
+        {
+          "lastStep": 48,
+          "inputs": {
+            "coil": [
+              [0, true]
+            ]
+          },
+          "expected": {
+            "error": {
+              "code": "EventChatter",
+              "step": 0
+            }
+          }
+        }
+      ]
+    },
+    "feedback-flasher-start-1": {
+      "type": "relay_flasher",
+      "settings": {
+        "onSeconds": 0.01,
+        "offSeconds": 0.012,
+        "startWithPulse": 1
+      },
+      "feedback": "coil",
+      "segments": [
+        {
+          "lastStep": 48,
+          "inputs": {
+            "coil": [
+              [0, true]
+            ]
+          },
+          "expected": {
+            "error": {
+              "code": "EventChatter",
+              "step": 0
+            }
+          }
+        }
+      ]
+    },
+    "feedback-flasher-start-0": {
+      "type": "relay_flasher",
+      "settings": {
+        "onSeconds": 0.01,
+        "offSeconds": 0.012,
+        "startWithPulse": 0
+      },
+      "feedback": "coil",
+      "segments": [
+        {
+          "lastStep": 48,
+          "inputs": {
+            "coil": [
+              [0, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [12, true],
+                [12, false],
+                [24, true],
+                [24, false],
+                [36, true],
+                [36, false],
+                [48, true],
+                [48, false]
+              ]
+            },
+            "phases": [
+              [0, 12],
+              [12, 24],
+              [24, 36],
+              [36, 48],
+              [48, null]
+            ]
+          }
+        }
+      ]
+    },
+    "feedback-control-off-delay-supply": {
+      "type": "relay_control_off_delay",
+      "settings": {
+        "delaySeconds": 0.003
+      },
+      "feedback": "coil",
+      "segments": [
+        {
+          "lastStep": 48,
+          "inputs": {
+            "coil": [
+              [0, true]
+            ],
+            "b1": [
+              [0, true]
+            ]
+          },
+          "expected": {
+            "error": {
+              "code": "EventChatter",
+              "step": 0
+            }
+          }
+        }
+      ]
+    },
+    "feedback-control-pulse-supply": {
+      "type": "relay_control_pulse",
+      "settings": {
+        "pulseSeconds": 0.003
+      },
+      "feedback": "coil",
+      "segments": [
+        {
+          "lastStep": 48,
+          "inputs": {
+            "coil": [
+              [0, true]
+            ],
+            "b1": [
+              [0, true]
+            ]
+          },
+          "expected": {
+            "error": {
+              "code": "EventChatter",
+              "step": 0
+            }
+          }
+        }
+      ]
+    },
+    "feedback-control-off-delay-b1": {
+      "type": "relay_control_off_delay",
+      "settings": {
+        "delaySeconds": 0.003
+      },
+      "feedback": "b1",
+      "segments": [
+        {
+          "lastStep": 48,
+          "inputs": {
+            "coil": [
+              [0, true]
+            ],
+            "b1": [
+              [0, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [0, true],
+                [3, false],
+                [3, true],
+                [6, false],
+                [6, true],
+                [9, false],
+                [9, true],
+                [12, false],
+                [12, true],
+                [15, false],
+                [15, true],
+                [18, false],
+                [18, true],
+                [21, false],
+                [21, true],
+                [24, false],
+                [24, true],
+                [27, false],
+                [27, true],
+                [30, false],
+                [30, true],
+                [33, false],
+                [33, true],
+                [36, false],
+                [36, true],
+                [39, false],
+                [39, true],
+                [42, false],
+                [42, true],
+                [45, false],
+                [45, true],
+                [48, false],
+                [48, true]
+              ]
+            },
+            "phases": [
+              [0, 3],
+              [3, 6],
+              [6, 9],
+              [9, 12],
+              [12, 15],
+              [15, 18],
+              [18, 21],
+              [21, 24],
+              [24, 27],
+              [27, 30],
+              [30, 33],
+              [33, 36],
+              [36, 39],
+              [39, 42],
+              [42, 45],
+              [45, 48],
+              [48, null]
+            ]
+          }
+        }
+      ]
+    },
+    "feedback-control-off-delay-b1-zero": {
+      "type": "relay_control_off_delay",
+      "settings": {
+        "delaySeconds": 0
+      },
+      "feedback": "b1",
+      "segments": [
+        {
+          "lastStep": 48,
+          "inputs": {
+            "coil": [
+              [0, true]
+            ],
+            "b1": [
+              [0, true]
+            ]
+          },
+          "expected": {
+            "error": {
+              "code": "EventChatter",
+              "step": 0
+            }
+          }
+        }
+      ]
+    },
+    "feedback-control-pulse-b1": {
+      "type": "relay_control_pulse",
+      "settings": {
+        "pulseSeconds": 0.003
+      },
+      "feedback": "b1",
+      "segments": [
+        {
+          "lastStep": 48,
+          "inputs": {
+            "coil": [
+              [0, true]
+            ],
+            "b1": [
+              [0, true]
+            ]
+          },
+          "expected": {
+            "changes": {
+              "output": [
+                [0, true],
+                [3, false],
+                [3, true],
+                [6, false],
+                [6, true],
+                [9, false],
+                [9, true],
+                [12, false],
+                [12, true],
+                [15, false],
+                [15, true],
+                [18, false],
+                [18, true],
+                [21, false],
+                [21, true],
+                [24, false],
+                [24, true],
+                [27, false],
+                [27, true],
+                [30, false],
+                [30, true],
+                [33, false],
+                [33, true],
+                [36, false],
+                [36, true],
+                [39, false],
+                [39, true],
+                [42, false],
+                [42, true],
+                [45, false],
+                [45, true],
+                [48, false],
+                [48, true]
+              ]
+            },
+            "phases": [
+              [0, 3],
+              [3, 6],
+              [6, 9],
+              [9, 12],
+              [12, 15],
+              [15, 18],
+              [18, 21],
+              [21, 24],
+              [24, 27],
+              [27, 30],
+              [30, 33],
+              [33, 36],
+              [36, 39],
+              [39, 42],
+              [42, 45],
+              [45, 48],
+              [48, null]
+            ]
+          }
+        }
+      ]
+    }
+  }
+}
