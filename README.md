@@ -146,6 +146,13 @@ If the engine cannot solve a circuit, the drawing remains editable.
 See the [architecture](ARCHITECTURE.md), [frame contract](docs/contracts/stage-1.md) and [oscilloscope contract](docs/contracts/stage-3-dynamics.md).
 The [project overview](docs/index.html) is a static page. Simulation requires the desktop app.
 
+## Future plans
+
+Circuits for ordinary electrical work come first: more parts, controls and motor circuits. The ideas below have no date and may change.
+
+- **Virtual PLC (SPS).** Place a small programmable controller in a schematic, write its program in ladder logic and watch it operate the same buttons, sensors and contactors as a wired control circuit. It would run entirely in the simulator, without hardware.
+- **Connection to a real PLC.** A possible later step, separate from the virtual PLC. It needs support for specific devices, testing on hardware and its own safety review.
+
 ## Prerequisites
 
 - Git.
