@@ -22,6 +22,14 @@ export interface DevicePanelProps {
   readonly onOperate?: (componentId: StableId, action: OperateAction) => void;
 }
 
+const TIME_RELAY_PANEL = {
+  relay_on_delay: ["relayOnDelay", "component.onDelayRelay.name"],
+  relay_off_delay: ["relayOffDelay", "component.offDelayRelay.name"],
+  relay_pulse_on: ["relayPulseOn", "component.pulseOnRelay.name"],
+  relay_pulse_off: ["relayPulseOff", "component.pulseOffRelay.name"],
+  relay_on_off_delay: ["relayOnOffDelay", "component.onOffDelayRelay.name"],
+} as const;
+
 /** The Stage 4 and Stage 6 devices this panel reports on. */
 const DEVICE_TYPES: ReadonlySet<ComponentSpec["typeId"]> = new Set([
   "relay_spdt",
@@ -33,6 +41,9 @@ const DEVICE_TYPES: ReadonlySet<ComponentSpec["typeId"]> = new Set([
   "push_button_changeover",
   "relay_on_delay",
   "relay_off_delay",
+  "relay_pulse_on",
+  "relay_pulse_off",
+  "relay_on_off_delay",
   "lamp",
   "indicator",
   "solenoid",
@@ -460,20 +471,23 @@ function describe(
       };
     }
     case "relay_on_delay":
-    case "relay_off_delay": {
-      const onDelay = component.typeId === "relay_on_delay";
-      const state = stateOf(
-        snapshot,
-        id,
-        onDelay ? "relayOnDelay" : "relayOffDelay",
-      );
+    case "relay_off_delay":
+    case "relay_pulse_on":
+    case "relay_pulse_off":
+    case "relay_on_off_delay": {
+      const [kind, nameKey] = TIME_RELAY_PANEL[component.typeId];
+      const state = stateOf(snapshot, id, kind);
       const timer =
-        state?.kind === "relayOnDelay" || state?.kind === "relayOffDelay"
+        state?.kind === "relayOnDelay" ||
+        state?.kind === "relayOffDelay" ||
+        state?.kind === "relayPulseOn" ||
+        state?.kind === "relayPulseOff" ||
+        state?.kind === "relayOnOffDelay"
           ? state
           : undefined;
       return {
         id,
-        title: `${name} ${message(onDelay ? "component.onDelayRelay.name" : "component.offDelayRelay.name")}`,
+        title: `${name} ${message(nameKey)}`,
         badge: timer && {
           text: timer.outputOn ? "Picked" : "Released",
           tone: timer.outputOn ? "on" : "off",
@@ -486,7 +500,11 @@ function describe(
           ...(timer?.timing
             ? [
                 {
-                  name: "Elapsed delay",
+                  name:
+                    component.typeId === "relay_pulse_on" ||
+                    component.typeId === "relay_pulse_off"
+                      ? "Elapsed pulse"
+                      : "Elapsed delay",
                   value: show(`${id}/timerElapsedSeconds`, "second"),
                 },
               ]

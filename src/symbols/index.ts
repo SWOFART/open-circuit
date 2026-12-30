@@ -60,7 +60,13 @@ import {
   solenoidSymbol,
   valveSymbol,
 } from "./loads";
-import { offDelayRelaySymbol, onDelayRelaySymbol } from "./timeRelay";
+import {
+  offDelayRelaySymbol,
+  onDelayRelaySymbol,
+  onOffDelayRelaySymbol,
+  pulseOffRelaySymbol,
+  pulseOnRelaySymbol,
+} from "./timeRelay";
 import { resistorSymbol } from "./resistor";
 import { switchSpstSymbol } from "./switch";
 import {
@@ -126,6 +132,9 @@ export const symbols: SymbolRegistry = {
   operational_amplifier: operationalAmplifierSymbol,
   relay_on_delay: onDelayRelaySymbol,
   relay_off_delay: offDelayRelaySymbol,
+  relay_pulse_on: pulseOnRelaySymbol,
+  relay_pulse_off: pulseOffRelaySymbol,
+  relay_on_off_delay: onOffDelayRelaySymbol,
   fuse: fuseSymbol,
   pmdc_motor: pmdcMotorSymbol,
   contactor_three_pole: contactorThreePoleSymbol,

@@ -301,6 +301,29 @@ pub struct TimeRelayParameters {
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export, export_to = "PulseRelayParameters.ts")]
+pub struct PulseRelayParameters {
+    pub coil_resistance_ohms: f64,
+    pub pickup_current_amps: f64,
+    pub dropout_current_amps: f64,
+    pub closed_resistance_ohms: f64,
+    pub pulse_seconds: f64,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export, export_to = "OnOffDelayRelayParameters.ts")]
+pub struct OnOffDelayRelayParameters {
+    pub coil_resistance_ohms: f64,
+    pub pickup_current_amps: f64,
+    pub dropout_current_amps: f64,
+    pub closed_resistance_ohms: f64,
+    pub on_delay_seconds: f64,
+    pub off_delay_seconds: f64,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[ts(export, export_to = "RelayParameters.ts")]
 pub struct RelayParameters {
     pub coil_resistance_ohms: f64,
@@ -1028,6 +1051,39 @@ pub enum ComponentSpec {
         mirrored: Option<bool>,
         parameters: TimeRelayParameters,
     },
+    RelayPulseOn {
+        id: StableId,
+        position: GridPoint,
+        #[serde(rename = "rotationDeg")]
+        #[ts(type = "0 | 90 | 180 | 270")]
+        rotation_deg: u16,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        mirrored: Option<bool>,
+        parameters: PulseRelayParameters,
+    },
+    RelayPulseOff {
+        id: StableId,
+        position: GridPoint,
+        #[serde(rename = "rotationDeg")]
+        #[ts(type = "0 | 90 | 180 | 270")]
+        rotation_deg: u16,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        mirrored: Option<bool>,
+        parameters: PulseRelayParameters,
+    },
+    RelayOnOffDelay {
+        id: StableId,
+        position: GridPoint,
+        #[serde(rename = "rotationDeg")]
+        #[ts(type = "0 | 90 | 180 | 270")]
+        rotation_deg: u16,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        mirrored: Option<bool>,
+        parameters: OnOffDelayRelayParameters,
+    },
     RelaySpdt {
         id: StableId,
         position: GridPoint,
@@ -1320,6 +1376,19 @@ impl ComponentSpec {
         )
     }
 
+    /// A coil, or a time relay with one output, can drive separately drawn contacts.
+    pub(crate) fn can_drive_contacts(&self) -> bool {
+        matches!(
+            self,
+            Self::ControlCoil { .. }
+                | Self::RelayOnDelay { .. }
+                | Self::RelayOffDelay { .. }
+                | Self::RelayPulseOn { .. }
+                | Self::RelayPulseOff { .. }
+                | Self::RelayOnOffDelay { .. }
+        )
+    }
+
     pub(crate) fn driver_coil_id(&self) -> Option<&StableId> {
         match self {
             Self::DrivenContactNo { driver_coil_id, .. }
@@ -1362,6 +1431,9 @@ impl ComponentSpec {
             | Self::Buzzer { id, .. }
             | Self::RelayOnDelay { id, .. }
             | Self::RelayOffDelay { id, .. }
+            | Self::RelayPulseOn { id, .. }
+            | Self::RelayPulseOff { id, .. }
+            | Self::RelayOnOffDelay { id, .. }
             | Self::RelaySpdt { id, .. }
             | Self::Fuse { id, .. }
             | Self::PmdcMotor { id, .. }
@@ -1423,6 +1495,9 @@ impl ComponentSpec {
             | Self::Buzzer { position, .. }
             | Self::RelayOnDelay { position, .. }
             | Self::RelayOffDelay { position, .. }
+            | Self::RelayPulseOn { position, .. }
+            | Self::RelayPulseOff { position, .. }
+            | Self::RelayOnOffDelay { position, .. }
             | Self::RelaySpdt { position, .. }
             | Self::Fuse { position, .. }
             | Self::PmdcMotor { position, .. }
@@ -1484,6 +1559,9 @@ impl ComponentSpec {
             | Self::Buzzer { rotation_deg, .. }
             | Self::RelayOnDelay { rotation_deg, .. }
             | Self::RelayOffDelay { rotation_deg, .. }
+            | Self::RelayPulseOn { rotation_deg, .. }
+            | Self::RelayPulseOff { rotation_deg, .. }
+            | Self::RelayOnOffDelay { rotation_deg, .. }
             | Self::RelaySpdt { rotation_deg, .. }
             | Self::Fuse { rotation_deg, .. }
             | Self::PmdcMotor { rotation_deg, .. }
@@ -1548,6 +1626,9 @@ impl ComponentSpec {
             | Self::Buzzer { mirrored, .. }
             | Self::RelayOnDelay { mirrored, .. }
             | Self::RelayOffDelay { mirrored, .. }
+            | Self::RelayPulseOn { mirrored, .. }
+            | Self::RelayPulseOff { mirrored, .. }
+            | Self::RelayOnOffDelay { mirrored, .. }
             | Self::RelaySpdt { mirrored, .. }
             | Self::Fuse { mirrored, .. }
             | Self::PmdcMotor { mirrored, .. }
@@ -1610,6 +1691,9 @@ impl ComponentSpec {
             Self::Buzzer { .. } => ComponentTypeId::Buzzer,
             Self::RelayOnDelay { .. } => ComponentTypeId::RelayOnDelay,
             Self::RelayOffDelay { .. } => ComponentTypeId::RelayOffDelay,
+            Self::RelayPulseOn { .. } => ComponentTypeId::RelayPulseOn,
+            Self::RelayPulseOff { .. } => ComponentTypeId::RelayPulseOff,
+            Self::RelayOnOffDelay { .. } => ComponentTypeId::RelayOnOffDelay,
             Self::Fuse { .. } => ComponentTypeId::Fuse,
             Self::PmdcMotor { .. } => ComponentTypeId::PmdcMotor,
             Self::Voltmeter { .. } => ComponentTypeId::Voltmeter,
@@ -2100,6 +2184,45 @@ impl ComponentSpec {
                     parameters.dropout_current_amps,
                 ),
             ],
+            Self::RelayPulseOn { parameters, .. } | Self::RelayPulseOff { parameters, .. } => vec![
+                (
+                    ParameterId::CoilResistanceOhms,
+                    parameters.coil_resistance_ohms,
+                ),
+                (
+                    ParameterId::PickupCurrentAmps,
+                    parameters.pickup_current_amps,
+                ),
+                (
+                    ParameterId::DropoutCurrentAmps,
+                    parameters.dropout_current_amps,
+                ),
+                (
+                    ParameterId::ClosedResistanceOhms,
+                    parameters.closed_resistance_ohms,
+                ),
+                (ParameterId::PulseSeconds, parameters.pulse_seconds),
+            ],
+            Self::RelayOnOffDelay { parameters, .. } => vec![
+                (
+                    ParameterId::CoilResistanceOhms,
+                    parameters.coil_resistance_ohms,
+                ),
+                (
+                    ParameterId::PickupCurrentAmps,
+                    parameters.pickup_current_amps,
+                ),
+                (
+                    ParameterId::DropoutCurrentAmps,
+                    parameters.dropout_current_amps,
+                ),
+                (
+                    ParameterId::ClosedResistanceOhms,
+                    parameters.closed_resistance_ohms,
+                ),
+                (ParameterId::OnDelaySeconds, parameters.on_delay_seconds),
+                (ParameterId::OffDelaySeconds, parameters.off_delay_seconds),
+            ],
             Self::RelayOnDelay { parameters, .. } | Self::RelayOffDelay { parameters, .. } => vec![
                 (
                     ParameterId::CoilResistanceOhms,
@@ -2326,17 +2449,15 @@ impl Schematic {
 
         let mut ids = HashMap::new();
         let catalog = component_catalog();
-        let coil_ids: HashSet<_> = self
+        let driver_ids: HashSet<_> = self
             .components
             .iter()
-            .filter_map(|component| match component {
-                ComponentSpec::ControlCoil { id, .. } => Some(id),
-                _ => None,
-            })
+            .filter(|component| component.can_drive_contacts())
+            .map(ComponentSpec::id)
             .collect();
         for component in &self.components {
             if let Some(driver) = component.driver_coil_id()
-                && (driver == component.id() || !coil_ids.contains(driver))
+                && (driver == component.id() || !driver_ids.contains(driver))
             {
                 diagnostics.push(Diagnostic::error(
                     DiagnosticCode::InvalidParameter,
@@ -2385,6 +2506,9 @@ impl Schematic {
             | ComponentSpec::Buzzer { rotation_deg, .. }
             | ComponentSpec::RelayOnDelay { rotation_deg, .. }
             | ComponentSpec::RelayOffDelay { rotation_deg, .. }
+            | ComponentSpec::RelayPulseOn { rotation_deg, .. }
+            | ComponentSpec::RelayPulseOff { rotation_deg, .. }
+            | ComponentSpec::RelayOnOffDelay { rotation_deg, .. }
             | ComponentSpec::RelaySpdt { rotation_deg, .. }
             | ComponentSpec::Fuse { rotation_deg, .. }
             | ComponentSpec::PmdcMotor { rotation_deg, .. }
@@ -2473,6 +2597,15 @@ impl Schematic {
             let thresholds = match component {
                 ComponentSpec::Solenoid { parameters, .. }
                 | ComponentSpec::Valve { parameters, .. } => Some((
+                    parameters.dropout_current_amps,
+                    parameters.pickup_current_amps,
+                )),
+                ComponentSpec::RelayPulseOn { parameters, .. }
+                | ComponentSpec::RelayPulseOff { parameters, .. } => Some((
+                    parameters.dropout_current_amps,
+                    parameters.pickup_current_amps,
+                )),
+                ComponentSpec::RelayOnOffDelay { parameters, .. } => Some((
                     parameters.dropout_current_amps,
                     parameters.pickup_current_amps,
                 )),

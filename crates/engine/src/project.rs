@@ -219,8 +219,15 @@ pub fn validate_project_schematic(schematic: &Schematic) -> Result<(), ProjectDo
         .iter()
         .map(|entry| &entry.component_id)
         .collect::<std::collections::HashSet<_>>();
+    // Contacts show their driver's designator. A time relay needs one only when it drives.
+    let drivers = schematic
+        .components
+        .iter()
+        .filter_map(ComponentSpec::driver_coil_id)
+        .collect::<std::collections::HashSet<_>>();
     if schematic.components.iter().any(|component| {
-        matches!(component, ComponentSpec::ControlCoil { .. }) && !assigned.contains(component.id())
+        (matches!(component, ComponentSpec::ControlCoil { .. }) || drivers.contains(component.id()))
+            && !assigned.contains(component.id())
     }) {
         errors.push(DiagnosticCode::InvalidDesignator);
     }

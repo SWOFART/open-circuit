@@ -1,9 +1,28 @@
-//! Public-step state machine for Stage 14 time relays.
+//! Public-step state machine for the single-output time relays.
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum DelayMode {
     On,
     Off,
+    OnOff,
+    PulseOn,
+    PulseOff,
+}
+
+/// Durations in public steps. A pulse is timed by `on`.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) struct Durations {
+    pub(crate) on: u64,
+    pub(crate) off: u64,
+}
+
+impl From<u64> for Durations {
+    fn from(steps: u64) -> Self {
+        Self {
+            on: steps,
+            off: steps,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -30,30 +49,28 @@ impl TimerState {
         current_amps: f64,
         pickup_amps: f64,
         dropout_amps: f64,
-        delay_steps: u64,
+        durations: impl Into<Durations>,
         step: u64,
     ) -> bool {
         let current = current_amps.abs();
-        self.energized = if self.energized {
+        let was_energized = self.energized;
+        self.energized = if was_energized {
             current > dropout_amps
         } else {
             current >= pickup_amps
         };
+        let energized = self.energized;
+        let durations = durations.into();
 
-        let delayed_value = mode == DelayMode::On;
-        let next_output = if self.energized != delayed_value {
-            self.pending_since = None;
-            self.energized
-        } else if self.output_on == delayed_value {
-            self.pending_since = None;
-            self.output_on
-        } else {
-            let start = *self.pending_since.get_or_insert(step);
-            if step - start >= delay_steps {
-                self.pending_since = None;
-                delayed_value
-            } else {
-                self.output_on
+        let next_output = match mode {
+            DelayMode::On => self.delayed(durations.on, 0, step),
+            DelayMode::Off => self.delayed(0, durations.off, step),
+            DelayMode::OnOff => self.delayed(durations.on, durations.off, step),
+            DelayMode::PulseOn => {
+                self.pulse(energized, energized && !was_energized, durations.on, step)
+            }
+            DelayMode::PulseOff => {
+                self.pulse(!energized, was_energized && !energized, durations.on, step)
             }
         };
         if next_output == self.output_on {
@@ -62,6 +79,37 @@ impl TimerState {
         self.output_on = next_output;
         self.transition_step = Some(step);
         true
+    }
+
+    /// The output follows the coil after the delay of that direction.
+    fn delayed(&mut self, on_steps: u64, off_steps: u64, step: u64) -> bool {
+        if self.energized == self.output_on {
+            self.pending_since = None;
+            return self.output_on;
+        }
+        let start = *self.pending_since.get_or_insert(step);
+        let delay = if self.energized { on_steps } else { off_steps };
+        if step - start < delay {
+            return self.output_on;
+        }
+        self.pending_since = None;
+        self.energized
+    }
+
+    /// The output is on exactly while a pulse runs. Losing `allowed` ends it.
+    fn pulse(&mut self, allowed: bool, trigger: bool, steps: u64, step: u64) -> bool {
+        if !allowed {
+            self.pending_since = None;
+        } else if trigger {
+            self.pending_since = Some(step);
+        }
+        if self
+            .pending_since
+            .is_some_and(|start| step - start >= steps)
+        {
+            self.pending_since = None;
+        }
+        self.pending_since.is_some()
     }
 }
 
@@ -124,5 +172,77 @@ mod tests {
         assert!(timer.sample(DelayMode::On, 0.08, 0.08, 0.04, 0, 0));
         assert_eq!(timer.transition_step, Some(0));
         assert!(timer.output_on);
+    }
+
+    /// Every Stage 20 fixture without circuit feedback, sampled step for step.
+    /// The deadline cases need inputs that change in the sampled solution, which
+    /// operator edits between public steps cannot produce.
+    #[test]
+    fn stage_20_fixtures_match_step_for_step() {
+        let file: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../tests/golden/stage-20/time-relays.json"
+        ))
+        .unwrap();
+        let mut checked = 0;
+        for (id, case) in file["cases"].as_object().unwrap() {
+            let mode = match case["type"].as_str().unwrap() {
+                "relay_pulse_on" => DelayMode::PulseOn,
+                "relay_pulse_off" => DelayMode::PulseOff,
+                "relay_on_off_delay" => DelayMode::OnOff,
+                _ => continue,
+            };
+            if !case["feedback"].is_null() {
+                continue;
+            }
+            let steps = |name: &str| case["settings"][name].as_f64().map(delay_steps);
+            let durations = Durations {
+                on: steps("pulseSeconds")
+                    .or_else(|| steps("onDelaySeconds"))
+                    .unwrap(),
+                off: steps("offDelaySeconds").unwrap_or(0),
+            };
+            for segment in case["segments"].as_array().unwrap() {
+                let level = |changes: &serde_json::Value, step: u64| {
+                    changes
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .take_while(|change| change[0].as_u64().unwrap() <= step)
+                        .last()
+                        .is_some_and(|change| change[1].as_bool().unwrap())
+                };
+                let expected = &segment["expected"];
+                let mut timer = TimerState::default();
+                for step in 0..=segment["lastStep"].as_u64().unwrap() {
+                    let current = if level(&segment["inputs"]["coil"], step) {
+                        0.1
+                    } else {
+                        0.0
+                    };
+                    timer.sample(mode, current, 0.08, 0.04, durations, step);
+                    assert_eq!(
+                        timer.output_on,
+                        level(&expected["changes"]["output"], step),
+                        "{id} output at step {step}"
+                    );
+                    let phase = expected["phases"].as_array().unwrap().iter().find(|phase| {
+                        phase[0].as_u64().unwrap() <= step
+                            && phase[1].as_u64().is_none_or(|end| step < end)
+                    });
+                    assert_eq!(
+                        timer.timing(),
+                        phase.is_some(),
+                        "{id} timing at step {step}"
+                    );
+                    assert_eq!(
+                        timer.elapsed_steps(step),
+                        phase.map_or(0, |phase| step - phase[0].as_u64().unwrap()),
+                        "{id} elapsed at step {step}"
+                    );
+                }
+            }
+            checked += 1;
+        }
+        assert!(checked > 20, "only {checked} cases matched");
     }
 }

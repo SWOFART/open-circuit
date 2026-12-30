@@ -4,14 +4,75 @@ function line(points: readonly (readonly [number, number])[]): SymbolPrimitive {
   return { kind: "polyline", points: points.map(([x, y]) => ({ x, y })) };
 }
 
-function symbol(
-  typeId: "relay_on_delay" | "relay_off_delay",
-): SymbolDefinition {
+type TimeRelayTypeId =
+  | "relay_on_delay"
+  | "relay_off_delay"
+  | "relay_pulse_on"
+  | "relay_pulse_off"
+  | "relay_on_off_delay";
+
+type Points = readonly (readonly [number, number])[];
+
+/** The function mark inside the coil box. The pulse and combined marks are interim until issue 500. */
+const MARKS: Readonly<Record<TimeRelayTypeId, readonly Points[]>> = {
+  relay_on_delay: [
+    [
+      [-0.35, -2.3],
+      [0, -2.3],
+      [0, -1.75],
+      [0.5, -1.75],
+    ],
+  ],
+  relay_off_delay: [
+    [
+      [-0.35, -2.3],
+      [0, -2.3],
+      [0, -1.75],
+      [-0.5, -1.75],
+    ],
+  ],
+  relay_pulse_on: [
+    [
+      [-0.6, -1.75],
+      [-0.3, -1.75],
+      [-0.3, -2.3],
+      [0.3, -2.3],
+      [0.3, -1.75],
+      [0.6, -1.75],
+    ],
+  ],
+  relay_pulse_off: [
+    [
+      [-0.6, -2.3],
+      [-0.3, -2.3],
+      [-0.3, -1.75],
+      [0.3, -1.75],
+      [0.3, -2.3],
+      [0.6, -2.3],
+    ],
+  ],
+  relay_on_off_delay: [
+    [
+      [-0.5, -1.75],
+      [0.5, -1.75],
+    ],
+    [
+      [0, -2.3],
+      [0, -1.75],
+    ],
+  ],
+};
+
+function symbol(typeId: TimeRelayTypeId): SymbolDefinition {
   function drawn(
     state: Parameters<NonNullable<SymbolDefinition["drawn"]>>[0],
   ): readonly SymbolPrimitive[] {
     const picked =
-      (state?.kind === "relayOnDelay" || state?.kind === "relayOffDelay") &&
+      (state?.kind === "relayOnDelay" ||
+        state?.kind === "relayOffDelay" ||
+        state?.kind === "relayPulseOn" ||
+        state?.kind === "relayPulseOff" ||
+        state?.kind === "relayOnOffDelay") &&
       state.outputOn;
     return [
       line([
@@ -29,12 +90,7 @@ function symbol(
         [-1, -1.5],
         [-1, -2.5],
       ]),
-      line([
-        [-0.35, -2.3],
-        [0, -2.3],
-        [0, -1.75],
-        [typeId === "relay_on_delay" ? 0.5 : -0.5, -1.75],
-      ]),
+      ...MARKS[typeId].map(line),
       line([
         [-3, 0],
         [-0.75, 0],
@@ -72,3 +128,6 @@ function symbol(
 
 export const onDelayRelaySymbol = symbol("relay_on_delay");
 export const offDelayRelaySymbol = symbol("relay_off_delay");
+export const pulseOnRelaySymbol = symbol("relay_pulse_on");
+export const pulseOffRelaySymbol = symbol("relay_pulse_off");
+export const onOffDelayRelaySymbol = symbol("relay_on_off_delay");

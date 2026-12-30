@@ -259,7 +259,7 @@ describe("the editor restrictions of an assignment", () => {
       findFault: false,
     });
     expect(allAssignmentTypes?.componentTypes).toHaveLength(
-      catalog.componentTypes.length - 40,
+      catalog.componentTypes.length - 43,
     );
     expect(
       allAssignmentTypes?.componentTypes.some(
@@ -283,6 +283,9 @@ describe("the editor restrictions of an assignment", () => {
           entry.typeId === "rcd_four_pole" ||
           entry.typeId === "relay_on_delay" ||
           entry.typeId === "relay_off_delay" ||
+          entry.typeId === "relay_pulse_on" ||
+          entry.typeId === "relay_pulse_off" ||
+          entry.typeId === "relay_on_off_delay" ||
           entry.typeId === "limit_switch" ||
           entry.typeId === "emergency_stop" ||
           entry.typeId === "selector_switch" ||

@@ -14,6 +14,22 @@ export const MAX_STATE_COUNT = 32_768;
 
 const MAGIC = [0x4f, 0x43, 0x46, 0x32]; // "OCF2"
 
+/** State-record kinds of the single-output time relays; value bits 0 to 2 are shared. */
+const TIME_RELAY_KINDS = new Map<
+  number,
+  | "relayOnDelay"
+  | "relayOffDelay"
+  | "relayPulseOn"
+  | "relayPulseOff"
+  | "relayOnOffDelay"
+>([
+  [6, "relayOnDelay"],
+  [7, "relayOffDelay"],
+  [22, "relayPulseOn"],
+  [23, "relayPulseOff"],
+  [24, "relayOnOffDelay"],
+]);
+
 export class FrameDecodeError extends Error {
   constructor(message: string) {
     super(message);
@@ -222,10 +238,10 @@ export function decodeFrame(buffer: ArrayBuffer): ResultSnapshot {
         kind: "keySwitch",
         position: value === 0 ? "off" : "on",
       });
-    } else if ((kind === 6 || kind === 7) && value <= 7) {
+    } else if (TIME_RELAY_KINDS.has(kind) && value <= 7) {
       states.push({
         ...common,
-        kind: kind === 6 ? "relayOnDelay" : "relayOffDelay",
+        kind: TIME_RELAY_KINDS.get(kind)!,
         energized: (value & 1) !== 0,
         outputOn: (value & 2) !== 0,
         timing: (value & 4) !== 0,

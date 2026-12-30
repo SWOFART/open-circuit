@@ -183,6 +183,9 @@ const STATE_KIND_OF_TYPE: Readonly<
   push_button_changeover: "limitSwitch",
   relay_on_delay: "relayOnDelay",
   relay_off_delay: "relayOffDelay",
+  relay_pulse_on: "relayPulseOn",
+  relay_pulse_off: "relayPulseOff",
+  relay_on_off_delay: "relayOnOffDelay",
   lamp: "lamp",
   indicator: "indicator",
   solenoid: "solenoid",
@@ -232,6 +235,9 @@ function hasKnownValue(state: DeviceState): boolean {
       return state.position === "off" || state.position === "on";
     case "relayOnDelay":
     case "relayOffDelay":
+    case "relayPulseOn":
+    case "relayPulseOff":
+    case "relayOnOffDelay":
       return (
         typeof state.energized === "boolean" &&
         typeof state.outputOn === "boolean" &&

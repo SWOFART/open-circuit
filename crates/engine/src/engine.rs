@@ -2571,6 +2571,9 @@ fn build_device_specs(
                 | ComponentSpec::ContactorThreePole { .. }
                 | ComponentSpec::RelayOnDelay { .. }
                 | ComponentSpec::RelayOffDelay { .. }
+                | ComponentSpec::RelayPulseOn { .. }
+                | ComponentSpec::RelayPulseOff { .. }
+                | ComponentSpec::RelayOnOffDelay { .. }
         ) {
             (PinId::A1, PinId::A2)
         } else if component.is_driven_contact() {
@@ -3165,8 +3168,28 @@ fn build_device_specs(
                     contact_resistance: parameters.closed_contact_resistance_ohms,
                 }
             }
-            ComponentSpec::RelayOnDelay { parameters, .. }
-            | ComponentSpec::RelayOffDelay { parameters, .. } => {
+            ComponentSpec::RelayOnDelay { .. }
+            | ComponentSpec::RelayOffDelay { .. }
+            | ComponentSpec::RelayPulseOn { .. }
+            | ComponentSpec::RelayPulseOff { .. }
+            | ComponentSpec::RelayOnOffDelay { .. } => {
+                let (coil_resistance, contact_resistance) = match component {
+                    ComponentSpec::RelayOnDelay { parameters, .. }
+                    | ComponentSpec::RelayOffDelay { parameters, .. } => (
+                        parameters.coil_resistance_ohms,
+                        parameters.closed_resistance_ohms,
+                    ),
+                    ComponentSpec::RelayPulseOn { parameters, .. }
+                    | ComponentSpec::RelayPulseOff { parameters, .. } => (
+                        parameters.coil_resistance_ohms,
+                        parameters.closed_resistance_ohms,
+                    ),
+                    ComponentSpec::RelayOnOffDelay { parameters, .. } => (
+                        parameters.coil_resistance_ohms,
+                        parameters.closed_resistance_ohms,
+                    ),
+                    _ => unreachable!(),
+                };
                 let Some(poles) = resolve_linked_auxiliaries(
                     [
                         PinGroup {
@@ -3187,8 +3210,8 @@ fn build_device_specs(
                     continue;
                 };
                 DeviceModel::TimeRelay {
-                    coil_resistance: parameters.coil_resistance_ohms,
-                    contact_resistance: parameters.closed_resistance_ohms,
+                    coil_resistance,
+                    contact_resistance,
                     poles,
                 }
             }
@@ -3489,11 +3512,25 @@ fn build_device_specs(
 
 fn control_state(spec: &DeviceSpec, mode: SolveMode<'_>) -> (RelayContactState, Option<f64>) {
     let id = spec.driver_coil_id.as_ref().unwrap_or(&spec.component_id);
-    mode.states()
-        .and_then(|states| states.relays.get(id))
-        .map_or((RelayContactState::Released, None), |state| {
-            (state.state, state.last_transition_time_seconds)
-        })
+    let released = (RelayContactState::Released, None);
+    let Some(states) = mode.states() else {
+        return released;
+    };
+    if let Some(relay) = states.relays.get(id) {
+        return (relay.state, relay.last_transition_time_seconds);
+    }
+    // A time relay drives its separately drawn contacts with its output.
+    states.timers.get(id).map_or(released, |(_, timer)| {
+        let state = if timer.output_on {
+            RelayContactState::Picked
+        } else {
+            RelayContactState::Released
+        };
+        let time = timer
+            .transition_step
+            .map(|step| step as f64 * SIMULATION_TIMESTEP_SECONDS);
+        (state, time)
+    })
 }
 
 fn resolve_power_poles(node_for_pin: impl Fn(PinId) -> Option<usize>) -> Option<[LinkedPole; 3]> {
@@ -4939,6 +4976,9 @@ pub(crate) fn update_parameter(
         | ComponentSpec::Buzzer { .. }
         | ComponentSpec::RelayOnDelay { .. }
         | ComponentSpec::RelayOffDelay { .. }
+        | ComponentSpec::RelayPulseOn { .. }
+        | ComponentSpec::RelayPulseOff { .. }
+        | ComponentSpec::RelayOnOffDelay { .. }
         | ComponentSpec::LimitSwitch { .. }
         | ComponentSpec::EmergencyStop { .. }
         | ComponentSpec::SelectorSwitch { .. }
