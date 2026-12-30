@@ -130,6 +130,9 @@ pub fn supported_fault_kinds(type_id: ComponentTypeId) -> &'static [FaultKind] {
         | ComponentTypeId::MosfetN
         | ComponentTypeId::OperationalAmplifier
         | ComponentTypeId::RelayOffDelay
+        | ComponentTypeId::RelayPulseOn
+        | ComponentTypeId::RelayPulseOff
+        | ComponentTypeId::RelayOnOffDelay
         | ComponentTypeId::ControlCoil
         | ComponentTypeId::DrivenContactNo
         | ComponentTypeId::DrivenContactNc

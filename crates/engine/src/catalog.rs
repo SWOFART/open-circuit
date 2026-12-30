@@ -38,6 +38,9 @@ pub enum ComponentTypeId {
     OperationalAmplifier,
     RelayOnDelay,
     RelayOffDelay,
+    RelayPulseOn,
+    RelayPulseOff,
+    RelayOnOffDelay,
     Fuse,
     PmdcMotor,
     Voltmeter,
@@ -258,6 +261,9 @@ pub enum ParameterId {
     ClosedContactResistanceOhms,
     CoilSenseSeconds,
     DelaySeconds,
+    PulseSeconds,
+    OnDelaySeconds,
+    OffDelaySeconds,
     InitialPosition,
     ThresholdVolts,
     EnableVolts,
@@ -956,7 +962,11 @@ fn converter_entry() -> ComponentCatalogEntry {
     }
 }
 
-fn timed_relay_entry(type_id: ComponentTypeId, name: &str) -> ComponentCatalogEntry {
+fn timed_relay_entry(
+    type_id: ComponentTypeId,
+    name: &str,
+    durations: &[(ParameterId, f64, &str)],
+) -> ComponentCatalogEntry {
     let parameter =
         |id, unit, default_value, minimum_value, maximum_value, label: &str| ParameterDefinition {
             id,
@@ -990,7 +1000,7 @@ fn timed_relay_entry(type_id: ComponentTypeId, name: &str) -> ComponentCatalogEn
         .into_iter()
         .map(|(id, role)| PinDefinition { id, role })
         .collect(),
-        parameters: vec![
+        parameters: [
             parameter(
                 ParameterId::CoilResistanceOhms,
                 Unit::Ohm,
@@ -1023,15 +1033,12 @@ fn timed_relay_entry(type_id: ComponentTypeId, name: &str) -> ComponentCatalogEn
                 100.0,
                 "closedResistance",
             ),
-            parameter(
-                ParameterId::DelaySeconds,
-                Unit::Second,
-                0.1,
-                0.0,
-                3600.0,
-                "delay",
-            ),
-        ],
+        ]
+        .into_iter()
+        .chain(durations.iter().map(|&(id, minimum_value, label)| {
+            parameter(id, Unit::Second, 0.1, minimum_value, 3600.0, label)
+        }))
+        .collect(),
         pin_groups: None,
         fault_kinds: Vec::new(),
     }
@@ -1585,8 +1592,34 @@ pub fn component_catalog() -> ComponentCatalog {
             zener_entry(),
             mosfet_entry(),
             operational_amplifier_entry(),
-            timed_relay_entry(ComponentTypeId::RelayOnDelay, "onDelayRelay"),
-            timed_relay_entry(ComponentTypeId::RelayOffDelay, "offDelayRelay"),
+            timed_relay_entry(
+                ComponentTypeId::RelayOnDelay,
+                "onDelayRelay",
+                &[(ParameterId::DelaySeconds, 0.0, "delay")],
+            ),
+            timed_relay_entry(
+                ComponentTypeId::RelayOffDelay,
+                "offDelayRelay",
+                &[(ParameterId::DelaySeconds, 0.0, "delay")],
+            ),
+            timed_relay_entry(
+                ComponentTypeId::RelayPulseOn,
+                "pulseOnRelay",
+                &[(ParameterId::PulseSeconds, 0.001, "pulse")],
+            ),
+            timed_relay_entry(
+                ComponentTypeId::RelayPulseOff,
+                "pulseOffRelay",
+                &[(ParameterId::PulseSeconds, 0.001, "pulse")],
+            ),
+            timed_relay_entry(
+                ComponentTypeId::RelayOnOffDelay,
+                "onOffDelayRelay",
+                &[
+                    (ParameterId::OnDelaySeconds, 0.0, "onDelay"),
+                    (ParameterId::OffDelaySeconds, 0.0, "offDelay"),
+                ],
+            ),
             ComponentCatalogEntry {
                 type_id: ComponentTypeId::Contactor,
                 display_name_key: "component.contactor.name".to_owned(),

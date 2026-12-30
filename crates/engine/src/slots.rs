@@ -343,7 +343,11 @@ pub(crate) fn slot_definitions(type_id: ComponentTypeId) -> Vec<SlotDefinition> 
             ),
             slot(Current, Unit::Amp, '/', "currentAmps", CurrentIntoPin1),
         ],
-        ComponentTypeId::RelayOnDelay | ComponentTypeId::RelayOffDelay => vec![
+        ComponentTypeId::RelayOnDelay
+        | ComponentTypeId::RelayOffDelay
+        | ComponentTypeId::RelayPulseOn
+        | ComponentTypeId::RelayPulseOff
+        | ComponentTypeId::RelayOnOffDelay => vec![
             slot(
                 Voltage,
                 Unit::Volt,

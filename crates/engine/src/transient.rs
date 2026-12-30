@@ -1,6 +1,6 @@
 //! Transient-state handling and deterministic internal-step selection.
 
-use crate::time_relay::{DelayMode, TimerState, delay_steps};
+use crate::time_relay::{DelayMode, Durations, TimerState, delay_steps};
 use std::collections::{HashMap, HashSet};
 
 use crate::{
@@ -197,6 +197,27 @@ impl CircuitStates {
                     last_transition_time_seconds,
                 },
                 DelayMode::Off => DeviceState::RelayOffDelay {
+                    component_id,
+                    energized,
+                    output_on,
+                    timing,
+                    last_transition_time_seconds,
+                },
+                DelayMode::OnOff => DeviceState::RelayOnOffDelay {
+                    component_id,
+                    energized,
+                    output_on,
+                    timing,
+                    last_transition_time_seconds,
+                },
+                DelayMode::PulseOn => DeviceState::RelayPulseOn {
+                    component_id,
+                    energized,
+                    output_on,
+                    timing,
+                    last_transition_time_seconds,
+                },
+                DelayMode::PulseOff => DeviceState::RelayPulseOff {
                     component_id,
                     energized,
                     output_on,
@@ -580,6 +601,9 @@ pub(super) fn circuit_states_from_results(
                 let mode = match component {
                     ComponentSpec::RelayOnDelay { .. } => DelayMode::On,
                     ComponentSpec::RelayOffDelay { .. } => DelayMode::Off,
+                    ComponentSpec::RelayOnOffDelay { .. } => DelayMode::OnOff,
+                    ComponentSpec::RelayPulseOn { .. } => DelayMode::PulseOn,
+                    ComponentSpec::RelayPulseOff { .. } => DelayMode::PulseOff,
                     _ => return None,
                 };
                 let id = component.id();
@@ -1091,9 +1115,7 @@ pub(super) fn settle_discrete_events(
         }
         let mut timer_changes = Vec::new();
         for component in &schematic.components {
-            let (ComponentSpec::RelayOnDelay { parameters, .. }
-            | ComponentSpec::RelayOffDelay { parameters, .. }) = component
-            else {
+            let Some((pickup_amps, dropout_amps, durations)) = timer_settings(component) else {
                 continue;
             };
             let id = component.id();
@@ -1109,9 +1131,9 @@ pub(super) fn settle_discrete_events(
             }) && timer.sample(
                 *mode,
                 result.current_amps,
-                parameters.pickup_current_amps,
-                parameters.dropout_current_amps,
-                delay_steps(parameters.delay_seconds),
+                pickup_amps,
+                dropout_amps,
+                durations,
                 step,
             ) {
                 timer_changes.push(id.clone());
@@ -1225,6 +1247,33 @@ pub(super) fn settle_discrete_events(
         *states = resolved_states;
         same_time_resolves += 1;
     }
+}
+
+/// The coil thresholds and durations of a time relay.
+fn timer_settings(component: &ComponentSpec) -> Option<(f64, f64, Durations)> {
+    Some(match component {
+        ComponentSpec::RelayOnDelay { parameters, .. }
+        | ComponentSpec::RelayOffDelay { parameters, .. } => (
+            parameters.pickup_current_amps,
+            parameters.dropout_current_amps,
+            delay_steps(parameters.delay_seconds).into(),
+        ),
+        ComponentSpec::RelayPulseOn { parameters, .. }
+        | ComponentSpec::RelayPulseOff { parameters, .. } => (
+            parameters.pickup_current_amps,
+            parameters.dropout_current_amps,
+            delay_steps(parameters.pulse_seconds).into(),
+        ),
+        ComponentSpec::RelayOnOffDelay { parameters, .. } => (
+            parameters.pickup_current_amps,
+            parameters.dropout_current_amps,
+            Durations {
+                on: delay_steps(parameters.on_delay_seconds),
+                off: delay_steps(parameters.off_delay_seconds),
+            },
+        ),
+        _ => return None,
+    })
 }
 
 fn discrete_state_vector(states: &CircuitStates, pending_trips: &[StableId]) -> Vec<(String, u8)> {

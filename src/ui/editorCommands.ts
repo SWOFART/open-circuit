@@ -86,6 +86,9 @@ const LIVE_PARAMETERS_BY_TYPE: Readonly<
   operational_amplifier: [],
   relay_on_delay: [],
   relay_off_delay: [],
+  relay_pulse_on: [],
+  relay_pulse_off: [],
+  relay_on_off_delay: [],
 };
 
 /**
