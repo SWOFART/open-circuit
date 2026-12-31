@@ -67,6 +67,7 @@ import {
   onOffDelayRelaySymbol,
   pulseOffRelaySymbol,
   pulseOnRelaySymbol,
+  starDeltaRelaySymbol,
 } from "./timeRelay";
 import { resistorSymbol } from "./resistor";
 import { switchSpstSymbol } from "./switch";
@@ -137,6 +138,7 @@ export const symbols: SymbolRegistry = {
   relay_pulse_off: pulseOffRelaySymbol,
   relay_on_off_delay: onOffDelayRelaySymbol,
   relay_flasher: flasherRelaySymbol,
+  relay_star_delta: starDeltaRelaySymbol,
   fuse: fuseSymbol,
   pmdc_motor: pmdcMotorSymbol,
   contactor_three_pole: contactorThreePoleSymbol,

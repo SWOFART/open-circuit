@@ -381,6 +381,39 @@ pub(crate) fn slot_definitions(type_id: ComponentTypeId) -> Vec<SlotDefinition> 
                 Unsigned,
             ),
         ],
+        ComponentTypeId::RelayStarDelta => vec![
+            slot(
+                Voltage,
+                Unit::Volt,
+                '/',
+                "coilVoltageVolts",
+                VoltagePin1MinusPin2,
+            ),
+            slot(Current, Unit::Amp, '/', "coilCurrentAmps", CurrentIntoPin1),
+            slot(
+                Voltage,
+                Unit::Volt,
+                '/',
+                "starVoltageVolts",
+                VoltagePin1MinusPin2,
+            ),
+            slot(Current, Unit::Amp, '/', "starCurrentAmps", CurrentIntoPin1),
+            slot(
+                Voltage,
+                Unit::Volt,
+                '/',
+                "deltaVoltageVolts",
+                VoltagePin1MinusPin2,
+            ),
+            slot(Current, Unit::Amp, '/', "deltaCurrentAmps", CurrentIntoPin1),
+            slot(
+                ResultQuantity::ElapsedTime,
+                Unit::Second,
+                '/',
+                "timerElapsedSeconds",
+                Unsigned,
+            ),
+        ],
         ComponentTypeId::ContactorThreePole => group_slots(CONTACTOR_COIL)
             .into_iter()
             .chain(std::iter::once(slot(

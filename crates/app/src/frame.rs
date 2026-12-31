@@ -275,13 +275,31 @@ fn encode_states(states: &[DeviceState], simulation_time: f64) -> Result<Vec<u8>
                     DeviceState::RelayPulseOn { .. } => 22,
                     DeviceState::RelayPulseOff { .. } => 23,
                     DeviceState::RelayOnOffDelay { .. } => 24,
-                    _ => 25,
+                    DeviceState::RelayFlasher { .. } => 25,
+                    _ => unreachable!("only the listed time relays reach this arm"),
                 },
                 u8::from(*energized) | u8::from(*output_on) << 1 | u8::from(*timing) << 2,
                 *last_transition_time_seconds,
                 false,
             ),
 
+            DeviceState::RelayStarDelta {
+                component_id,
+                energized,
+                star_on,
+                timing,
+                delta_on,
+                last_transition_time_seconds,
+            } => (
+                component_id,
+                26,
+                u8::from(*energized)
+                    | u8::from(*star_on) << 1
+                    | u8::from(*timing) << 2
+                    | u8::from(*delta_on) << 3,
+                *last_transition_time_seconds,
+                false,
+            ),
             DeviceState::FrequencyConverter {
                 component_id,
                 enabled,
@@ -677,6 +695,15 @@ fn decode_states(
                 energized: value & 1 != 0,
                 output_on: value & 2 != 0,
                 timing: value & 4 != 0,
+                last_transition_time_seconds: transition,
+            },
+            // Star and delta together is not a state.
+            (26, 0..=15) if value & 0b1010 != 0b1010 => DeviceState::RelayStarDelta {
+                component_id,
+                energized: value & 1 != 0,
+                star_on: value & 2 != 0,
+                timing: value & 4 != 0,
+                delta_on: value & 8 != 0,
                 last_transition_time_seconds: transition,
             },
             (17, 0 | 1) => DeviceState::Led {

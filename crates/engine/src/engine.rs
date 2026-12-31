@@ -280,6 +280,9 @@ enum DeviceModel {
         coil_resistance: f64,
         contact_resistance: f64,
         poles: [LinkedPole; 2],
+        /// Two make contacts with their own outputs (star-delta) in place of a
+        /// make and a break contact that follow one output.
+        independent: bool,
     },
     Contactor {
         coil_resistance_ohms: f64,
@@ -2173,14 +2176,13 @@ fn device_adjacency(
                     connect(pins.pin1, pins.pin2);
                 }
             }
-            DeviceModel::TimeRelay { poles, .. } => {
+            DeviceModel::TimeRelay {
+                poles, independent, ..
+            } => {
                 if coils_conduct {
                     connect(spec.terminals.pin1, spec.terminals.pin2);
                 }
-                let active = mode
-                    .states()
-                    .and_then(|s| s.timers.get(&spec.component_id))
-                    .is_some_and(|(_, timer)| timer.output_on);
+                let (poles, active) = time_relay_contacts(spec, mode, poles, independent);
                 for terminals in (LinkedContacts {
                     poles: &poles,
                     active,
@@ -2575,6 +2577,7 @@ fn build_device_specs(
                 | ComponentSpec::RelayPulseOff { .. }
                 | ComponentSpec::RelayOnOffDelay { .. }
                 | ComponentSpec::RelayFlasher { .. }
+                | ComponentSpec::RelayStarDelta { .. }
         ) {
             (PinId::A1, PinId::A2)
         } else if component.is_driven_contact() {
@@ -3174,7 +3177,8 @@ fn build_device_specs(
             | ComponentSpec::RelayPulseOn { .. }
             | ComponentSpec::RelayPulseOff { .. }
             | ComponentSpec::RelayOnOffDelay { .. }
-            | ComponentSpec::RelayFlasher { .. } => {
+            | ComponentSpec::RelayFlasher { .. }
+            | ComponentSpec::RelayStarDelta { .. } => {
                 let (coil_resistance, contact_resistance) = match component {
                     ComponentSpec::RelayOnDelay { parameters, .. }
                     | ComponentSpec::RelayOffDelay { parameters, .. } => (
@@ -3183,6 +3187,10 @@ fn build_device_specs(
                     ),
                     ComponentSpec::RelayPulseOn { parameters, .. }
                     | ComponentSpec::RelayPulseOff { parameters, .. } => (
+                        parameters.coil_resistance_ohms,
+                        parameters.closed_resistance_ohms,
+                    ),
+                    ComponentSpec::RelayStarDelta { parameters, .. } => (
                         parameters.coil_resistance_ohms,
                         parameters.closed_resistance_ohms,
                     ),
@@ -3196,7 +3204,19 @@ fn build_device_specs(
                     ),
                     _ => unreachable!(),
                 };
-                let Some(poles) = resolve_linked_auxiliaries(
+                let independent = matches!(component, ComponentSpec::RelayStarDelta { .. });
+                let groups = if independent {
+                    [
+                        PinGroup {
+                            id: "star",
+                            pins: [PinId::Star1, PinId::Star2],
+                        },
+                        PinGroup {
+                            id: "delta",
+                            pins: [PinId::Delta1, PinId::Delta2],
+                        },
+                    ]
+                } else {
                     [
                         PinGroup {
                             id: "no",
@@ -3206,9 +3226,9 @@ fn build_device_specs(
                             id: "nc",
                             pins: [PinId::TimerNc1, PinId::TimerNc2],
                         },
-                    ],
-                    node_for_pin,
-                ) else {
+                    ]
+                };
+                let Some(poles) = resolve_linked_auxiliaries(groups, node_for_pin) else {
                     diagnostics.push(component_diagnostic(
                         DiagnosticCode::InvalidGeometry,
                         component.id(),
@@ -3219,6 +3239,7 @@ fn build_device_specs(
                     coil_resistance,
                     contact_resistance,
                     poles,
+                    independent,
                 }
             }
             ComponentSpec::Contactor { .. } | ComponentSpec::ContactorThreePole { .. } => {
@@ -3514,6 +3535,27 @@ fn build_device_specs(
     } else {
         Ok(specs)
     }
+}
+
+/// The contacts of a time relay for one solve and the state they are read against.
+fn time_relay_contacts(
+    spec: &DeviceSpec,
+    mode: SolveMode<'_>,
+    mut poles: [LinkedPole; 2],
+    independent: bool,
+) -> ([LinkedPole; 2], bool) {
+    let (output_on, delta_on) = mode
+        .states()
+        .and_then(|states| states.timers.get(&spec.component_id))
+        .map_or((false, false), |(_, timer)| {
+            (timer.output_on, timer.delta_on)
+        });
+    if !independent {
+        return (poles, output_on);
+    }
+    poles[0].closed_when_active = output_on;
+    poles[1].closed_when_active = delta_on;
+    (poles, true)
 }
 
 fn control_state(spec: &DeviceSpec, mode: SolveMode<'_>) -> (RelayContactState, Option<f64>) {
@@ -4026,11 +4068,9 @@ fn make_device(
             coil_resistance,
             contact_resistance,
             poles,
+            independent,
         } => {
-            let active = mode
-                .states()
-                .and_then(|s| s.timers.get(&spec.component_id))
-                .is_some_and(|(_, timer)| timer.output_on);
+            let (poles, active) = time_relay_contacts(spec, mode, poles, independent);
             Box::new(ContactorDevice::new(
                 spec.component_id.clone(),
                 spec.terminals,
@@ -4986,6 +5026,7 @@ pub(crate) fn update_parameter(
         | ComponentSpec::RelayPulseOff { .. }
         | ComponentSpec::RelayOnOffDelay { .. }
         | ComponentSpec::RelayFlasher { .. }
+        | ComponentSpec::RelayStarDelta { .. }
         | ComponentSpec::LimitSwitch { .. }
         | ComponentSpec::EmergencyStop { .. }
         | ComponentSpec::SelectorSwitch { .. }

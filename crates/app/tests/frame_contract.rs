@@ -448,6 +448,14 @@ fn time_relays_round_trip_and_reject_reserved_state_bits() {
             timing: false,
             last_transition_time_seconds: None,
         },
+        DeviceState::RelayStarDelta {
+            component_id: StableId::parse("00000000-0000-4000-8000-000000000007").unwrap(),
+            energized: true,
+            star_on: false,
+            timing: false,
+            delta_on: true,
+            last_transition_time_seconds: None,
+        },
     ];
     let bytes = encode_frame(&frame).unwrap();
     assert_eq!(decode_frame(&bytes).unwrap(), frame);
@@ -458,6 +466,10 @@ fn time_relays_round_trip_and_reject_reserved_state_bits() {
     assert_eq!(&bytes[offset + 112..offset + 114], &[23, 6]);
     assert_eq!(&bytes[offset + 144..offset + 146], &[24, 5]);
     assert_eq!(&bytes[offset + 176..offset + 178], &[25, 3]);
+    assert_eq!(&bytes[offset + 208..offset + 210], &[26, 9]);
+    let mut both_closed = bytes.clone();
+    both_closed[offset + 209] |= 2;
+    assert_eq!(decode_frame(&both_closed), Err(FrameError::InvalidState));
     let mut invalid = bytes;
     invalid[offset + 17] |= 8;
     assert_eq!(decode_frame(&invalid), Err(FrameError::InvalidState));

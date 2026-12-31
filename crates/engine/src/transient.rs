@@ -189,6 +189,14 @@ impl CircuitStates {
                 .transition_step
                 .map(|step| step as f64 * SIMULATION_TIMESTEP_SECONDS);
             match mode {
+                DelayMode::StarDelta => DeviceState::RelayStarDelta {
+                    component_id,
+                    energized,
+                    star_on: output_on,
+                    timing,
+                    delta_on: timer.delta_on,
+                    last_transition_time_seconds,
+                },
                 DelayMode::On => DeviceState::RelayOnDelay {
                     component_id,
                     energized,
@@ -611,6 +619,7 @@ pub(super) fn circuit_states_from_results(
                     ComponentSpec::RelayOnOffDelay { .. } => DelayMode::OnOff,
                     ComponentSpec::RelayPulseOn { .. } => DelayMode::PulseOn,
                     ComponentSpec::RelayPulseOff { .. } => DelayMode::PulseOff,
+                    ComponentSpec::RelayStarDelta { .. } => DelayMode::StarDelta,
                     ComponentSpec::RelayFlasher { parameters, .. } => DelayMode::Flasher {
                         start_on: parameters.start_with_pulse == 1.0,
                     },
@@ -1290,6 +1299,14 @@ fn timer_settings(component: &ComponentSpec) -> Option<(f64, f64, Durations)> {
                 off: delay_steps(parameters.off_seconds),
             },
         ),
+        ComponentSpec::RelayStarDelta { parameters, .. } => (
+            parameters.pickup_current_amps,
+            parameters.dropout_current_amps,
+            Durations {
+                on: delay_steps(parameters.star_seconds),
+                off: delay_steps(parameters.changeover_seconds),
+            },
+        ),
         _ => return None,
     })
 }
@@ -1308,7 +1325,9 @@ fn discrete_state_vector(states: &CircuitStates, pending_trips: &[StableId]) -> 
     vector.extend(states.timers.iter().map(|(id, (_, timer))| {
         (
             id.as_str().to_owned(),
-            u8::from(timer.output_on) | (u8::from(timer.energized) << 1),
+            u8::from(timer.output_on)
+                | (u8::from(timer.energized) << 1)
+                | (u8::from(timer.delta_on) << 2),
         )
     }));
     vector.extend(
@@ -1653,6 +1672,7 @@ fn estimate_transient_rate_bound(
                     coil_resistance,
                     contact_resistance,
                     poles,
+                    ..
                 } => {
                     add_laplacian(
                         &mut conductance,

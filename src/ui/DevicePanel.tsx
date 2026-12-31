@@ -46,6 +46,7 @@ const DEVICE_TYPES: ReadonlySet<ComponentSpec["typeId"]> = new Set([
   "relay_pulse_off",
   "relay_on_off_delay",
   "relay_flasher",
+  "relay_star_delta",
   "lamp",
   "indicator",
   "solenoid",
@@ -511,6 +512,33 @@ function describe(
                           component.typeId === "relay_pulse_off"
                         ? "Elapsed pulse"
                         : "Elapsed delay",
+                  value: show(`${id}/timerElapsedSeconds`, "second"),
+                },
+              ]
+            : []),
+        ],
+      };
+    }
+    case "relay_star_delta": {
+      const state = stateOf(snapshot, id, "relayStarDelta");
+      const timer = state?.kind === "relayStarDelta" ? state : undefined;
+      const active = timer?.starOn ? "Star" : timer?.deltaOn ? "Delta" : "";
+      return {
+        id,
+        title: `${name} ${message("component.starDeltaRelay.name")}`,
+        badge: timer && {
+          text: active || "Released",
+          tone: active ? "on" : "off",
+        },
+        rows: [
+          ...(timer
+            ? [{ name: "Coil energized", value: yesNo(timer.energized) }]
+            : []),
+          { name: "Coil current", value: show(`${id}/coilCurrentAmps`, "amp") },
+          ...(timer?.timing
+            ? [
+                {
+                  name: timer.starOn ? "Elapsed star time" : "Elapsed pause",
                   value: show(`${id}/timerElapsedSeconds`, "second"),
                 },
               ]

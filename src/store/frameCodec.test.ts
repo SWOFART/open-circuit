@@ -294,6 +294,26 @@ describe("refusing corrupted frames", () => {
     }
   });
 
+  it("decodes the star-delta relay and refuses both outputs closed", () => {
+    const fixture = new Uint8Array(fromHex(stateFrameFixture.hex));
+    const stateOffset = payloadOffset(11) + 16;
+    const bytes = fixture.slice();
+    bytes[stateOffset + 16] = 26;
+    bytes[stateOffset + 17] = 9;
+    bytes[stateOffset + 18] = 0;
+    expect(decodeFrame(bytes.buffer).states?.[0]).toMatchObject({
+      kind: "relayStarDelta",
+      energized: true,
+      starOn: false,
+      timing: false,
+      deltaOn: true,
+    });
+    for (const value of [10, 16]) {
+      bytes[stateOffset + 17] = value;
+      decodingFails(bytes, /unknown kind or value/);
+    }
+  });
+
   it("decodes timer flags in the state value and rejects reserved bits", () => {
     const bytes = new Uint8Array(fromHex(stage6FrameFixture.hex));
     const offset = payloadOffset(9) + 16 + 64;
