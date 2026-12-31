@@ -37,6 +37,8 @@ pub(crate) struct ContactorDevice {
     last_transition_time_seconds: Option<f64>,
     mode: RelayCoilMode,
     detector: Option<f64>,
+    /// A second resistive input beside the coil and its resistance.
+    control: Option<(Terminals, f64)>,
 }
 
 impl ContactorDevice {
@@ -64,7 +66,13 @@ impl ContactorDevice {
             last_transition_time_seconds,
             mode,
             detector,
+            control: None,
         }
+    }
+
+    pub(crate) fn with_control(mut self, terminals: Terminals, resistance_ohms: f64) -> Self {
+        self.control = Some((terminals, resistance_ohms));
+        self
     }
 
     fn companion(&self) -> Result<(f64, f64), Diagnostic> {
@@ -121,6 +129,16 @@ impl Device for ContactorDevice {
                 }
             }
         }
+        if let Some((terminals, resistance)) = self.control
+            && !system.stamp_conductance(
+                variables,
+                terminals.pin1,
+                terminals.pin2,
+                1.0 / resistance,
+            )
+        {
+            return Err(invalid());
+        }
         self.contacts().stamp(
             &self.component_id,
             self.closed_contact_resistance_ohms,
@@ -166,6 +184,19 @@ impl Device for ContactorDevice {
                 ));
             }
             extra_values.push((format!("{id}/coil/current_squared"), squared));
+        }
+        if let Some((terminals, resistance)) = self.control {
+            let voltage = across(terminals);
+            let current = voltage / resistance;
+            if !voltage.is_finite() || !current.is_finite() {
+                return Err(component_diagnostic(
+                    DiagnosticCode::NonFiniteState,
+                    &self.component_id,
+                ));
+            }
+            // The keys are renamed from the slot definitions of the part.
+            extra_values.push((format!("{id}/control/voltage"), voltage));
+            extra_values.push((format!("{id}/control/current"), current));
         }
         self.contacts().append_results(
             &self.component_id,

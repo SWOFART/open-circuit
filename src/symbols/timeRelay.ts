@@ -10,11 +10,13 @@ type TimeRelayTypeId =
   | "relay_pulse_on"
   | "relay_pulse_off"
   | "relay_on_off_delay"
-  | "relay_flasher";
+  | "relay_flasher"
+  | "relay_control_off_delay"
+  | "relay_control_pulse";
 
 type Points = readonly (readonly [number, number])[];
 
-/** The function mark inside the coil box. The pulse, combined and flasher marks are interim until issue 500. */
+/** The function mark inside the coil box. The pulse, combined, flasher and control input marks are interim until issue 500. */
 const MARKS: Readonly<Record<TimeRelayTypeId, readonly Points[]>> = {
   relay_on_delay: [
     [
@@ -76,9 +78,29 @@ const MARKS: Readonly<Record<TimeRelayTypeId, readonly Points[]>> = {
       [0.6, -1.75],
     ],
   ],
+  relay_control_off_delay: [
+    [
+      [-0.35, -2.3],
+      [0, -2.3],
+      [0, -1.75],
+      [-0.5, -1.75],
+    ],
+  ],
+  relay_control_pulse: [
+    [
+      [-0.6, -1.75],
+      [-0.3, -1.75],
+      [-0.3, -2.3],
+      [0.3, -2.3],
+      [0.3, -1.75],
+      [0.6, -1.75],
+    ],
+  ],
 };
 
 function symbol(typeId: TimeRelayTypeId): SymbolDefinition {
+  const hasControl =
+    typeId === "relay_control_off_delay" || typeId === "relay_control_pulse";
   function drawn(
     state: Parameters<NonNullable<SymbolDefinition["drawn"]>>[0],
   ): readonly SymbolPrimitive[] {
@@ -88,7 +110,9 @@ function symbol(typeId: TimeRelayTypeId): SymbolDefinition {
         state?.kind === "relayPulseOn" ||
         state?.kind === "relayPulseOff" ||
         state?.kind === "relayOnOffDelay" ||
-        state?.kind === "relayFlasher") &&
+        state?.kind === "relayFlasher" ||
+        state?.kind === "relayControlOffDelay" ||
+        state?.kind === "relayControlPulse") &&
       state.outputOn;
     return [
       line([
@@ -107,6 +131,16 @@ function symbol(typeId: TimeRelayTypeId): SymbolDefinition {
         [-1, -2.5],
       ]),
       ...MARKS[typeId].map(line),
+      // The control input enters the coil box from below.
+      ...(hasControl
+        ? [
+            line([
+              [-3, -1],
+              [0, -1],
+              [0, -1.5],
+            ]),
+          ]
+        : []),
       line([
         [-3, 0],
         [-0.75, 0],
@@ -136,6 +170,7 @@ function symbol(typeId: TimeRelayTypeId): SymbolDefinition {
       { id: "no2", local: { x: 3, y: 0 } },
       { id: "nc1", local: { x: -3, y: 2 } },
       { id: "nc2", local: { x: 3, y: 2 } },
+      ...(hasControl ? [{ id: "b1" as const, local: { x: -3, y: -1 } }] : []),
     ],
     primitives: drawn(undefined),
     drawn,
@@ -148,6 +183,8 @@ export const pulseOnRelaySymbol = symbol("relay_pulse_on");
 export const pulseOffRelaySymbol = symbol("relay_pulse_off");
 export const onOffDelayRelaySymbol = symbol("relay_on_off_delay");
 export const flasherRelaySymbol = symbol("relay_flasher");
+export const controlOffDelayRelaySymbol = symbol("relay_control_off_delay");
+export const controlPulseRelaySymbol = symbol("relay_control_pulse");
 
 /** Two make contacts, star above delta. The mark in the coil box is interim until issue 500. */
 function starDeltaDrawn(

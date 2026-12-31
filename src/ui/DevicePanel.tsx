@@ -29,6 +29,14 @@ const TIME_RELAY_PANEL = {
   relay_pulse_off: ["relayPulseOff", "component.pulseOffRelay.name"],
   relay_on_off_delay: ["relayOnOffDelay", "component.onOffDelayRelay.name"],
   relay_flasher: ["relayFlasher", "component.flasherRelay.name"],
+  relay_control_off_delay: [
+    "relayControlOffDelay",
+    "component.controlOffDelayRelay.name",
+  ],
+  relay_control_pulse: [
+    "relayControlPulse",
+    "component.controlPulseRelay.name",
+  ],
 } as const;
 
 /** The Stage 4 and Stage 6 devices this panel reports on. */
@@ -46,6 +54,8 @@ const DEVICE_TYPES: ReadonlySet<ComponentSpec["typeId"]> = new Set([
   "relay_pulse_off",
   "relay_on_off_delay",
   "relay_flasher",
+  "relay_control_off_delay",
+  "relay_control_pulse",
   "relay_star_delta",
   "lamp",
   "indicator",
@@ -478,7 +488,9 @@ function describe(
     case "relay_pulse_on":
     case "relay_pulse_off":
     case "relay_on_off_delay":
-    case "relay_flasher": {
+    case "relay_flasher":
+    case "relay_control_off_delay":
+    case "relay_control_pulse": {
       const [kind, nameKey] = TIME_RELAY_PANEL[component.typeId];
       const state = stateOf(snapshot, id, kind);
       const timer =
@@ -487,7 +499,9 @@ function describe(
         state?.kind === "relayPulseOn" ||
         state?.kind === "relayPulseOff" ||
         state?.kind === "relayOnOffDelay" ||
-        state?.kind === "relayFlasher"
+        state?.kind === "relayFlasher" ||
+        state?.kind === "relayControlOffDelay" ||
+        state?.kind === "relayControlPulse"
           ? state
           : undefined;
       return {
@@ -502,6 +516,9 @@ function describe(
             ? [{ name: "Coil energized", value: yesNo(timer.energized) }]
             : []),
           { name: "Coil current", value: show(`${id}/coilCurrentAmps`, "amp") },
+          ...(timer && "controlOn" in timer
+            ? [{ name: "Control input", value: yesNo(timer.controlOn) }]
+            : []),
           ...(timer?.timing
             ? [
                 {
@@ -509,7 +526,8 @@ function describe(
                     component.typeId === "relay_flasher"
                       ? "Elapsed phase"
                       : component.typeId === "relay_pulse_on" ||
-                          component.typeId === "relay_pulse_off"
+                          component.typeId === "relay_pulse_off" ||
+                          component.typeId === "relay_control_pulse"
                         ? "Elapsed pulse"
                         : "Elapsed delay",
                   value: show(`${id}/timerElapsedSeconds`, "second"),
