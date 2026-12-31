@@ -337,6 +337,18 @@ pub struct FlasherRelayParameters {
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export, export_to = "StarDeltaRelayParameters.ts")]
+pub struct StarDeltaRelayParameters {
+    pub coil_resistance_ohms: f64,
+    pub pickup_current_amps: f64,
+    pub dropout_current_amps: f64,
+    pub closed_resistance_ohms: f64,
+    pub star_seconds: f64,
+    pub changeover_seconds: f64,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[ts(export, export_to = "RelayParameters.ts")]
 pub struct RelayParameters {
     pub coil_resistance_ohms: f64,
@@ -1108,6 +1120,17 @@ pub enum ComponentSpec {
         mirrored: Option<bool>,
         parameters: FlasherRelayParameters,
     },
+    RelayStarDelta {
+        id: StableId,
+        position: GridPoint,
+        #[serde(rename = "rotationDeg")]
+        #[ts(type = "0 | 90 | 180 | 270")]
+        rotation_deg: u16,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        mirrored: Option<bool>,
+        parameters: StarDeltaRelayParameters,
+    },
     RelaySpdt {
         id: StableId,
         position: GridPoint,
@@ -1460,6 +1483,7 @@ impl ComponentSpec {
             | Self::RelayPulseOff { id, .. }
             | Self::RelayOnOffDelay { id, .. }
             | Self::RelayFlasher { id, .. }
+            | Self::RelayStarDelta { id, .. }
             | Self::RelaySpdt { id, .. }
             | Self::Fuse { id, .. }
             | Self::PmdcMotor { id, .. }
@@ -1525,6 +1549,7 @@ impl ComponentSpec {
             | Self::RelayPulseOff { position, .. }
             | Self::RelayOnOffDelay { position, .. }
             | Self::RelayFlasher { position, .. }
+            | Self::RelayStarDelta { position, .. }
             | Self::RelaySpdt { position, .. }
             | Self::Fuse { position, .. }
             | Self::PmdcMotor { position, .. }
@@ -1590,6 +1615,7 @@ impl ComponentSpec {
             | Self::RelayPulseOff { rotation_deg, .. }
             | Self::RelayOnOffDelay { rotation_deg, .. }
             | Self::RelayFlasher { rotation_deg, .. }
+            | Self::RelayStarDelta { rotation_deg, .. }
             | Self::RelaySpdt { rotation_deg, .. }
             | Self::Fuse { rotation_deg, .. }
             | Self::PmdcMotor { rotation_deg, .. }
@@ -1658,6 +1684,7 @@ impl ComponentSpec {
             | Self::RelayPulseOff { mirrored, .. }
             | Self::RelayOnOffDelay { mirrored, .. }
             | Self::RelayFlasher { mirrored, .. }
+            | Self::RelayStarDelta { mirrored, .. }
             | Self::RelaySpdt { mirrored, .. }
             | Self::Fuse { mirrored, .. }
             | Self::PmdcMotor { mirrored, .. }
@@ -1724,6 +1751,7 @@ impl ComponentSpec {
             Self::RelayPulseOff { .. } => ComponentTypeId::RelayPulseOff,
             Self::RelayOnOffDelay { .. } => ComponentTypeId::RelayOnOffDelay,
             Self::RelayFlasher { .. } => ComponentTypeId::RelayFlasher,
+            Self::RelayStarDelta { .. } => ComponentTypeId::RelayStarDelta,
             Self::Fuse { .. } => ComponentTypeId::Fuse,
             Self::PmdcMotor { .. } => ComponentTypeId::PmdcMotor,
             Self::Voltmeter { .. } => ComponentTypeId::Voltmeter,
@@ -2233,6 +2261,29 @@ impl ComponentSpec {
                 ),
                 (ParameterId::PulseSeconds, parameters.pulse_seconds),
             ],
+            Self::RelayStarDelta { parameters, .. } => vec![
+                (
+                    ParameterId::CoilResistanceOhms,
+                    parameters.coil_resistance_ohms,
+                ),
+                (
+                    ParameterId::PickupCurrentAmps,
+                    parameters.pickup_current_amps,
+                ),
+                (
+                    ParameterId::DropoutCurrentAmps,
+                    parameters.dropout_current_amps,
+                ),
+                (
+                    ParameterId::ClosedResistanceOhms,
+                    parameters.closed_resistance_ohms,
+                ),
+                (ParameterId::StarSeconds, parameters.star_seconds),
+                (
+                    ParameterId::ChangeoverSeconds,
+                    parameters.changeover_seconds,
+                ),
+            ],
             Self::RelayFlasher { parameters, .. } => vec![
                 (
                     ParameterId::CoilResistanceOhms,
@@ -2561,6 +2612,7 @@ impl Schematic {
             | ComponentSpec::RelayPulseOff { rotation_deg, .. }
             | ComponentSpec::RelayOnOffDelay { rotation_deg, .. }
             | ComponentSpec::RelayFlasher { rotation_deg, .. }
+            | ComponentSpec::RelayStarDelta { rotation_deg, .. }
             | ComponentSpec::RelaySpdt { rotation_deg, .. }
             | ComponentSpec::Fuse { rotation_deg, .. }
             | ComponentSpec::PmdcMotor { rotation_deg, .. }
@@ -2654,6 +2706,10 @@ impl Schematic {
                 )),
                 ComponentSpec::RelayPulseOn { parameters, .. }
                 | ComponentSpec::RelayPulseOff { parameters, .. } => Some((
+                    parameters.dropout_current_amps,
+                    parameters.pickup_current_amps,
+                )),
+                ComponentSpec::RelayStarDelta { parameters, .. } => Some((
                     parameters.dropout_current_amps,
                     parameters.pickup_current_amps,
                 )),

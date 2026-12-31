@@ -80,6 +80,7 @@ describe("part search", () => {
       "relay_pulse_off",
       "relay_on_off_delay",
       "relay_flasher",
+      "relay_star_delta",
       "thermal_overload_three_pole",
       "contactor",
       "control_coil",

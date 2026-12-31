@@ -243,6 +243,16 @@ pub enum DeviceState {
         #[ts(optional)]
         last_transition_time_seconds: Option<f64>,
     },
+    RelayStarDelta {
+        component_id: StableId,
+        energized: bool,
+        star_on: bool,
+        timing: bool,
+        delta_on: bool,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        last_transition_time_seconds: Option<f64>,
+    },
     Relay {
         component_id: StableId,
         state: RelayContactState,
@@ -306,6 +316,7 @@ impl DeviceState {
             | Self::RelayPulseOff { component_id, .. }
             | Self::RelayOnOffDelay { component_id, .. }
             | Self::RelayFlasher { component_id, .. }
+            | Self::RelayStarDelta { component_id, .. }
             | Self::Relay { component_id, .. }
             | Self::Fuse { component_id, .. }
             | Self::Switch { component_id, .. }

@@ -1,4 +1,4 @@
-//! Public-step state machine for the single-output time relays.
+//! Public-step state machine for the time relays.
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum DelayMode {
@@ -11,10 +11,13 @@ pub(crate) enum DelayMode {
     Flasher {
         start_on: bool,
     },
+    /// Star, a changeover pause, then delta.
+    StarDelta,
 }
 
 /// Durations in public steps. A pulse is timed by `on`.
-/// A flasher stays closed for `on` and open for `off`.
+/// A flasher stays closed for `on` and open for `off`. A star-delta relay keeps
+/// star closed for `on` and pauses for `off`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) struct Durations {
     pub(crate) on: u64,
@@ -34,6 +37,8 @@ impl From<u64> for Durations {
 pub(crate) struct TimerState {
     pub(crate) energized: bool,
     pub(crate) output_on: bool,
+    /// The second output of a star-delta relay, whose star output is `output_on`.
+    pub(crate) delta_on: bool,
     pending_since: Option<u64>,
     pub(crate) transition_step: Option<u64>,
 }
@@ -67,6 +72,7 @@ impl TimerState {
         let energized = self.energized;
         let durations = durations.into();
 
+        let was_delta_on = self.delta_on;
         let next_output = match mode {
             DelayMode::On => self.delayed(durations.on, 0, step),
             DelayMode::Off => self.delayed(0, durations.off, step),
@@ -80,8 +86,9 @@ impl TimerState {
             DelayMode::Flasher { start_on } => {
                 self.cycle(energized && !was_energized, start_on, durations, step)
             }
+            DelayMode::StarDelta => self.star_delta(energized && !was_energized, durations, step),
         };
-        if next_output == self.output_on {
+        if next_output == self.output_on && self.delta_on == was_delta_on {
             return false;
         }
         self.output_on = next_output;
@@ -127,6 +134,33 @@ impl TimerState {
             return !self.output_on;
         }
         self.output_on
+    }
+
+    /// Returns the star output and sets the delta output. Neither duration is zero,
+    /// so the two are never on together.
+    fn star_delta(&mut self, rose: bool, durations: Durations, step: u64) -> bool {
+        if !self.energized {
+            self.pending_since = None;
+            self.delta_on = false;
+            return false;
+        }
+        if rose {
+            self.pending_since = Some(step);
+            return true;
+        }
+        let Some(start) = self.pending_since else {
+            return false;
+        };
+        if self.output_on {
+            if step - start < durations.on {
+                return true;
+            }
+            self.pending_since = Some(step);
+        } else if step - start >= durations.off {
+            self.pending_since = None;
+            self.delta_on = true;
+        }
+        false
     }
 
     /// The output is on exactly while a pulse runs. Losing `allowed` ends it.
@@ -225,6 +259,7 @@ mod tests {
                 "relay_flasher" => DelayMode::Flasher {
                     start_on: case["settings"]["startWithPulse"] == 1,
                 },
+                "relay_star_delta" => DelayMode::StarDelta,
                 _ => continue,
             };
             if !case["feedback"].is_null() {
@@ -235,9 +270,11 @@ mod tests {
                 on: steps("pulseSeconds")
                     .or_else(|| steps("onDelaySeconds"))
                     .or_else(|| steps("onSeconds"))
+                    .or_else(|| steps("starSeconds"))
                     .unwrap(),
                 off: steps("offDelaySeconds")
                     .or_else(|| steps("offSeconds"))
+                    .or_else(|| steps("changeoverSeconds"))
                     .unwrap_or(0),
             };
             for segment in case["segments"].as_array().unwrap() {
@@ -259,11 +296,23 @@ mod tests {
                         0.0
                     };
                     timer.sample(mode, current, 0.08, 0.04, durations, step);
-                    assert_eq!(
-                        timer.output_on,
-                        level(&expected["changes"]["output"], step),
-                        "{id} output at step {step}"
-                    );
+                    let changes = &expected["changes"];
+                    if mode == DelayMode::StarDelta {
+                        assert_eq!(
+                            (timer.output_on, timer.delta_on),
+                            (
+                                level(&changes["star"], step),
+                                level(&changes["delta"], step)
+                            ),
+                            "{id} outputs at step {step}"
+                        );
+                    } else {
+                        assert_eq!(
+                            timer.output_on,
+                            level(&changes["output"], step),
+                            "{id} output at step {step}"
+                        );
+                    }
                     let phase = expected["phases"].as_array().unwrap().iter().find(|phase| {
                         phase[0].as_u64().unwrap() <= step
                             && phase[1].as_u64().is_none_or(|end| step < end)

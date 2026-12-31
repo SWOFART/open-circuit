@@ -377,6 +377,11 @@ impl CompiledRun {
                 ("noCurrentAmps", TimerNo1, TimerNo2),
                 ("ncCurrentAmps", TimerNc1, TimerNc2),
             ]),
+            RelayStarDelta => branches(&[
+                ("coilCurrentAmps", A1, A2),
+                ("starCurrentAmps", Star1, Star2),
+                ("deltaCurrentAmps", Delta1, Delta2),
+            ]),
             SelectorSwitch | SwitchChangeover | PushButtonChangeover => branches(&[
                 ("throw1CurrentAmps", Com, Throw1),
                 ("throw2CurrentAmps", Com, Throw2),

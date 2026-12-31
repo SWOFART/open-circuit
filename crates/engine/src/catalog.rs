@@ -42,6 +42,7 @@ pub enum ComponentTypeId {
     RelayPulseOff,
     RelayOnOffDelay,
     RelayFlasher,
+    RelayStarDelta,
     Fuse,
     PmdcMotor,
     Voltmeter,
@@ -155,6 +156,14 @@ pub enum PinId {
     TimerNc1,
     #[serde(rename = "nc2")]
     TimerNc2,
+    #[serde(rename = "star1")]
+    Star1,
+    #[serde(rename = "star2")]
+    Star2,
+    #[serde(rename = "delta1")]
+    Delta1,
+    #[serde(rename = "delta2")]
+    Delta2,
     /// The star point inside a three-terminal motor: an Engine node with no position, in no
     /// catalog or geometry envelope (docs/contracts/three-terminal-induction-motor.md section 2).
     StarPoint,
@@ -200,6 +209,10 @@ impl PinId {
             Self::TimerNc1 => "nc1",
             Self::Nc1 => "nc_1",
             Self::TimerNc2 => "nc2",
+            Self::Star1 => "star1",
+            Self::Star2 => "star2",
+            Self::Delta1 => "delta1",
+            Self::Delta2 => "delta2",
             Self::Nc2 => "nc_2",
             Self::U1 => "u1",
             Self::U2 => "u2",
@@ -268,6 +281,8 @@ pub enum ParameterId {
     OnSeconds,
     OffSeconds,
     StartWithPulse,
+    StarSeconds,
+    ChangeoverSeconds,
     InitialPosition,
     ThresholdVolts,
     EnableVolts,
@@ -1079,6 +1094,34 @@ fn flasher_relay_entry() -> ComponentCatalogEntry {
     entry
 }
 
+/// The star-delta relay has two make contacts in place of a make and a break contact.
+fn star_delta_relay_entry() -> ComponentCatalogEntry {
+    let mut entry = timed_relay_entry(
+        ComponentTypeId::RelayStarDelta,
+        "starDeltaRelay",
+        &[
+            (ParameterId::StarSeconds, 0.001, "star"),
+            (ParameterId::ChangeoverSeconds, 0.001, "changeover"),
+        ],
+    );
+    for pin in &mut entry.pins {
+        pin.id = match pin.id {
+            PinId::TimerNo1 => PinId::Star1,
+            PinId::TimerNo2 => PinId::Star2,
+            PinId::TimerNc1 => PinId::Delta1,
+            PinId::TimerNc2 => PinId::Delta2,
+            other => other,
+        };
+    }
+    for parameter in &mut entry.parameters {
+        if parameter.id == ParameterId::ChangeoverSeconds {
+            parameter.default_value = 0.05;
+            parameter.maximum_value = Some(10.0);
+        }
+    }
+    entry
+}
+
 /// Returns the authoritative Engine catalog. Values use SI units.
 /// Default inductance of the separate control coil (`control_coil`).
 pub const SEPARATE_COIL_INDUCTANCE_HENRIES: f64 = 0.5;
@@ -1656,6 +1699,7 @@ pub fn component_catalog() -> ComponentCatalog {
                 ],
             ),
             flasher_relay_entry(),
+            star_delta_relay_entry(),
             ComponentCatalogEntry {
                 type_id: ComponentTypeId::Contactor,
                 display_name_key: "component.contactor.name".to_owned(),

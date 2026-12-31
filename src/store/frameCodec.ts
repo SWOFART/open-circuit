@@ -248,6 +248,15 @@ export function decodeFrame(buffer: ArrayBuffer): ResultSnapshot {
         outputOn: (value & 2) !== 0,
         timing: (value & 4) !== 0,
       });
+    } else if (kind === 26 && value <= 15 && (value & 0b1010) !== 0b1010) {
+      states.push({
+        ...common,
+        kind: "relayStarDelta",
+        energized: (value & 1) !== 0,
+        starOn: (value & 2) !== 0,
+        timing: (value & 4) !== 0,
+        deltaOn: (value & 8) !== 0,
+      });
     } else if (kind >= 12 && kind <= 21) {
       // Kinds 12 to 21 have zero flags and no transition time (stage-14-more-parts.md).
       const state = stage14State(kind, value, common.componentId);

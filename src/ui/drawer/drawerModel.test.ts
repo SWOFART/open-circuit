@@ -49,6 +49,7 @@ describe("the drawer list", () => {
       "relay_pulse_off",
       "relay_on_off_delay",
       "relay_flasher",
+      "relay_star_delta",
       "contactor",
       "control_coil",
       "driven_contact_no",
