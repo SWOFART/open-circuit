@@ -349,6 +349,34 @@ pub struct StarDeltaRelayParameters {
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export, export_to = "ControlOffDelayRelayParameters.ts")]
+pub struct ControlOffDelayRelayParameters {
+    pub coil_resistance_ohms: f64,
+    pub pickup_current_amps: f64,
+    pub dropout_current_amps: f64,
+    pub closed_resistance_ohms: f64,
+    pub delay_seconds: f64,
+    pub control_resistance_ohms: f64,
+    pub control_pickup_current_amps: f64,
+    pub control_dropout_current_amps: f64,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export, export_to = "ControlPulseRelayParameters.ts")]
+pub struct ControlPulseRelayParameters {
+    pub coil_resistance_ohms: f64,
+    pub pickup_current_amps: f64,
+    pub dropout_current_amps: f64,
+    pub closed_resistance_ohms: f64,
+    pub pulse_seconds: f64,
+    pub control_resistance_ohms: f64,
+    pub control_pickup_current_amps: f64,
+    pub control_dropout_current_amps: f64,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[ts(export, export_to = "RelayParameters.ts")]
 pub struct RelayParameters {
     pub coil_resistance_ohms: f64,
@@ -1131,6 +1159,28 @@ pub enum ComponentSpec {
         mirrored: Option<bool>,
         parameters: StarDeltaRelayParameters,
     },
+    RelayControlOffDelay {
+        id: StableId,
+        position: GridPoint,
+        #[serde(rename = "rotationDeg")]
+        #[ts(type = "0 | 90 | 180 | 270")]
+        rotation_deg: u16,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        mirrored: Option<bool>,
+        parameters: ControlOffDelayRelayParameters,
+    },
+    RelayControlPulse {
+        id: StableId,
+        position: GridPoint,
+        #[serde(rename = "rotationDeg")]
+        #[ts(type = "0 | 90 | 180 | 270")]
+        rotation_deg: u16,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        mirrored: Option<bool>,
+        parameters: ControlPulseRelayParameters,
+    },
     RelaySpdt {
         id: StableId,
         position: GridPoint,
@@ -1434,6 +1484,8 @@ impl ComponentSpec {
                 | Self::RelayPulseOff { .. }
                 | Self::RelayOnOffDelay { .. }
                 | Self::RelayFlasher { .. }
+                | Self::RelayControlOffDelay { .. }
+                | Self::RelayControlPulse { .. }
         )
     }
 
@@ -1484,6 +1536,8 @@ impl ComponentSpec {
             | Self::RelayOnOffDelay { id, .. }
             | Self::RelayFlasher { id, .. }
             | Self::RelayStarDelta { id, .. }
+            | Self::RelayControlOffDelay { id, .. }
+            | Self::RelayControlPulse { id, .. }
             | Self::RelaySpdt { id, .. }
             | Self::Fuse { id, .. }
             | Self::PmdcMotor { id, .. }
@@ -1550,6 +1604,8 @@ impl ComponentSpec {
             | Self::RelayOnOffDelay { position, .. }
             | Self::RelayFlasher { position, .. }
             | Self::RelayStarDelta { position, .. }
+            | Self::RelayControlOffDelay { position, .. }
+            | Self::RelayControlPulse { position, .. }
             | Self::RelaySpdt { position, .. }
             | Self::Fuse { position, .. }
             | Self::PmdcMotor { position, .. }
@@ -1616,6 +1672,8 @@ impl ComponentSpec {
             | Self::RelayOnOffDelay { rotation_deg, .. }
             | Self::RelayFlasher { rotation_deg, .. }
             | Self::RelayStarDelta { rotation_deg, .. }
+            | Self::RelayControlOffDelay { rotation_deg, .. }
+            | Self::RelayControlPulse { rotation_deg, .. }
             | Self::RelaySpdt { rotation_deg, .. }
             | Self::Fuse { rotation_deg, .. }
             | Self::PmdcMotor { rotation_deg, .. }
@@ -1685,6 +1743,8 @@ impl ComponentSpec {
             | Self::RelayOnOffDelay { mirrored, .. }
             | Self::RelayFlasher { mirrored, .. }
             | Self::RelayStarDelta { mirrored, .. }
+            | Self::RelayControlOffDelay { mirrored, .. }
+            | Self::RelayControlPulse { mirrored, .. }
             | Self::RelaySpdt { mirrored, .. }
             | Self::Fuse { mirrored, .. }
             | Self::PmdcMotor { mirrored, .. }
@@ -1752,6 +1812,8 @@ impl ComponentSpec {
             Self::RelayOnOffDelay { .. } => ComponentTypeId::RelayOnOffDelay,
             Self::RelayFlasher { .. } => ComponentTypeId::RelayFlasher,
             Self::RelayStarDelta { .. } => ComponentTypeId::RelayStarDelta,
+            Self::RelayControlOffDelay { .. } => ComponentTypeId::RelayControlOffDelay,
+            Self::RelayControlPulse { .. } => ComponentTypeId::RelayControlPulse,
             Self::Fuse { .. } => ComponentTypeId::Fuse,
             Self::PmdcMotor { .. } => ComponentTypeId::PmdcMotor,
             Self::Voltmeter { .. } => ComponentTypeId::Voltmeter,
@@ -2261,6 +2323,68 @@ impl ComponentSpec {
                 ),
                 (ParameterId::PulseSeconds, parameters.pulse_seconds),
             ],
+            Self::RelayControlOffDelay { parameters, .. } => vec![
+                (
+                    ParameterId::CoilResistanceOhms,
+                    parameters.coil_resistance_ohms,
+                ),
+                (
+                    ParameterId::PickupCurrentAmps,
+                    parameters.pickup_current_amps,
+                ),
+                (
+                    ParameterId::DropoutCurrentAmps,
+                    parameters.dropout_current_amps,
+                ),
+                (
+                    ParameterId::ClosedResistanceOhms,
+                    parameters.closed_resistance_ohms,
+                ),
+                (ParameterId::DelaySeconds, parameters.delay_seconds),
+                (
+                    ParameterId::ControlResistanceOhms,
+                    parameters.control_resistance_ohms,
+                ),
+                (
+                    ParameterId::ControlPickupCurrentAmps,
+                    parameters.control_pickup_current_amps,
+                ),
+                (
+                    ParameterId::ControlDropoutCurrentAmps,
+                    parameters.control_dropout_current_amps,
+                ),
+            ],
+            Self::RelayControlPulse { parameters, .. } => vec![
+                (
+                    ParameterId::CoilResistanceOhms,
+                    parameters.coil_resistance_ohms,
+                ),
+                (
+                    ParameterId::PickupCurrentAmps,
+                    parameters.pickup_current_amps,
+                ),
+                (
+                    ParameterId::DropoutCurrentAmps,
+                    parameters.dropout_current_amps,
+                ),
+                (
+                    ParameterId::ClosedResistanceOhms,
+                    parameters.closed_resistance_ohms,
+                ),
+                (ParameterId::PulseSeconds, parameters.pulse_seconds),
+                (
+                    ParameterId::ControlResistanceOhms,
+                    parameters.control_resistance_ohms,
+                ),
+                (
+                    ParameterId::ControlPickupCurrentAmps,
+                    parameters.control_pickup_current_amps,
+                ),
+                (
+                    ParameterId::ControlDropoutCurrentAmps,
+                    parameters.control_dropout_current_amps,
+                ),
+            ],
             Self::RelayStarDelta { parameters, .. } => vec![
                 (
                     ParameterId::CoilResistanceOhms,
@@ -2613,6 +2737,8 @@ impl Schematic {
             | ComponentSpec::RelayOnOffDelay { rotation_deg, .. }
             | ComponentSpec::RelayFlasher { rotation_deg, .. }
             | ComponentSpec::RelayStarDelta { rotation_deg, .. }
+            | ComponentSpec::RelayControlOffDelay { rotation_deg, .. }
+            | ComponentSpec::RelayControlPulse { rotation_deg, .. }
             | ComponentSpec::RelaySpdt { rotation_deg, .. }
             | ComponentSpec::Fuse { rotation_deg, .. }
             | ComponentSpec::PmdcMotor { rotation_deg, .. }
@@ -2709,6 +2835,14 @@ impl Schematic {
                     parameters.dropout_current_amps,
                     parameters.pickup_current_amps,
                 )),
+                ComponentSpec::RelayControlOffDelay { parameters, .. } => Some((
+                    parameters.dropout_current_amps,
+                    parameters.pickup_current_amps,
+                )),
+                ComponentSpec::RelayControlPulse { parameters, .. } => Some((
+                    parameters.dropout_current_amps,
+                    parameters.pickup_current_amps,
+                )),
                 ComponentSpec::RelayStarDelta { parameters, .. } => Some((
                     parameters.dropout_current_amps,
                     parameters.pickup_current_amps,
@@ -2741,7 +2875,22 @@ impl Schematic {
                 )),
                 _ => None,
             };
-            if thresholds.is_some_and(|(dropout, pickup)| dropout >= pickup) {
+            let control_thresholds = match component {
+                ComponentSpec::RelayControlOffDelay { parameters, .. } => Some((
+                    parameters.control_dropout_current_amps,
+                    parameters.control_pickup_current_amps,
+                )),
+                ComponentSpec::RelayControlPulse { parameters, .. } => Some((
+                    parameters.control_dropout_current_amps,
+                    parameters.control_pickup_current_amps,
+                )),
+                _ => None,
+            };
+            if [thresholds, control_thresholds]
+                .into_iter()
+                .flatten()
+                .any(|(dropout, pickup)| dropout >= pickup)
+            {
                 diagnostics.push(Diagnostic::error(
                     DiagnosticCode::InvalidParameter,
                     vec![DiagnosticReference::Component {

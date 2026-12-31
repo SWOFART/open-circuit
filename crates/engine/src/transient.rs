@@ -197,6 +197,22 @@ impl CircuitStates {
                     delta_on: timer.delta_on,
                     last_transition_time_seconds,
                 },
+                DelayMode::ControlOffDelay => DeviceState::RelayControlOffDelay {
+                    component_id,
+                    energized,
+                    output_on,
+                    timing,
+                    control_on: timer.control_on,
+                    last_transition_time_seconds,
+                },
+                DelayMode::ControlPulse => DeviceState::RelayControlPulse {
+                    component_id,
+                    energized,
+                    output_on,
+                    timing,
+                    control_on: timer.control_on,
+                    last_transition_time_seconds,
+                },
                 DelayMode::On => DeviceState::RelayOnDelay {
                     component_id,
                     energized,
@@ -620,6 +636,8 @@ pub(super) fn circuit_states_from_results(
                     ComponentSpec::RelayPulseOn { .. } => DelayMode::PulseOn,
                     ComponentSpec::RelayPulseOff { .. } => DelayMode::PulseOff,
                     ComponentSpec::RelayStarDelta { .. } => DelayMode::StarDelta,
+                    ComponentSpec::RelayControlOffDelay { .. } => DelayMode::ControlOffDelay,
+                    ComponentSpec::RelayControlPulse { .. } => DelayMode::ControlPulse,
                     ComponentSpec::RelayFlasher { parameters, .. } => DelayMode::Flasher {
                         start_on: parameters.start_with_pulse == 1.0,
                     },
@@ -1147,28 +1165,36 @@ pub(super) fn settle_discrete_events(
                 .expect("timer coil result");
             if let Some(step) = timer_step.filter(|_| {
                 relay_changes.is_empty() && breaker_changes.is_empty() && pending_trips.is_empty()
-            }) && timer.sample(
-                *mode,
-                result.current_amps,
-                pickup_amps,
-                dropout_amps,
-                durations,
-                step,
-            ) {
-                timer_changes.push(id.clone());
+            }) {
+                if let Some((pickup, dropout)) = control_thresholds(component) {
+                    // The control branch current follows the coil voltage and current.
+                    timer.sample_control(result.extra_values[3].1, pickup, dropout);
+                }
+                if timer.sample(
+                    *mode,
+                    result.current_amps,
+                    pickup_amps,
+                    dropout_amps,
+                    durations,
+                    step,
+                ) {
+                    timer_changes.push(id.clone());
+                }
             }
             let step = timer_step.unwrap_or_else(|| {
                 (event_time_seconds / SIMULATION_TIMESTEP_SECONDS).floor() as u64
             });
             let elapsed = timer.elapsed_steps(step) as f64 * SIMULATION_TIMESTEP_SECONDS;
             let slots = crate::slots::component_slot_definitions(component);
-            result.extra_values.truncate(6);
+            // Every branch value comes before the elapsed time, which is the last slot.
+            let elapsed_slot = slots.len() - 1;
+            result.extra_values.truncate(elapsed_slot);
             for ((key, _), slot) in result.extra_values.iter_mut().zip(&slots) {
                 *key = slot.key(id.as_str());
             }
             result
                 .extra_values
-                .push((slots[6].key(id.as_str()), elapsed));
+                .push((slots[elapsed_slot].key(id.as_str()), elapsed));
         }
         // A converter is enabled while its DC input is at or above the enable voltage, judged on
         // the settled endpoint; a change is one output event.
@@ -1307,8 +1333,33 @@ fn timer_settings(component: &ComponentSpec) -> Option<(f64, f64, Durations)> {
                 off: delay_steps(parameters.changeover_seconds),
             },
         ),
+        ComponentSpec::RelayControlOffDelay { parameters, .. } => (
+            parameters.pickup_current_amps,
+            parameters.dropout_current_amps,
+            delay_steps(parameters.delay_seconds).into(),
+        ),
+        ComponentSpec::RelayControlPulse { parameters, .. } => (
+            parameters.pickup_current_amps,
+            parameters.dropout_current_amps,
+            delay_steps(parameters.pulse_seconds).into(),
+        ),
         _ => return None,
     })
+}
+
+/// The B1 thresholds of a relay with a control input.
+fn control_thresholds(component: &ComponentSpec) -> Option<(f64, f64)> {
+    match component {
+        ComponentSpec::RelayControlOffDelay { parameters, .. } => Some((
+            parameters.control_pickup_current_amps,
+            parameters.control_dropout_current_amps,
+        )),
+        ComponentSpec::RelayControlPulse { parameters, .. } => Some((
+            parameters.control_pickup_current_amps,
+            parameters.control_dropout_current_amps,
+        )),
+        _ => None,
+    }
 }
 
 fn discrete_state_vector(states: &CircuitStates, pending_trips: &[StableId]) -> Vec<(String, u8)> {
@@ -1327,7 +1378,8 @@ fn discrete_state_vector(states: &CircuitStates, pending_trips: &[StableId]) -> 
             id.as_str().to_owned(),
             u8::from(timer.output_on)
                 | (u8::from(timer.energized) << 1)
-                | (u8::from(timer.delta_on) << 2),
+                | (u8::from(timer.delta_on) << 2)
+                | (u8::from(timer.control_on) << 3),
         )
     }));
     vector.extend(
@@ -1672,6 +1724,7 @@ fn estimate_transient_rate_bound(
                     coil_resistance,
                     contact_resistance,
                     poles,
+                    control,
                     ..
                 } => {
                     add_laplacian(
@@ -1680,6 +1733,14 @@ fn estimate_transient_rate_bound(
                         variable2,
                         1.0 / coil_resistance,
                     )?;
+                    if let Some((terminals, resistance)) = control {
+                        add_laplacian(
+                            &mut conductance,
+                            root_to_variable.get(&sets.find(terminals.pin1)).copied(),
+                            root_to_variable.get(&sets.find(terminals.pin2)).copied(),
+                            1.0 / resistance,
+                        )?;
+                    }
                     for pole in poles {
                         let terminals = pole.terminals;
                         add_laplacian(

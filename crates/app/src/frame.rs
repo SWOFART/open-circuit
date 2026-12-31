@@ -300,6 +300,35 @@ fn encode_states(states: &[DeviceState], simulation_time: f64) -> Result<Vec<u8>
                 *last_transition_time_seconds,
                 false,
             ),
+            DeviceState::RelayControlOffDelay {
+                component_id,
+                energized,
+                output_on,
+                timing,
+                control_on,
+                last_transition_time_seconds,
+            }
+            | DeviceState::RelayControlPulse {
+                component_id,
+                energized,
+                output_on,
+                timing,
+                control_on,
+                last_transition_time_seconds,
+            } => (
+                component_id,
+                match state {
+                    DeviceState::RelayControlOffDelay { .. } => 27,
+                    DeviceState::RelayControlPulse { .. } => 28,
+                    _ => unreachable!("only the control input relays reach this arm"),
+                },
+                u8::from(*energized)
+                    | u8::from(*output_on) << 1
+                    | u8::from(*timing) << 2
+                    | u8::from(*control_on) << 3,
+                *last_transition_time_seconds,
+                false,
+            ),
             DeviceState::FrequencyConverter {
                 component_id,
                 enabled,
@@ -704,6 +733,22 @@ fn decode_states(
                 star_on: value & 2 != 0,
                 timing: value & 4 != 0,
                 delta_on: value & 8 != 0,
+                last_transition_time_seconds: transition,
+            },
+            (27, 0..=15) => DeviceState::RelayControlOffDelay {
+                component_id,
+                energized: value & 1 != 0,
+                output_on: value & 2 != 0,
+                timing: value & 4 != 0,
+                control_on: value & 8 != 0,
+                last_transition_time_seconds: transition,
+            },
+            (28, 0..=15) => DeviceState::RelayControlPulse {
+                component_id,
+                energized: value & 1 != 0,
+                output_on: value & 2 != 0,
+                timing: value & 4 != 0,
+                control_on: value & 8 != 0,
                 last_transition_time_seconds: transition,
             },
             (17, 0 | 1) => DeviceState::Led {

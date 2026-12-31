@@ -13,6 +13,10 @@ pub(crate) enum DelayMode {
     },
     /// Star, a changeover pause, then delta.
     StarDelta,
+    /// Off-delay started by the control signal of a supplied relay.
+    ControlOffDelay,
+    /// One pulse on each rising edge of the control signal.
+    ControlPulse,
 }
 
 /// Durations in public steps. A pulse is timed by `on`.
@@ -39,6 +43,10 @@ pub(crate) struct TimerState {
     pub(crate) output_on: bool,
     /// The second output of a star-delta relay, whose star output is `output_on`.
     pub(crate) delta_on: bool,
+    /// The control input detector of a relay with a B1 input.
+    pub(crate) control_on: bool,
+    /// Supply and control input both energized at the last sample.
+    signal: bool,
     pending_since: Option<u64>,
     pub(crate) transition_step: Option<u64>,
 }
@@ -50,6 +58,21 @@ impl TimerState {
 
     pub(crate) fn elapsed_steps(self, step: u64) -> u64 {
         self.pending_since.map_or(0, |start| step - start)
+    }
+
+    /// Sample the B1 detector, before `sample` on the same solution.
+    pub(crate) fn sample_control(
+        &mut self,
+        current_amps: f64,
+        pickup_amps: f64,
+        dropout_amps: f64,
+    ) {
+        let current = current_amps.abs();
+        self.control_on = if self.control_on {
+            current > dropout_amps
+        } else {
+            current >= pickup_amps
+        };
     }
 
     /// Apply a settled detector sample before checking the deadline at that same step.
@@ -73,6 +96,9 @@ impl TimerState {
         let durations = durations.into();
 
         let was_delta_on = self.delta_on;
+        let signal = energized && self.control_on;
+        let signal_rose = signal && !self.signal;
+        self.signal = signal;
         let next_output = match mode {
             DelayMode::On => self.delayed(durations.on, 0, step),
             DelayMode::Off => self.delayed(0, durations.off, step),
@@ -87,6 +113,14 @@ impl TimerState {
                 self.cycle(energized && !was_energized, start_on, durations, step)
             }
             DelayMode::StarDelta => self.star_delta(energized && !was_energized, durations, step),
+            DelayMode::ControlOffDelay => self.control_off_delay(durations.off, step),
+            DelayMode::ControlPulse => {
+                // A rising edge is ignored while the pulse runs.
+                let free = self
+                    .pending_since
+                    .is_none_or(|start| step - start >= durations.on);
+                self.pulse(energized, signal_rose && free, durations.on, step)
+            }
         };
         if next_output == self.output_on && self.delta_on == was_delta_on {
             return false;
@@ -160,6 +194,21 @@ impl TimerState {
             self.pending_since = None;
             self.delta_on = true;
         }
+        false
+    }
+
+    /// Closed with the control signal, then for `steps` after it ends. Losing the
+    /// supply opens the output at once.
+    fn control_off_delay(&mut self, steps: u64, step: u64) -> bool {
+        if !self.energized || self.signal || !self.output_on {
+            self.pending_since = None;
+            return self.signal;
+        }
+        let start = *self.pending_since.get_or_insert(step);
+        if step - start < steps {
+            return true;
+        }
+        self.pending_since = None;
         false
     }
 
@@ -260,6 +309,8 @@ mod tests {
                     start_on: case["settings"]["startWithPulse"] == 1,
                 },
                 "relay_star_delta" => DelayMode::StarDelta,
+                "relay_control_off_delay" => DelayMode::ControlOffDelay,
+                "relay_control_pulse" => DelayMode::ControlPulse,
                 _ => continue,
             };
             if !case["feedback"].is_null() {
@@ -271,18 +322,20 @@ mod tests {
                     .or_else(|| steps("onDelaySeconds"))
                     .or_else(|| steps("onSeconds"))
                     .or_else(|| steps("starSeconds"))
+                    .or_else(|| steps("delaySeconds"))
                     .unwrap(),
                 off: steps("offDelaySeconds")
                     .or_else(|| steps("offSeconds"))
                     .or_else(|| steps("changeoverSeconds"))
+                    .or_else(|| steps("delaySeconds"))
                     .unwrap_or(0),
             };
             for segment in case["segments"].as_array().unwrap() {
                 let level = |changes: &serde_json::Value, step: u64| {
                     changes
                         .as_array()
-                        .unwrap()
-                        .iter()
+                        .into_iter()
+                        .flatten()
                         .take_while(|change| change[0].as_u64().unwrap() <= step)
                         .last()
                         .is_some_and(|change| change[1].as_bool().unwrap())
@@ -295,6 +348,12 @@ mod tests {
                     } else {
                         0.0
                     };
+                    let control = if level(&segment["inputs"]["b1"], step) {
+                        0.01
+                    } else {
+                        0.0
+                    };
+                    timer.sample_control(control, 0.008, 0.004);
                     timer.sample(mode, current, 0.08, 0.04, durations, step);
                     let changes = &expected["changes"];
                     if mode == DelayMode::StarDelta {
@@ -331,6 +390,6 @@ mod tests {
             }
             checked += 1;
         }
-        assert!(checked > 20, "only {checked} cases matched");
+        assert!(checked > 40, "only {checked} cases matched");
     }
 }

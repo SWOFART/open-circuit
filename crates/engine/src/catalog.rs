@@ -43,6 +43,8 @@ pub enum ComponentTypeId {
     RelayOnOffDelay,
     RelayFlasher,
     RelayStarDelta,
+    RelayControlOffDelay,
+    RelayControlPulse,
     Fuse,
     PmdcMotor,
     Voltmeter,
@@ -164,6 +166,7 @@ pub enum PinId {
     Delta1,
     #[serde(rename = "delta2")]
     Delta2,
+    B1,
     /// The star point inside a three-terminal motor: an Engine node with no position, in no
     /// catalog or geometry envelope (docs/contracts/three-terminal-induction-motor.md section 2).
     StarPoint,
@@ -213,6 +216,7 @@ impl PinId {
             Self::Star2 => "star2",
             Self::Delta1 => "delta1",
             Self::Delta2 => "delta2",
+            Self::B1 => "b1",
             Self::Nc2 => "nc_2",
             Self::U1 => "u1",
             Self::U2 => "u2",
@@ -283,6 +287,9 @@ pub enum ParameterId {
     StartWithPulse,
     StarSeconds,
     ChangeoverSeconds,
+    ControlResistanceOhms,
+    ControlPickupCurrentAmps,
+    ControlDropoutCurrentAmps,
     InitialPosition,
     ThresholdVolts,
     EnableVolts,
@@ -1122,6 +1129,62 @@ fn star_delta_relay_entry() -> ComponentCatalogEntry {
     entry
 }
 
+/// A supplied relay with a second resistive input from B1 to A2.
+fn control_relay_entry(
+    type_id: ComponentTypeId,
+    name: &str,
+    duration: (ParameterId, f64, &str),
+) -> ComponentCatalogEntry {
+    let mut entry = timed_relay_entry(type_id, name, &[duration]);
+    entry.pins.push(PinDefinition {
+        id: PinId::B1,
+        role: PinRole::Positive,
+    });
+    for (id, unit, default_value, minimum_value, maximum_value, label) in [
+        (
+            ParameterId::ControlResistanceOhms,
+            Unit::Ohm,
+            2400.0,
+            1.0,
+            1e7,
+            "controlResistance",
+        ),
+        (
+            ParameterId::ControlPickupCurrentAmps,
+            Unit::Amp,
+            0.008,
+            1e-6,
+            100.0,
+            "controlPickupCurrent",
+        ),
+        (
+            ParameterId::ControlDropoutCurrentAmps,
+            Unit::Amp,
+            0.004,
+            0.0,
+            100.0,
+            "controlDropoutCurrent",
+        ),
+    ] {
+        entry.parameters.push(ParameterDefinition {
+            id,
+            unit,
+            default_value,
+            minimum_value: Some(minimum_value),
+            maximum_value: Some(maximum_value),
+            domain: if minimum_value > 0.0 {
+                NumericDomain::StrictlyPositive
+            } else {
+                NumericDomain::NonNegative
+            },
+            description_key: format!("component.timeRelay.{label}"),
+            optional: false,
+            initial_condition: false,
+        });
+    }
+    entry
+}
+
 /// Returns the authoritative Engine catalog. Values use SI units.
 /// Default inductance of the separate control coil (`control_coil`).
 pub const SEPARATE_COIL_INDUCTANCE_HENRIES: f64 = 0.5;
@@ -1700,6 +1763,16 @@ pub fn component_catalog() -> ComponentCatalog {
             ),
             flasher_relay_entry(),
             star_delta_relay_entry(),
+            control_relay_entry(
+                ComponentTypeId::RelayControlOffDelay,
+                "controlOffDelayRelay",
+                (ParameterId::DelaySeconds, 0.0, "delay"),
+            ),
+            control_relay_entry(
+                ComponentTypeId::RelayControlPulse,
+                "controlPulseRelay",
+                (ParameterId::PulseSeconds, 0.001, "pulse"),
+            ),
             ComponentCatalogEntry {
                 type_id: ComponentTypeId::Contactor,
                 display_name_key: "component.contactor.name".to_owned(),

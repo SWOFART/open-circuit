@@ -381,6 +381,53 @@ pub(crate) fn slot_definitions(type_id: ComponentTypeId) -> Vec<SlotDefinition> 
                 Unsigned,
             ),
         ],
+        ComponentTypeId::RelayControlOffDelay | ComponentTypeId::RelayControlPulse => vec![
+            slot(
+                Voltage,
+                Unit::Volt,
+                '/',
+                "coilVoltageVolts",
+                VoltagePin1MinusPin2,
+            ),
+            slot(Current, Unit::Amp, '/', "coilCurrentAmps", CurrentIntoPin1),
+            slot(
+                Voltage,
+                Unit::Volt,
+                '/',
+                "controlVoltageVolts",
+                VoltagePin1MinusPin2,
+            ),
+            slot(
+                Current,
+                Unit::Amp,
+                '/',
+                "controlCurrentAmps",
+                CurrentIntoPin1,
+            ),
+            slot(
+                Voltage,
+                Unit::Volt,
+                '/',
+                "noVoltageVolts",
+                VoltagePin1MinusPin2,
+            ),
+            slot(Current, Unit::Amp, '/', "noCurrentAmps", CurrentIntoPin1),
+            slot(
+                Voltage,
+                Unit::Volt,
+                '/',
+                "ncVoltageVolts",
+                VoltagePin1MinusPin2,
+            ),
+            slot(Current, Unit::Amp, '/', "ncCurrentAmps", CurrentIntoPin1),
+            slot(
+                ResultQuantity::ElapsedTime,
+                Unit::Second,
+                '/',
+                "timerElapsedSeconds",
+                Unsigned,
+            ),
+        ],
         ComponentTypeId::RelayStarDelta => vec![
             slot(
                 Voltage,

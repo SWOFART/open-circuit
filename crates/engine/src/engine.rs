@@ -283,6 +283,8 @@ enum DeviceModel {
         /// Two make contacts with their own outputs (star-delta) in place of a
         /// make and a break contact that follow one output.
         independent: bool,
+        /// The B1 input of a relay with a control input: B1 to A2 and its resistance.
+        control: Option<(Terminals, f64)>,
     },
     Contactor {
         coil_resistance_ohms: f64,
@@ -2177,10 +2179,16 @@ fn device_adjacency(
                 }
             }
             DeviceModel::TimeRelay {
-                poles, independent, ..
+                poles,
+                independent,
+                control,
+                ..
             } => {
                 if coils_conduct {
                     connect(spec.terminals.pin1, spec.terminals.pin2);
+                    if let Some((terminals, _)) = control {
+                        connect(terminals.pin1, terminals.pin2);
+                    }
                 }
                 let (poles, active) = time_relay_contacts(spec, mode, poles, independent);
                 for terminals in (LinkedContacts {
@@ -2578,6 +2586,8 @@ fn build_device_specs(
                 | ComponentSpec::RelayOnOffDelay { .. }
                 | ComponentSpec::RelayFlasher { .. }
                 | ComponentSpec::RelayStarDelta { .. }
+                | ComponentSpec::RelayControlOffDelay { .. }
+                | ComponentSpec::RelayControlPulse { .. }
         ) {
             (PinId::A1, PinId::A2)
         } else if component.is_driven_contact() {
@@ -3178,7 +3188,9 @@ fn build_device_specs(
             | ComponentSpec::RelayPulseOff { .. }
             | ComponentSpec::RelayOnOffDelay { .. }
             | ComponentSpec::RelayFlasher { .. }
-            | ComponentSpec::RelayStarDelta { .. } => {
+            | ComponentSpec::RelayStarDelta { .. }
+            | ComponentSpec::RelayControlOffDelay { .. }
+            | ComponentSpec::RelayControlPulse { .. } => {
                 let (coil_resistance, contact_resistance) = match component {
                     ComponentSpec::RelayOnDelay { parameters, .. }
                     | ComponentSpec::RelayOffDelay { parameters, .. } => (
@@ -3187,6 +3199,14 @@ fn build_device_specs(
                     ),
                     ComponentSpec::RelayPulseOn { parameters, .. }
                     | ComponentSpec::RelayPulseOff { parameters, .. } => (
+                        parameters.coil_resistance_ohms,
+                        parameters.closed_resistance_ohms,
+                    ),
+                    ComponentSpec::RelayControlOffDelay { parameters, .. } => (
+                        parameters.coil_resistance_ohms,
+                        parameters.closed_resistance_ohms,
+                    ),
+                    ComponentSpec::RelayControlPulse { parameters, .. } => (
                         parameters.coil_resistance_ohms,
                         parameters.closed_resistance_ohms,
                     ),
@@ -3235,11 +3255,38 @@ fn build_device_specs(
                     ));
                     continue;
                 };
+                let control_resistance = match component {
+                    ComponentSpec::RelayControlOffDelay { parameters, .. } => {
+                        Some(parameters.control_resistance_ohms)
+                    }
+                    ComponentSpec::RelayControlPulse { parameters, .. } => {
+                        Some(parameters.control_resistance_ohms)
+                    }
+                    _ => None,
+                };
+                let control = match control_resistance {
+                    None => None,
+                    Some(resistance) => {
+                        let group = PinGroup {
+                            id: "control",
+                            pins: [PinId::B1, PinId::A2],
+                        };
+                        let Some(terminals) = group.resolve(node_for_pin) else {
+                            diagnostics.push(component_diagnostic(
+                                DiagnosticCode::InvalidGeometry,
+                                component.id(),
+                            ));
+                            continue;
+                        };
+                        Some((terminals, resistance))
+                    }
+                };
                 DeviceModel::TimeRelay {
                     coil_resistance,
                     contact_resistance,
                     poles,
                     independent,
+                    control,
                 }
             }
             ComponentSpec::Contactor { .. } | ComponentSpec::ContactorThreePole { .. } => {
@@ -4069,9 +4116,10 @@ fn make_device(
             contact_resistance,
             poles,
             independent,
+            control,
         } => {
             let (poles, active) = time_relay_contacts(spec, mode, poles, independent);
-            Box::new(ContactorDevice::new(
+            let device = ContactorDevice::new(
                 spec.component_id.clone(),
                 spec.terminals,
                 ContactorPoles::Auxiliaries(poles),
@@ -4086,7 +4134,11 @@ fn make_device(
                 None,
                 RelayCoilMode::OperatingPoint,
                 None,
-            ))
+            );
+            Box::new(match control {
+                Some((terminals, resistance)) => device.with_control(terminals, resistance),
+                None => device,
+            })
         }
         DeviceModel::Contactor {
             coil_resistance_ohms,
@@ -5027,6 +5079,8 @@ pub(crate) fn update_parameter(
         | ComponentSpec::RelayOnOffDelay { .. }
         | ComponentSpec::RelayFlasher { .. }
         | ComponentSpec::RelayStarDelta { .. }
+        | ComponentSpec::RelayControlOffDelay { .. }
+        | ComponentSpec::RelayControlPulse { .. }
         | ComponentSpec::LimitSwitch { .. }
         | ComponentSpec::EmergencyStop { .. }
         | ComponentSpec::SelectorSwitch { .. }

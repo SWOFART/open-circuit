@@ -314,6 +314,29 @@ describe("refusing corrupted frames", () => {
     }
   });
 
+  it("decodes the control input relays and rejects reserved bits", () => {
+    const fixture = new Uint8Array(fromHex(stateFrameFixture.hex));
+    const stateOffset = payloadOffset(11) + 16;
+    for (const [kind, name] of [
+      [27, "relayControlOffDelay"],
+      [28, "relayControlPulse"],
+    ] as const) {
+      const bytes = fixture.slice();
+      bytes[stateOffset + 16] = kind;
+      bytes[stateOffset + 17] = 13;
+      bytes[stateOffset + 18] = 0;
+      expect(decodeFrame(bytes.buffer).states?.[0]).toMatchObject({
+        kind: name,
+        energized: true,
+        outputOn: false,
+        timing: true,
+        controlOn: true,
+      });
+      bytes[stateOffset + 17] = 16;
+      decodingFails(bytes, /unknown kind or value/);
+    }
+  });
+
   it("decodes timer flags in the state value and rejects reserved bits", () => {
     const bytes = new Uint8Array(fromHex(stage6FrameFixture.hex));
     const offset = payloadOffset(9) + 16 + 64;

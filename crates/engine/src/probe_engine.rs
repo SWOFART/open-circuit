@@ -377,6 +377,18 @@ impl CompiledRun {
                 ("noCurrentAmps", TimerNo1, TimerNo2),
                 ("ncCurrentAmps", TimerNc1, TimerNc2),
             ]),
+            RelayControlOffDelay => branches(&[
+                ("coilCurrentAmps", A1, A2),
+                ("controlCurrentAmps", B1, A2),
+                ("noCurrentAmps", TimerNo1, TimerNo2),
+                ("ncCurrentAmps", TimerNc1, TimerNc2),
+            ]),
+            RelayControlPulse => branches(&[
+                ("coilCurrentAmps", A1, A2),
+                ("controlCurrentAmps", B1, A2),
+                ("noCurrentAmps", TimerNo1, TimerNo2),
+                ("ncCurrentAmps", TimerNc1, TimerNc2),
+            ]),
             RelayStarDelta => branches(&[
                 ("coilCurrentAmps", A1, A2),
                 ("starCurrentAmps", Star1, Star2),
