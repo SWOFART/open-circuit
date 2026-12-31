@@ -61,6 +61,7 @@ import {
   valveSymbol,
 } from "./loads";
 import {
+  flasherRelaySymbol,
   offDelayRelaySymbol,
   onDelayRelaySymbol,
   onOffDelayRelaySymbol,
@@ -135,6 +136,7 @@ export const symbols: SymbolRegistry = {
   relay_pulse_on: pulseOnRelaySymbol,
   relay_pulse_off: pulseOffRelaySymbol,
   relay_on_off_delay: onOffDelayRelaySymbol,
+  relay_flasher: flasherRelaySymbol,
   fuse: fuseSymbol,
   pmdc_motor: pmdcMotorSymbol,
   contactor_three_pole: contactorThreePoleSymbol,

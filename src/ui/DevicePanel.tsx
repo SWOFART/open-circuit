@@ -28,6 +28,7 @@ const TIME_RELAY_PANEL = {
   relay_pulse_on: ["relayPulseOn", "component.pulseOnRelay.name"],
   relay_pulse_off: ["relayPulseOff", "component.pulseOffRelay.name"],
   relay_on_off_delay: ["relayOnOffDelay", "component.onOffDelayRelay.name"],
+  relay_flasher: ["relayFlasher", "component.flasherRelay.name"],
 } as const;
 
 /** The Stage 4 and Stage 6 devices this panel reports on. */
@@ -44,6 +45,7 @@ const DEVICE_TYPES: ReadonlySet<ComponentSpec["typeId"]> = new Set([
   "relay_pulse_on",
   "relay_pulse_off",
   "relay_on_off_delay",
+  "relay_flasher",
   "lamp",
   "indicator",
   "solenoid",
@@ -474,7 +476,8 @@ function describe(
     case "relay_off_delay":
     case "relay_pulse_on":
     case "relay_pulse_off":
-    case "relay_on_off_delay": {
+    case "relay_on_off_delay":
+    case "relay_flasher": {
       const [kind, nameKey] = TIME_RELAY_PANEL[component.typeId];
       const state = stateOf(snapshot, id, kind);
       const timer =
@@ -482,7 +485,8 @@ function describe(
         state?.kind === "relayOffDelay" ||
         state?.kind === "relayPulseOn" ||
         state?.kind === "relayPulseOff" ||
-        state?.kind === "relayOnOffDelay"
+        state?.kind === "relayOnOffDelay" ||
+        state?.kind === "relayFlasher"
           ? state
           : undefined;
       return {
@@ -501,10 +505,12 @@ function describe(
             ? [
                 {
                   name:
-                    component.typeId === "relay_pulse_on" ||
-                    component.typeId === "relay_pulse_off"
-                      ? "Elapsed pulse"
-                      : "Elapsed delay",
+                    component.typeId === "relay_flasher"
+                      ? "Elapsed phase"
+                      : component.typeId === "relay_pulse_on" ||
+                          component.typeId === "relay_pulse_off"
+                        ? "Elapsed pulse"
+                        : "Elapsed delay",
                   value: show(`${id}/timerElapsedSeconds`, "second"),
                 },
               ]

@@ -7,9 +7,14 @@ pub(crate) enum DelayMode {
     OnOff,
     PulseOn,
     PulseOff,
+    /// Alternating phases, closed first when `start_on`.
+    Flasher {
+        start_on: bool,
+    },
 }
 
 /// Durations in public steps. A pulse is timed by `on`.
+/// A flasher stays closed for `on` and open for `off`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) struct Durations {
     pub(crate) on: u64,
@@ -72,6 +77,9 @@ impl TimerState {
             DelayMode::PulseOff => {
                 self.pulse(!energized, was_energized && !energized, durations.on, step)
             }
+            DelayMode::Flasher { start_on } => {
+                self.cycle(energized && !was_energized, start_on, durations, step)
+            }
         };
         if next_output == self.output_on {
             return false;
@@ -94,6 +102,31 @@ impl TimerState {
         }
         self.pending_since = None;
         self.energized
+    }
+
+    /// Each phase starts on the step where the previous one ended, so periods do not drift.
+    fn cycle(&mut self, rose: bool, start_on: bool, durations: Durations, step: u64) -> bool {
+        if !self.energized {
+            self.pending_since = None;
+            return false;
+        }
+        if rose {
+            self.pending_since = Some(step);
+            return start_on;
+        }
+        let phase = if self.output_on {
+            durations.on
+        } else {
+            durations.off
+        };
+        if self
+            .pending_since
+            .is_some_and(|start| step - start >= phase)
+        {
+            self.pending_since = Some(step);
+            return !self.output_on;
+        }
+        self.output_on
     }
 
     /// The output is on exactly while a pulse runs. Losing `allowed` ends it.
@@ -189,6 +222,9 @@ mod tests {
                 "relay_pulse_on" => DelayMode::PulseOn,
                 "relay_pulse_off" => DelayMode::PulseOff,
                 "relay_on_off_delay" => DelayMode::OnOff,
+                "relay_flasher" => DelayMode::Flasher {
+                    start_on: case["settings"]["startWithPulse"] == 1,
+                },
                 _ => continue,
             };
             if !case["feedback"].is_null() {
@@ -198,8 +234,11 @@ mod tests {
             let durations = Durations {
                 on: steps("pulseSeconds")
                     .or_else(|| steps("onDelaySeconds"))
+                    .or_else(|| steps("onSeconds"))
                     .unwrap(),
-                off: steps("offDelaySeconds").unwrap_or(0),
+                off: steps("offDelaySeconds")
+                    .or_else(|| steps("offSeconds"))
+                    .unwrap_or(0),
             };
             for segment in case["segments"].as_array().unwrap() {
                 let level = |changes: &serde_json::Value, step: u64| {

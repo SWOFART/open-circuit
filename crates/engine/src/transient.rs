@@ -210,6 +210,13 @@ impl CircuitStates {
                     timing,
                     last_transition_time_seconds,
                 },
+                DelayMode::Flasher { .. } => DeviceState::RelayFlasher {
+                    component_id,
+                    energized,
+                    output_on,
+                    timing,
+                    last_transition_time_seconds,
+                },
                 DelayMode::PulseOn => DeviceState::RelayPulseOn {
                     component_id,
                     energized,
@@ -604,6 +611,9 @@ pub(super) fn circuit_states_from_results(
                     ComponentSpec::RelayOnOffDelay { .. } => DelayMode::OnOff,
                     ComponentSpec::RelayPulseOn { .. } => DelayMode::PulseOn,
                     ComponentSpec::RelayPulseOff { .. } => DelayMode::PulseOff,
+                    ComponentSpec::RelayFlasher { parameters, .. } => DelayMode::Flasher {
+                        start_on: parameters.start_with_pulse == 1.0,
+                    },
                     _ => return None,
                 };
                 let id = component.id();
@@ -1270,6 +1280,14 @@ fn timer_settings(component: &ComponentSpec) -> Option<(f64, f64, Durations)> {
             Durations {
                 on: delay_steps(parameters.on_delay_seconds),
                 off: delay_steps(parameters.off_delay_seconds),
+            },
+        ),
+        ComponentSpec::RelayFlasher { parameters, .. } => (
+            parameters.pickup_current_amps,
+            parameters.dropout_current_amps,
+            Durations {
+                on: delay_steps(parameters.on_seconds),
+                off: delay_steps(parameters.off_seconds),
             },
         ),
         _ => return None,

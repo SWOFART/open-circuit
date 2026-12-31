@@ -22,12 +22,14 @@ const TIME_RELAY_KINDS = new Map<
   | "relayPulseOn"
   | "relayPulseOff"
   | "relayOnOffDelay"
+  | "relayFlasher"
 >([
   [6, "relayOnDelay"],
   [7, "relayOffDelay"],
   [22, "relayPulseOn"],
   [23, "relayPulseOff"],
   [24, "relayOnOffDelay"],
+  [25, "relayFlasher"],
 ]);
 
 export class FrameDecodeError extends Error {

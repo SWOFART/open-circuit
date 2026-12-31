@@ -347,7 +347,8 @@ pub(crate) fn slot_definitions(type_id: ComponentTypeId) -> Vec<SlotDefinition> 
         | ComponentTypeId::RelayOffDelay
         | ComponentTypeId::RelayPulseOn
         | ComponentTypeId::RelayPulseOff
-        | ComponentTypeId::RelayOnOffDelay => vec![
+        | ComponentTypeId::RelayOnOffDelay
+        | ComponentTypeId::RelayFlasher => vec![
             slot(
                 Voltage,
                 Unit::Volt,

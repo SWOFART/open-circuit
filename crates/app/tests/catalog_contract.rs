@@ -92,6 +92,7 @@ fn parts_are_assigned_to_the_categories_of_the_stage_11_contract() {
         (RelayPulseOn, CategoryId::Switching),
         (RelayPulseOff, CategoryId::Switching),
         (RelayOnOffDelay, CategoryId::Switching),
+        (RelayFlasher, CategoryId::Switching),
         (LimitSwitch, CategoryId::Switching),
         (EmergencyStop, CategoryId::Switching),
         (SelectorSwitch, CategoryId::Switching),

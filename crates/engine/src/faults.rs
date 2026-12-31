@@ -133,6 +133,7 @@ pub fn supported_fault_kinds(type_id: ComponentTypeId) -> &'static [FaultKind] {
         | ComponentTypeId::RelayPulseOn
         | ComponentTypeId::RelayPulseOff
         | ComponentTypeId::RelayOnOffDelay
+        | ComponentTypeId::RelayFlasher
         | ComponentTypeId::ControlCoil
         | ComponentTypeId::DrivenContactNo
         | ComponentTypeId::DrivenContactNc

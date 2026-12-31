@@ -2574,6 +2574,7 @@ fn build_device_specs(
                 | ComponentSpec::RelayPulseOn { .. }
                 | ComponentSpec::RelayPulseOff { .. }
                 | ComponentSpec::RelayOnOffDelay { .. }
+                | ComponentSpec::RelayFlasher { .. }
         ) {
             (PinId::A1, PinId::A2)
         } else if component.is_driven_contact() {
@@ -3172,7 +3173,8 @@ fn build_device_specs(
             | ComponentSpec::RelayOffDelay { .. }
             | ComponentSpec::RelayPulseOn { .. }
             | ComponentSpec::RelayPulseOff { .. }
-            | ComponentSpec::RelayOnOffDelay { .. } => {
+            | ComponentSpec::RelayOnOffDelay { .. }
+            | ComponentSpec::RelayFlasher { .. } => {
                 let (coil_resistance, contact_resistance) = match component {
                     ComponentSpec::RelayOnDelay { parameters, .. }
                     | ComponentSpec::RelayOffDelay { parameters, .. } => (
@@ -3181,6 +3183,10 @@ fn build_device_specs(
                     ),
                     ComponentSpec::RelayPulseOn { parameters, .. }
                     | ComponentSpec::RelayPulseOff { parameters, .. } => (
+                        parameters.coil_resistance_ohms,
+                        parameters.closed_resistance_ohms,
+                    ),
+                    ComponentSpec::RelayFlasher { parameters, .. } => (
                         parameters.coil_resistance_ohms,
                         parameters.closed_resistance_ohms,
                     ),
@@ -4979,6 +4985,7 @@ pub(crate) fn update_parameter(
         | ComponentSpec::RelayPulseOn { .. }
         | ComponentSpec::RelayPulseOff { .. }
         | ComponentSpec::RelayOnOffDelay { .. }
+        | ComponentSpec::RelayFlasher { .. }
         | ComponentSpec::LimitSwitch { .. }
         | ComponentSpec::EmergencyStop { .. }
         | ComponentSpec::SelectorSwitch { .. }

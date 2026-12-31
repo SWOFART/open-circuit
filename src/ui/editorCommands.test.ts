@@ -483,6 +483,7 @@ describe("which edits of devices with explicit live-update limits are live", () 
     relay_pulse_on: [],
     relay_pulse_off: [],
     relay_on_off_delay: [],
+    relay_flasher: [],
     limit_switch: [],
     emergency_stop: [],
     selector_switch: [],

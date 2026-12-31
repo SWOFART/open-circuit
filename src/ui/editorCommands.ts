@@ -89,6 +89,7 @@ const LIVE_PARAMETERS_BY_TYPE: Readonly<
   relay_pulse_on: [],
   relay_pulse_off: [],
   relay_on_off_delay: [],
+  relay_flasher: [],
 };
 
 /**

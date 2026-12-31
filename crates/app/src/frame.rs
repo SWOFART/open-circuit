@@ -260,6 +260,13 @@ fn encode_states(states: &[DeviceState], simulation_time: f64) -> Result<Vec<u8>
                 output_on,
                 timing,
                 last_transition_time_seconds,
+            }
+            | DeviceState::RelayFlasher {
+                component_id,
+                energized,
+                output_on,
+                timing,
+                last_transition_time_seconds,
             } => (
                 component_id,
                 match state {
@@ -267,7 +274,8 @@ fn encode_states(states: &[DeviceState], simulation_time: f64) -> Result<Vec<u8>
                     DeviceState::RelayOffDelay { .. } => 7,
                     DeviceState::RelayPulseOn { .. } => 22,
                     DeviceState::RelayPulseOff { .. } => 23,
-                    _ => 24,
+                    DeviceState::RelayOnOffDelay { .. } => 24,
+                    _ => 25,
                 },
                 u8::from(*energized) | u8::from(*output_on) << 1 | u8::from(*timing) << 2,
                 *last_transition_time_seconds,
@@ -658,6 +666,13 @@ fn decode_states(
                 last_transition_time_seconds: transition,
             },
             (24, 0..=7) => DeviceState::RelayOnOffDelay {
+                component_id,
+                energized: value & 1 != 0,
+                output_on: value & 2 != 0,
+                timing: value & 4 != 0,
+                last_transition_time_seconds: transition,
+            },
+            (25, 0..=7) => DeviceState::RelayFlasher {
                 component_id,
                 energized: value & 1 != 0,
                 output_on: value & 2 != 0,
