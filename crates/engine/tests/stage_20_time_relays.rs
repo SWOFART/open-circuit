@@ -1,4 +1,4 @@
-//! Stage 20 pulse and combined delay relays through the public Engine.
+//! Stage 20 time relays through the public Engine.
 
 use open_circuit_engine::{
     AdvanceRequest, CompileRequest, CompileResult, DeviceState, DiagnosticCode, Engine,
@@ -104,6 +104,9 @@ fn output(states: &[DeviceState]) -> Output {
             }
             | DeviceState::RelayOnOffDelay {
                 output_on, timing, ..
+            }
+            | DeviceState::RelayFlasher {
+                output_on, timing, ..
             } => Some(Output {
                 on: *output_on,
                 timing: *timing,
@@ -133,7 +136,13 @@ fn fixtures() -> serde_json::Map<String, Value> {
 
 fn new_type(case: &Value) -> Option<&str> {
     case["type"].as_str().filter(|type_id| {
-        ["relay_pulse_on", "relay_pulse_off", "relay_on_off_delay"].contains(type_id)
+        [
+            "relay_pulse_on",
+            "relay_pulse_off",
+            "relay_on_off_delay",
+            "relay_flasher",
+        ]
+        .contains(type_id)
     })
 }
 
@@ -258,7 +267,7 @@ fn own_contact_feedback_matches_the_fixtures() {
             );
         }
     }
-    assert_eq!(checked, 6);
+    assert_eq!(checked, 8);
 }
 
 #[test]
@@ -314,6 +323,10 @@ fn drawn_contacts_follow_single_output_time_relays() {
             "relay_on_off_delay",
             json!({"onDelaySeconds": 0.003, "offDelaySeconds": 0.003}),
         ),
+        (
+            "relay_flasher",
+            json!({"onSeconds": 0.01, "offSeconds": 0.01, "startWithPulse": 1}),
+        ),
     ];
     for (type_id, settings) in relays {
         for contact_type in [
@@ -338,7 +351,7 @@ fn drawn_contacts_follow_single_output_time_relays() {
                 panic!("{type_id}/{contact_type}: {compiled:?}");
             };
             let mut states = initial_snapshot.states;
-            for step in 0..=6 {
+            for step in 0..=25 {
                 if step > 0 {
                     states = engine
                         .advance(AdvanceRequest {
@@ -372,6 +385,11 @@ fn drawn_contacts_follow_single_output_time_relays() {
                             ..
                         }
                         | DeviceState::RelayOnOffDelay {
+                            output_on,
+                            last_transition_time_seconds,
+                            ..
+                        }
+                        | DeviceState::RelayFlasher {
                             output_on,
                             last_transition_time_seconds,
                             ..
@@ -424,4 +442,29 @@ fn a_contact_cannot_name_a_part_without_a_single_output() {
             .iter()
             .any(|diagnostic| diagnostic.code == DiagnosticCode::InvalidParameter)
     );
+}
+
+#[test]
+fn a_flasher_phase_below_the_minimum_is_an_invalid_parameter() {
+    for (name, value) in [
+        ("onSeconds", 0.009),
+        ("offSeconds", 0.009),
+        ("onSeconds", 3601.0),
+        ("startWithPulse", 0.5),
+        ("startWithPulse", 2.0),
+    ] {
+        let mut settings = json!({"onSeconds": 0.01, "offSeconds": 0.01, "startWithPulse": 1});
+        settings[name] = json!(value);
+        let result =
+            Engine::default().compile(request("relay_flasher", &settings, 24.0, false, None));
+        let CompileResult::Failure { diagnostics, .. } = result else {
+            panic!("{name}={value} must be refused: {result:?}");
+        };
+        assert!(
+            diagnostics
+                .iter()
+                .any(|diagnostic| diagnostic.code == DiagnosticCode::InvalidParameter),
+            "{name}={value}: {diagnostics:?}"
+        );
+    }
 }

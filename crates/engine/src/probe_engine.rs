@@ -371,13 +371,12 @@ impl CompiledRun {
                 ("no/current", No1, No2),
                 ("nc/current", Nc1, Nc2),
             ]),
-            RelayOnDelay | RelayOffDelay | RelayPulseOn | RelayPulseOff | RelayOnOffDelay => {
-                branches(&[
-                    ("coilCurrentAmps", A1, A2),
-                    ("noCurrentAmps", TimerNo1, TimerNo2),
-                    ("ncCurrentAmps", TimerNc1, TimerNc2),
-                ])
-            }
+            RelayOnDelay | RelayOffDelay | RelayPulseOn | RelayPulseOff | RelayOnOffDelay
+            | RelayFlasher => branches(&[
+                ("coilCurrentAmps", A1, A2),
+                ("noCurrentAmps", TimerNo1, TimerNo2),
+                ("ncCurrentAmps", TimerNc1, TimerNc2),
+            ]),
             SelectorSwitch | SwitchChangeover | PushButtonChangeover => branches(&[
                 ("throw1CurrentAmps", Com, Throw1),
                 ("throw2CurrentAmps", Com, Throw2),

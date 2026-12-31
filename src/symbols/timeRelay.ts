@@ -9,11 +9,12 @@ type TimeRelayTypeId =
   | "relay_off_delay"
   | "relay_pulse_on"
   | "relay_pulse_off"
-  | "relay_on_off_delay";
+  | "relay_on_off_delay"
+  | "relay_flasher";
 
 type Points = readonly (readonly [number, number])[];
 
-/** The function mark inside the coil box. The pulse and combined marks are interim until issue 500. */
+/** The function mark inside the coil box. The pulse, combined and flasher marks are interim until issue 500. */
 const MARKS: Readonly<Record<TimeRelayTypeId, readonly Points[]>> = {
   relay_on_delay: [
     [
@@ -61,6 +62,20 @@ const MARKS: Readonly<Record<TimeRelayTypeId, readonly Points[]>> = {
       [0, -1.75],
     ],
   ],
+  relay_flasher: [
+    [
+      [-0.6, -1.75],
+      [-0.4, -1.75],
+      [-0.4, -2.3],
+      [-0.2, -2.3],
+      [-0.2, -1.75],
+      [0.2, -1.75],
+      [0.2, -2.3],
+      [0.4, -2.3],
+      [0.4, -1.75],
+      [0.6, -1.75],
+    ],
+  ],
 };
 
 function symbol(typeId: TimeRelayTypeId): SymbolDefinition {
@@ -72,7 +87,8 @@ function symbol(typeId: TimeRelayTypeId): SymbolDefinition {
         state?.kind === "relayOffDelay" ||
         state?.kind === "relayPulseOn" ||
         state?.kind === "relayPulseOff" ||
-        state?.kind === "relayOnOffDelay") &&
+        state?.kind === "relayOnOffDelay" ||
+        state?.kind === "relayFlasher") &&
       state.outputOn;
     return [
       line([
@@ -131,3 +147,4 @@ export const offDelayRelaySymbol = symbol("relay_off_delay");
 export const pulseOnRelaySymbol = symbol("relay_pulse_on");
 export const pulseOffRelaySymbol = symbol("relay_pulse_off");
 export const onOffDelayRelaySymbol = symbol("relay_on_off_delay");
+export const flasherRelaySymbol = symbol("relay_flasher");

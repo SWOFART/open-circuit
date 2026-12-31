@@ -29,6 +29,7 @@ const PREFIXES: Readonly<Record<ComponentTypeId, string>> = {
   relay_pulse_on: "K",
   relay_pulse_off: "K",
   relay_on_off_delay: "K",
+  relay_flasher: "K",
   lamp: "P",
   indicator: "P",
   solenoid: "M",

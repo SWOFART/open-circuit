@@ -41,6 +41,7 @@ pub enum ComponentTypeId {
     RelayPulseOn,
     RelayPulseOff,
     RelayOnOffDelay,
+    RelayFlasher,
     Fuse,
     PmdcMotor,
     Voltmeter,
@@ -264,6 +265,9 @@ pub enum ParameterId {
     PulseSeconds,
     OnDelaySeconds,
     OffDelaySeconds,
+    OnSeconds,
+    OffSeconds,
+    StartWithPulse,
     InitialPosition,
     ThresholdVolts,
     EnableVolts,
@@ -1044,6 +1048,37 @@ fn timed_relay_entry(
     }
 }
 
+fn flasher_relay_entry() -> ComponentCatalogEntry {
+    let mut entry = timed_relay_entry(
+        ComponentTypeId::RelayFlasher,
+        "flasherRelay",
+        &[
+            (ParameterId::OnSeconds, 0.01, "onPhase"),
+            (ParameterId::OffSeconds, 0.01, "offPhase"),
+        ],
+    );
+    for parameter in &mut entry.parameters {
+        if matches!(
+            parameter.id,
+            ParameterId::OnSeconds | ParameterId::OffSeconds
+        ) {
+            parameter.default_value = 0.5;
+        }
+    }
+    entry.parameters.push(ParameterDefinition {
+        id: ParameterId::StartWithPulse,
+        unit: Unit::Dimensionless,
+        default_value: 1.0,
+        minimum_value: None,
+        maximum_value: None,
+        domain: NumericDomain::ZeroOrOne,
+        description_key: "component.timeRelay.startWithPulse".into(),
+        optional: false,
+        initial_condition: false,
+    });
+    entry
+}
+
 /// Returns the authoritative Engine catalog. Values use SI units.
 /// Default inductance of the separate control coil (`control_coil`).
 pub const SEPARATE_COIL_INDUCTANCE_HENRIES: f64 = 0.5;
@@ -1620,6 +1655,7 @@ pub fn component_catalog() -> ComponentCatalog {
                     (ParameterId::OffDelaySeconds, 0.0, "offDelay"),
                 ],
             ),
+            flasher_relay_entry(),
             ComponentCatalogEntry {
                 type_id: ComponentTypeId::Contactor,
                 display_name_key: "component.contactor.name".to_owned(),

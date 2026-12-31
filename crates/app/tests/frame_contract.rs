@@ -398,7 +398,7 @@ fn the_conducting_flag_is_defined_only_for_switches_and_push_buttons() {
     unknown_bit[flags] = 4;
     assert_eq!(decode_frame(&unknown_bit), Err(FrameError::InvalidState));
     let mut unknown_kind = bytes;
-    unknown_kind[flags - 2] = 25;
+    unknown_kind[flags - 2] = 29;
     assert_eq!(decode_frame(&unknown_kind), Err(FrameError::InvalidState));
 }
 
@@ -441,6 +441,13 @@ fn time_relays_round_trip_and_reject_reserved_state_bits() {
             timing: true,
             last_transition_time_seconds: None,
         },
+        DeviceState::RelayFlasher {
+            component_id: StableId::parse("00000000-0000-4000-8000-000000000006").unwrap(),
+            energized: true,
+            output_on: true,
+            timing: false,
+            last_transition_time_seconds: None,
+        },
     ];
     let bytes = encode_frame(&frame).unwrap();
     assert_eq!(decode_frame(&bytes).unwrap(), frame);
@@ -450,6 +457,7 @@ fn time_relays_round_trip_and_reject_reserved_state_bits() {
     assert_eq!(&bytes[offset + 80..offset + 82], &[22, 7]);
     assert_eq!(&bytes[offset + 112..offset + 114], &[23, 6]);
     assert_eq!(&bytes[offset + 144..offset + 146], &[24, 5]);
+    assert_eq!(&bytes[offset + 176..offset + 178], &[25, 3]);
     let mut invalid = bytes;
     invalid[offset + 17] |= 8;
     assert_eq!(decode_frame(&invalid), Err(FrameError::InvalidState));

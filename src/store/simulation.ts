@@ -186,6 +186,7 @@ const STATE_KIND_OF_TYPE: Readonly<
   relay_pulse_on: "relayPulseOn",
   relay_pulse_off: "relayPulseOff",
   relay_on_off_delay: "relayOnOffDelay",
+  relay_flasher: "relayFlasher",
   lamp: "lamp",
   indicator: "indicator",
   solenoid: "solenoid",
@@ -238,6 +239,7 @@ function hasKnownValue(state: DeviceState): boolean {
     case "relayPulseOn":
     case "relayPulseOff":
     case "relayOnOffDelay":
+    case "relayFlasher":
       return (
         typeof state.energized === "boolean" &&
         typeof state.outputOn === "boolean" &&

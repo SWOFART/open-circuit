@@ -211,7 +211,7 @@ describe("refusing corrupted frames", () => {
     const fixture = new Uint8Array(fromHex(stateFrameFixture.hex));
     const stateOffset = payloadOffset(11) + 16;
     for (const [relativeOffset, value] of [
-      [16, 25],
+      [16, 29],
       [17, 2],
     ] as const) {
       const bytes = fixture.slice();
@@ -268,7 +268,7 @@ describe("refusing corrupted frames", () => {
     badValue[records + 64 + 17] = 2;
     decodingFails(badValue, /unknown kind or value/);
     const badKind = fixture.slice();
-    badKind[records + 64 + 16] = 25;
+    badKind[records + 64 + 16] = 29;
     decodingFails(badKind, /unknown kind or value/);
   });
 
@@ -279,6 +279,7 @@ describe("refusing corrupted frames", () => {
       [22, "relayPulseOn"],
       [23, "relayPulseOff"],
       [24, "relayOnOffDelay"],
+      [25, "relayFlasher"],
     ] as const) {
       const bytes = fixture.slice();
       bytes[stateOffset + 16] = kind;
