@@ -39,6 +39,9 @@ fn resource(path: &str) -> Option<&'static [u8]> {
         "direct-on-line-start.ocircuit" => {
             include_bytes!("../examples/direct-on-line-start.ocircuit")
         }
+        "flashing-lamp.ocircuit" => include_bytes!("../examples/flashing-lamp.ocircuit"),
+        "pulse-control.ocircuit" => include_bytes!("../examples/pulse-control.ocircuit"),
+        "star-delta-relay.ocircuit" => include_bytes!("../examples/star-delta-relay.ocircuit"),
         _ => return None,
     })
 }

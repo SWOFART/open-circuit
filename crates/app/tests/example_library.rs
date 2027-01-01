@@ -42,6 +42,18 @@ const FIXTURES: &[(&str, &str)] = &[
         "direct-on-line-start",
         include_str!("../../../tests/golden/direct-on-line-start.request.json"),
     ),
+    (
+        "flashing-lamp",
+        include_str!("../../../tests/golden/stage-20/flashing-lamp.request.json"),
+    ),
+    (
+        "pulse-control",
+        include_str!("../../../tests/golden/stage-20/pulse-control.request.json"),
+    ),
+    (
+        "star-delta-relay",
+        include_str!("../../../tests/golden/stage-20/star-delta-relay.request.json"),
+    ),
 ];
 
 fn component(suffix: u8) -> StableId {
@@ -73,6 +85,13 @@ fn picked(snapshot: &ResultSnapshot, suffix: u8) -> bool {
             if component_id == &component(suffix)
         )
     })
+}
+
+fn lamp_lit(snapshot: &ResultSnapshot) -> bool {
+    snapshot
+        .states
+        .iter()
+        .any(|state| matches!(state, DeviceState::Lamp { lit: true, .. }))
 }
 
 #[test]
@@ -190,6 +209,29 @@ fn every_bundled_example_opens_and_reaches_a_known_result() {
                 operate(&mut run, &mut snapshot, 6, OperatorPosition::Open);
                 advance(&mut run, &mut snapshot, 100);
                 assert!(!picked(&snapshot, 5));
+            }
+            "flashing-lamp" => {
+                assert!(lamp_lit(&snapshot));
+                advance(&mut run, &mut snapshot, 600);
+                assert!(!lamp_lit(&snapshot));
+                advance(&mut run, &mut snapshot, 500);
+                assert!(lamp_lit(&snapshot));
+            }
+            "pulse-control" => {
+                assert!(!lamp_lit(&snapshot));
+                operate(&mut run, &mut snapshot, 2, OperatorPosition::Pressed);
+                advance(&mut run, &mut snapshot, 100);
+                assert!(lamp_lit(&snapshot));
+                advance(&mut run, &mut snapshot, 600);
+                assert!(!lamp_lit(&snapshot));
+            }
+            "star-delta-relay" => {
+                advance(&mut run, &mut snapshot, 15);
+                operate(&mut run, &mut snapshot, 4, OperatorPosition::Closed);
+                advance(&mut run, &mut snapshot, 60);
+                assert!(picked(&snapshot, 9) && !picked(&snapshot, 11));
+                advance(&mut run, &mut snapshot, 1_100);
+                assert!(!picked(&snapshot, 9) && picked(&snapshot, 11));
             }
             _ => panic!("missing known result for {id}"),
         }

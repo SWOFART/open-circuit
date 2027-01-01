@@ -31,7 +31,7 @@ How much of a 5 V supply appears across the second resistor?
 
 ### More experiments
 
-The [eight bundled examples](crates/app/examples/manifest.json) open as editable, untitled drawings. Use **Save As** to keep your version.
+The [eleven bundled examples](crates/app/examples/manifest.json) open as editable, untitled drawings. Use **Save As** to keep your version.
 
 | Open example | Try this |
 | --- | --- |
@@ -42,6 +42,9 @@ The [eight bundled examples](crates/app/examples/manifest.json) open as editable
 | DC rail circuit | Follow the source connections to the two named rails. |
 | Timed three-phase starter | Close the switch and watch the change from star to delta. |
 | Direct-on-line motor start | Close S1 and plot the L1, L2 and L3 source voltages as in the screenshot above. |
+| Flashing lamp | Watch the flasher relay blink the lamp, and find the contact it drives. |
+| Pulse control | Hold the button and see that the lamp still gives one pulse. |
+| Star-delta start relay | Close the switch and follow one time relay change the motor from star to delta. |
 
 ## Editor guide
 
