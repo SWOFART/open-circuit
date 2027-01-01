@@ -297,3 +297,79 @@ fn the_divider_keeps_running_after_a_part_leaves_an_unconnected_wire() {
         );
     }
 }
+
+#[test]
+fn without_a_ground_marker_the_minus_of_a_dc_source_is_zero_volts() {
+    // The divider with the source turned over and no marker: the wire on the minus terminal is
+    // dark and the wire on the plus terminal carries the supply.
+    let mut schematic: serde_json::Value = from_str(SCHEMATIC_JSON).unwrap();
+    schematic["referenceMarkers"] = serde_json::json!([]);
+    let mut geometry: serde_json::Value = from_str(GEOMETRY_JSON).unwrap();
+    let source = "00000000-0000-4000-8000-000000000001";
+    for component in geometry["components"].as_array_mut().unwrap() {
+        if component["componentId"] == source {
+            let pins = component["pins"].as_array_mut().unwrap();
+            let first = pins[0]["position"].clone();
+            pins[0]["position"] = pins[1]["position"].clone();
+            pins[1]["position"] = first;
+        }
+    }
+    let mut engine = Engine::default();
+    let CompileResult::Success {
+        layout,
+        initial_snapshot,
+        ..
+    } = engine.compile(CompileRequest {
+        schematic: serde_json::from_value(schematic).unwrap(),
+        geometry: serde_json::from_value(geometry).unwrap(),
+        document_revision: "wire-potential-minus".to_owned(),
+        faults: None,
+    })
+    else {
+        panic!("the turned divider must compile");
+    };
+    let at = |wire| potential(&layout, &initial_snapshot, wire);
+
+    // Turned over, the wire to R1 is on the minus and the wire back from R2 on the plus.
+    assert!(at(SOURCE_TO_R1).abs() < 1e-9);
+    assert!(at(R2_TO_SOURCE) > 1.0);
+}
+
+#[test]
+fn an_ac_source_does_not_take_the_zero_volts_of_a_battery() {
+    // One loop without a marker: an AC source in place of the battery of the divider, a battery
+    // in place of R1, and R2. The AC terminal has the lower node, and it is not zero volts.
+    let mut schematic: serde_json::Value = from_str(SCHEMATIC_JSON).unwrap();
+    schematic["referenceMarkers"] = serde_json::json!([]);
+    for component in schematic["components"].as_array_mut().unwrap() {
+        if component["id"] == "00000000-0000-4000-8000-000000000001" {
+            component["typeId"] = "ac_voltage_source".into();
+            component["parameters"] = serde_json::json!({
+                "voltageRmsVolts": 12.0, "frequencyHz": 50.0,
+                "phaseOffsetDegrees": 0.0, "internalResistanceOhms": 0.1
+            });
+        } else if component["id"] == "00000000-0000-4000-8000-000000000002" {
+            component["typeId"] = "dc_voltage_source".into();
+            component["parameters"] =
+                serde_json::json!({ "voltageVolts": 5.0, "internalResistanceOhms": 0.1 });
+        }
+    }
+    let mut engine = Engine::default();
+    let CompileResult::Success {
+        layout,
+        initial_snapshot,
+        ..
+    } = engine.compile(CompileRequest {
+        schematic: serde_json::from_value(schematic).unwrap(),
+        geometry: from_str(GEOMETRY_JSON).unwrap(),
+        document_revision: "wire-potential-mixed".to_owned(),
+        faults: None,
+    })
+    else {
+        panic!("the mixed loop must compile");
+    };
+
+    // The wire from the battery's minus to R2.
+    assert!(potential(&layout, &initial_snapshot, R1_TO_R2).abs() < 1e-9);
+    assert!(potential(&layout, &initial_snapshot, R2_TO_SOURCE) > 1.0);
+}

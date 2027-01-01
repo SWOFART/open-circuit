@@ -1479,6 +1479,14 @@ fn compute_circuit_with_netlist(
     // Node -> (island, voltage), for the voltage across an open part's pins.
     let mut solved_nodes = HashMap::<usize, (usize, f64)>::new();
     let mut wire_references = HashMap::new();
+    // An AC source is solved as a DC source of its instantaneous voltage, so the model alone
+    // does not tell a battery from it.
+    let dc_sources = schematic
+        .components
+        .iter()
+        .filter(|component| matches!(component, ComponentSpec::DcVoltageSource { .. }))
+        .map(ComponentSpec::id)
+        .collect::<HashSet<_>>();
     // Nodes that only the leak of an open contact feeds (issue 483).
     let mut unfed = HashSet::new();
     // The devices of each island, in the order of the specs: one pass over the specs instead of a
@@ -1515,6 +1523,7 @@ fn compute_circuit_with_netlist(
         {
             wire_references.extend(wire_reference_nodes(
                 &island_specs,
+                &dc_sources,
                 island,
                 mode,
                 netlist.nodes.len(),
@@ -2356,6 +2365,7 @@ fn darken_unfed_leds(results: &mut [DeviceResult], specs: &[DeviceSpec], unfed: 
 /// Choose a display baseline only for conductive groups supplied by a source.
 fn wire_reference_nodes(
     specs: &[&DeviceSpec],
+    dc_sources: &HashSet<&StableId>,
     island: &ElectricalIsland,
     mode: SolveMode<'_>,
     node_count: usize,
@@ -2371,10 +2381,15 @@ fn wire_reference_nodes(
     let adjacency = device_adjacency(specs, mode, node_count, false, false);
     let mut sources = HashSet::new();
     let mut neutrals = HashSet::new();
+    // The minus terminals of the DC sources.
+    let mut negatives = HashSet::new();
     for spec in specs {
         match spec.model {
             DeviceModel::DcVoltageSource { .. } => {
                 sources.insert(spec.terminals.pin1);
+                if dc_sources.contains(&spec.component_id) {
+                    negatives.insert(spec.terminals.pin2);
+                }
             }
             DeviceModel::ThreePhaseSource { windings, star, .. } => {
                 sources.insert(windings[0].pin1);
@@ -2421,7 +2436,14 @@ fn wire_reference_nodes(
         {
             island_reference
         } else {
-            only_neutral.unwrap_or(domain)
+            // Without a marker or a neutral, zero volts is the minus of a DC supply: of sources
+            // in series, the minus that is not another source's plus (issue 515).
+            let minus = group
+                .iter()
+                .copied()
+                .filter(|node| negatives.contains(node) && solver_domains[node] == domain)
+                .min_by_key(|node| (sources.contains(node), *node));
+            only_neutral.or(minus).unwrap_or(domain)
         };
         references.extend(group.into_iter().map(|node| (node, reference)));
     }
