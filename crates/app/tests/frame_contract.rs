@@ -488,9 +488,16 @@ fn time_relays_round_trip_and_reject_reserved_state_bits() {
     let mut both_closed = bytes.clone();
     both_closed[offset + 209] |= 2;
     assert_eq!(decode_frame(&both_closed), Err(FrameError::InvalidState));
-    let mut invalid = bytes;
-    invalid[offset + 17] |= 8;
-    assert_eq!(decode_frame(&invalid), Err(FrameError::InvalidState));
+    // Kinds 6, 7 and 22 to 25 define three bits and the others four.
+    for (record, reserved) in [8, 8, 8, 8, 8, 8, 16, 16, 16].into_iter().enumerate() {
+        let mut invalid = bytes.clone();
+        invalid[offset + 17 + 32 * record] |= reserved;
+        assert_eq!(
+            decode_frame(&invalid),
+            Err(FrameError::InvalidState),
+            "record {record}"
+        );
+    }
 }
 
 #[test]
