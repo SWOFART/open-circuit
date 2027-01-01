@@ -11,7 +11,7 @@ import {
 import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { EditorCommand } from "../editor/commands";
-import { isDrivenContact } from "../editor/linkedControls";
+import { isContactDriver, isDrivenContact } from "../editor/linkedControls";
 import type { ComponentTypeId } from "../generated/ComponentTypeId";
 import type { GridPoint } from "../generated/GridPoint";
 import type { AssignmentError } from "../generated/AssignmentError";
@@ -407,8 +407,8 @@ export function App({
         part.typeId === "three_phase_source_delta"),
   );
   const [placementCoilId, setPlacementCoilId] = useState<StableId | null>(null);
-  const coils = document.schematic.components.filter(
-    (part) => part.typeId === "control_coil",
+  const coils = document.schematic.components.filter((part) =>
+    isContactDriver(part.typeId),
   );
   const selectedPart = document.schematic.components.find(
     (part) => part.id === selectionId,
@@ -1910,7 +1910,7 @@ export function App({
               headingId="linked-controls-heading"
             >
               <label>
-                Coil for new contacts
+                Coil or time relay for new contacts
                 <select
                   value={placementDriver ?? ""}
                   disabled={projectOperationLocked}
@@ -1918,7 +1918,7 @@ export function App({
                     setPlacementCoilId(event.currentTarget.value || null)
                   }
                 >
-                  <option value="">No coil yet (link it later)</option>
+                  <option value="">Not linked yet (link it later)</option>
                   {coils.map((coil) => (
                     <option key={coil.id} value={coil.id}>
                       {labels.get(coil.id)}
@@ -1928,7 +1928,7 @@ export function App({
               </label>
               {selectedContact && (
                 <label>
-                  Selected contact coil
+                  Coil or time relay of the selected contact
                   <select
                     value={selectedContact.driverCoilId ?? ""}
                     disabled={projectOperationLocked}
@@ -1948,7 +1948,7 @@ export function App({
                       }
                     }}
                   >
-                    <option value="">No coil (stays at rest)</option>
+                    <option value="">Not linked (stays at rest)</option>
                     {coils.map((coil) => (
                       <option key={coil.id} value={coil.id}>
                         {labels.get(coil.id)}

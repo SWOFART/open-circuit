@@ -15,8 +15,25 @@ export function isDrivenContact(
   );
 }
 
+/** The time relays with one output, which can drive a separately drawn contact. */
+const TIME_RELAY_DRIVERS: ReadonlySet<ComponentTypeId> = new Set([
+  "relay_on_delay",
+  "relay_off_delay",
+  "relay_pulse_on",
+  "relay_pulse_off",
+  "relay_on_off_delay",
+  "relay_flasher",
+  "relay_control_off_delay",
+  "relay_control_pulse",
+]);
+
+/** Whether a driven contact may name a part of this type (Stage 20 contract section 6). */
+export function isContactDriver(typeId: ComponentTypeId): boolean {
+  return typeId === "control_coil" || TIME_RELAY_DRIVERS.has(typeId);
+}
+
 export function linkedCoil(component: ComponentSpec): StableId | undefined {
-  return component.typeId === "control_coil"
+  return isContactDriver(component.typeId)
     ? component.id
     : "driverCoilId" in component
       ? component.driverCoilId

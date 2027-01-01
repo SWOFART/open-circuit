@@ -263,6 +263,11 @@ class Drawing {
     return this.pin(reference).y <= component.position.y;
   }
 
+  /** Links the driven contact `contact` to the part `driver`. */
+  link(contact: number, driver: number) {
+    this.store.setContactDriver(this.ids[contact - 1]!, this.ids[driver - 1]!);
+  }
+
   reference(position: GridPoint) {
     this.apply({ kind: "addReferenceMarker", position });
   }
@@ -434,6 +439,67 @@ function ledAmplifier() {
   return drawing.request();
 }
 
+const TIME_RELAY = {
+  coilResistanceOhms: 240,
+  pickupCurrentAmps: 0.08,
+  dropoutCurrentAmps: 0.04,
+  closedResistanceOhms: 0.01,
+};
+
+/** A supply, a Stage 20 relay and a lamp behind a separately drawn contact of the relay. */
+function flashingLamp() {
+  const drawing = new Drawing({});
+  drawing.place("dc_voltage_source", {
+    voltageVolts: 24,
+    internalResistanceOhms: 0,
+  });
+  drawing.place("relay_flasher", {
+    ...TIME_RELAY,
+    onSeconds: 0.5,
+    offSeconds: 0.5,
+    startWithPulse: 1,
+  });
+  drawing.place("driven_contact_no", { closedContactResistanceOhms: 0.01 });
+  drawing.place("lamp", { resistanceOhms: 120 });
+  drawing.link(3, 2);
+  drawing.route([
+    ["1.pin1", "2.a1", "3.common"],
+    ["1.pin2", "2.a2", "4.n"],
+    ["3.normally_open", "4.p"],
+  ]);
+  drawing.reference(drawing.pin("1.pin2"));
+  return drawing.request();
+}
+
+/** A button on B1 gives one lamp pulse, however long it is held. */
+function pulseControl() {
+  // B1 sits under A1, so its wire steps aside on the way up.
+  const drawing = new Drawing({ "3.b1": -1 });
+  drawing.place("dc_voltage_source", {
+    voltageVolts: 24,
+    internalResistanceOhms: 0,
+  });
+  drawing.place("push_button_no", { closedResistanceOhms: 0.01 });
+  drawing.place("relay_control_pulse", {
+    ...TIME_RELAY,
+    controlResistanceOhms: 2400,
+    controlPickupCurrentAmps: 0.008,
+    controlDropoutCurrentAmps: 0.004,
+    pulseSeconds: 0.5,
+  });
+  drawing.place("driven_contact_no", { closedContactResistanceOhms: 0.01 });
+  drawing.place("lamp", { resistanceOhms: 120 });
+  drawing.link(4, 3);
+  drawing.route([
+    ["1.pin1", "2.pin1", "3.a1", "4.common"],
+    ["2.pin2", "3.b1"],
+    ["1.pin2", "3.a2", "5.n"],
+    ["4.normally_open", "5.p"],
+  ]);
+  drawing.reference(drawing.pin("1.pin2"));
+  return drawing.request();
+}
+
 it.each([
   ["timed-star-delta", timedStarDelta],
   ["emergency-stop-chain", emergencyStopChain],
@@ -448,5 +514,24 @@ it.each([
     const content = JSON.stringify(draw(), null, 2) + "\n";
     if (process.env.UPDATE_GOLDEN === "1") writeFileSync(path, content);
     expect(readFileSync(path, "utf8")).toBe(content);
+  },
+);
+
+it.each([
+  ["flashing-lamp", flashingLamp],
+  ["pulse-control", pulseControl],
+] as const)(
+  "draws the Stage 20 %s circuit with a linked timed contact",
+  (name, draw) => {
+    const path = new URL(
+      `../../tests/golden/stage-20/${name}.request.json`,
+      import.meta.url,
+    );
+    const request = draw();
+    const content = JSON.stringify(request, null, 2) + "\n";
+    if (process.env.UPDATE_GOLDEN === "1") writeFileSync(path, content);
+    expect(readFileSync(path, "utf8")).toBe(content);
+    // The relay drives the contact, so it is saved with a designator.
+    expect(request.schematic.documentation.designators).toHaveLength(1);
   },
 );

@@ -235,7 +235,7 @@ describe("the coil choice of a driven contact", () => {
     const html = render(document, 0, { coils, onSetDriver: () => null });
 
     expect(html).toContain("Coil");
-    expect(html).toContain("No coil (stays at rest)");
+    expect(html).toContain("Not linked (stays at rest)");
     expect(html).toContain(">Q1</option>");
     expect(html).toContain(">Q2</option>");
     expect(html).not.toContain("designator");

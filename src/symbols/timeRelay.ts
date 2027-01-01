@@ -16,7 +16,7 @@ type TimeRelayTypeId =
 
 type Points = readonly (readonly [number, number])[];
 
-/** The function mark inside the coil box. The pulse, combined, flasher and control input marks are interim until issue 500. */
+/** The function mark inside the coil box. A control input relay adds its B1 lead to it. */
 const MARKS: Readonly<Record<TimeRelayTypeId, readonly Points[]>> = {
   relay_on_delay: [
     [
@@ -186,7 +186,7 @@ export const flasherRelaySymbol = symbol("relay_flasher");
 export const controlOffDelayRelaySymbol = symbol("relay_control_off_delay");
 export const controlPulseRelaySymbol = symbol("relay_control_pulse");
 
-/** Two make contacts, star above delta. The mark in the coil box is interim until issue 500. */
+/** Two make contacts, star above delta, with Y and delta in the coil box. */
 function starDeltaDrawn(
   state: Parameters<NonNullable<SymbolDefinition["drawn"]>>[0],
 ): readonly SymbolPrimitive[] {
