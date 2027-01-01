@@ -48,6 +48,24 @@
       "title": "Direct-on-line motor start",
       "description": "Close the switch to start a three-terminal motor through fuses and a contactor, with its frame bonded to PE.",
       "path": "direct-on-line-start.ocircuit"
+    },
+    {
+      "id": "flashing-lamp",
+      "title": "Flashing lamp",
+      "description": "Watch a flasher relay blink a lamp through a separate contact.",
+      "path": "flashing-lamp.ocircuit"
+    },
+    {
+      "id": "pulse-control",
+      "title": "Pulse control",
+      "description": "Press and hold the button and see that the lamp still gives one pulse.",
+      "path": "pulse-control.ocircuit"
+    },
+    {
+      "id": "star-delta-relay",
+      "title": "Star-delta start relay",
+      "description": "Close the start switch and follow one star-delta relay change the motor from star to delta.",
+      "path": "star-delta-relay.ocircuit"
     }
   ]
 }

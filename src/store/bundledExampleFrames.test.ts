@@ -40,6 +40,9 @@ describe.skipIf(!recorded)(
           "linked-start-stop",
           "three-phase-starter",
           "direct-on-line-start",
+          "flashing-lamp",
+          "pulse-control",
+          "star-delta-relay",
         ]),
       );
     });

@@ -398,6 +398,45 @@ function timedStarDelta() {
   return drawing.request();
 }
 
+/**
+ * The Stage 10 starter with one star-delta time relay: a contact of it in place of each of the
+ * two manual switches.
+ */
+function starDeltaRelay() {
+  const drawing = new Drawing();
+  const parts = starters["star-delta"].request.schematic.components;
+  parts.forEach((part, index) => {
+    if (index === 6 || index === 7) {
+      drawing.place("driven_contact_no", CONTACT);
+    } else {
+      drawing.place(
+        part.typeId as ComponentTypeId,
+        part.parameters as unknown as Record<string, number>,
+      );
+    }
+  });
+  const coil = parts.length + 1;
+  drawing.place("time_relay_coil", timeRelay(7, 1, 0.05));
+  drawing.link(7, coil);
+  drawing.link(8, coil);
+  drawing.followDelta(8);
+  const contactPins: Record<string, string> = {
+    "7.pin1": "7.common",
+    "7.pin2": "7.normally_open",
+    "8.pin1": "8.common",
+    "8.pin2": "8.normally_open",
+  };
+  drawing.route(
+    STAR_DELTA.map((net) => [
+      ...net.map((pin) => contactPins[pin] ?? pin),
+      ...(net.includes("1.n") ? [`${coil}.a2`] : []),
+      ...(net.includes("5.a1") ? [`${coil}.a1`] : []),
+    ]),
+  );
+  drawing.reference(drawing.pin("1.n"));
+  return drawing.request();
+}
+
 function emergencyStopChain() {
   const drawing = new Drawing({ "3.no1": -1, "3.no2": 1 });
   drawing.place("dc_voltage_source", {
@@ -542,6 +581,7 @@ it.each([
   ["flashing-lamp", flashingLamp],
   ["pulse-control", pulseControl],
   ["star-delta-contacts", starDeltaContacts],
+  ["star-delta-relay", starDeltaRelay],
 ] as const)(
   "draws the Stage 20 %s circuit with a time relay coil",
   (name, draw) => {
