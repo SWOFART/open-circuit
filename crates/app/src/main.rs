@@ -28,6 +28,11 @@ use tauri::{Manager, RunEvent, State, WindowEvent};
 use tauri_plugin_clipboard_manager::ClipboardExt;
 use tauri_plugin_dialog::DialogExt;
 
+// The solver allocates in every internal substep, and the system allocator of Windows costs
+// about a third of that time (issue 517).
+#[global_allocator]
+static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 /// Managed state: the one simulation thread, shared by every command.
 struct Simulation(Arc<SimulationService>);
 

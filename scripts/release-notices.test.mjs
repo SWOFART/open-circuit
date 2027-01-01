@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { section, supplement, webPackages } from "./release-notices.mjs";
@@ -64,6 +64,16 @@ describe("release notices", () => {
     await expect(
       section("Rust dependencies", [fixture("empty", { LICENSE: " " })]),
     ).rejects.toThrow(/Empty notice/);
+  });
+
+  it("takes the mimalloc licence from the copy libmimalloc-sys carries", async () => {
+    const wrapper = fixture("mimalloc", {});
+    const sys = fixture("libmimalloc-sys", {});
+    mkdirSync(join(sys.root, "mimalloc"));
+    writeFileSync(join(sys.root, "mimalloc", "LICENSE"), "Bundled terms");
+    const text = await section("Rust dependencies", [wrapper, sys]);
+    expect(text).toContain("mimalloc@1.0.0 (MIT)\n\nBundled terms");
+    expect(text).toContain("libmimalloc-sys@1.0.0 (MIT)\n\nBundled terms");
   });
 
   it("stops on upstream errors or unexpected licence bytes", async () => {

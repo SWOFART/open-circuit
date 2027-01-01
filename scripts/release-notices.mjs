@@ -38,6 +38,22 @@ const supplements = [
   },
 ];
 
+// The mimalloc packages ship no licence beside their manifest. libmimalloc-sys
+// carries the licence of the Microsoft repository both are published from.
+const bundled = {
+  mimalloc: { owner: "libmimalloc-sys", path: "mimalloc/LICENSE" },
+  "libmimalloc-sys": { owner: "libmimalloc-sys", path: "mimalloc/LICENSE" },
+};
+
+function bundledNotice(name, packages) {
+  const entry = Object.hasOwn(bundled, name) ? bundled[name] : undefined;
+  const owner = entry && packages.find((item) => item.name === entry.owner);
+  if (!owner) return undefined;
+  const text = readFileSync(join(owner.root, entry.path), "utf8").trim();
+  if (!text) throw new Error(`Empty notice for ${name}`);
+  return text;
+}
+
 export async function supplement(id, request = fetch) {
   const entry = supplements.find((item) => item.packages.includes(id));
   if (!entry) throw new Error(`No licence text for ${id}`);
@@ -152,6 +168,8 @@ export async function section(title, packages) {
         if (!header.includes("https://mozilla.org/MPL/2.0/"))
           throw new Error("Missing MPL notice");
         texts.push(header + "*/");
+      } else if (bundledNotice(name, packages)) {
+        texts.push(bundledNotice(name, packages));
       } else {
         const entry = supplements.find((item) => item.packages.includes(id));
         if (!cache.has(entry)) cache.set(entry, await supplement(id));
