@@ -1,6 +1,6 @@
 //! Modified nodal analysis matrix assembly for Stage 1 devices.
 
-use crate::solver::{DenseLuSolver, Solver, SolverError, SolverSolution};
+use crate::solver::{DenseLuSolver, SolverError, SolverSolution};
 
 pub(crate) struct NodeVariables {
     node_to_variable: Vec<Option<usize>>,
@@ -37,14 +37,45 @@ impl NodeVariables {
     }
 }
 
-type LinearRowTerm = (Vec<(usize, f64)>, f64);
+type LinearRowTerm = (Coefficients, f64);
+
+/// The coefficients of one stamped term. Almost every stamp has at most two, which are stored in
+/// place: the system is stamped again in every internal substep.
+#[derive(Clone)]
+pub(crate) enum Coefficients {
+    Short(u8, [(usize, f64); 2]),
+    Long(Vec<(usize, f64)>),
+}
+
+impl std::ops::Deref for Coefficients {
+    type Target = [(usize, f64)];
+
+    fn deref(&self) -> &Self::Target {
+        match self {
+            Self::Short(length, items) => &items[..usize::from(*length)],
+            Self::Long(items) => items,
+        }
+    }
+}
+
+impl From<&[(usize, f64)]> for Coefficients {
+    fn from(items: &[(usize, f64)]) -> Self {
+        match *items {
+            [] => Self::Short(0, [(0, 0.0); 2]),
+            [first] => Self::Short(1, [first, (0, 0.0)]),
+            [first, second] => Self::Short(2, [first, second]),
+            _ => Self::Long(items.to_vec()),
+        }
+    }
+}
 
 /// An ideal-source row: its variable, the two node variables and the voltage.
 pub(crate) type VoltageConstraint = (usize, Option<usize>, Option<usize>, f64);
 
 #[derive(Clone)]
 pub(crate) struct MnaSystem {
-    matrix: Vec<Vec<f64>>,
+    // Row by row in one allocation: every Newton iteration copies it.
+    matrix: Vec<f64>,
     rhs: Vec<f64>,
     // Shared, so that the copy of the system that every Newton iteration works on duplicates only
     // the matrix and the right-hand side: the rows' terms and constraints are read-only there.
@@ -56,7 +87,7 @@ pub(crate) struct MnaSystem {
 impl MnaSystem {
     pub(crate) fn new(variable_count: usize) -> Self {
         Self {
-            matrix: vec![vec![0.0; variable_count]; variable_count],
+            matrix: vec![0.0; variable_count * variable_count],
             rhs: vec![0.0; variable_count],
             terms: std::sync::Arc::new(vec![Vec::new(); variable_count]),
             current_groups: std::sync::Arc::new(vec![Vec::new(); variable_count]),
@@ -108,17 +139,26 @@ impl MnaSystem {
         if pin1 == pin2 {
             return true;
         }
-        let terms = pin1
-            .map(|i| (i, conductance_siemens))
-            .into_iter()
-            .chain(pin2.map(|i| (i, -conductance_siemens)))
-            .collect::<Vec<_>>();
+        let (pair, negated) = match (pin1, pin2) {
+            (Some(i), Some(j)) => (
+                Coefficients::Short(2, [(i, conductance_siemens), (j, -conductance_siemens)]),
+                Coefficients::Short(2, [(i, -conductance_siemens), (j, conductance_siemens)]),
+            ),
+            (Some(i), None) => (
+                Coefficients::Short(1, [(i, conductance_siemens), (0, 0.0)]),
+                Coefficients::Short(1, [(i, -conductance_siemens), (0, 0.0)]),
+            ),
+            (None, Some(j)) => (
+                Coefficients::Short(1, [(j, -conductance_siemens), (0, 0.0)]),
+                Coefficients::Short(1, [(j, conductance_siemens), (0, 0.0)]),
+            ),
+            (None, None) => unreachable!("two distinct pins include a variable"),
+        };
         if let Some(i) = pin1 {
-            std::sync::Arc::make_mut(&mut self.terms)[i].push((terms.clone(), 0.0));
+            std::sync::Arc::make_mut(&mut self.terms)[i].push((pair, 0.0));
         }
         if let Some(i) = pin2 {
-            std::sync::Arc::make_mut(&mut self.terms)[i]
-                .push((terms.iter().map(|(j, g)| (*j, -g)).collect(), 0.0));
+            std::sync::Arc::make_mut(&mut self.terms)[i].push((negated, 0.0));
         }
         if let Some(pin1) = pin1
             && !self.add_matrix(pin1, pin1, conductance_siemens)
@@ -156,11 +196,12 @@ impl MnaSystem {
             return true;
         }
         if let Some(i) = pin1 {
-            std::sync::Arc::make_mut(&mut self.terms)[i].push((Vec::new(), current_into_pin1_amps));
+            std::sync::Arc::make_mut(&mut self.terms)[i]
+                .push(((&[][..]).into(), current_into_pin1_amps));
         }
         if let Some(i) = pin2 {
             std::sync::Arc::make_mut(&mut self.terms)[i]
-                .push((Vec::new(), -current_into_pin1_amps));
+                .push(((&[][..]).into(), -current_into_pin1_amps));
         }
         if let Some(pin1) = pin1
             && !self.add_rhs(pin1, current_into_pin1_amps)
@@ -209,10 +250,12 @@ impl MnaSystem {
             voltage_volts,
         ));
         if let Some(i) = pin1 {
-            std::sync::Arc::make_mut(&mut self.terms)[i].push((vec![(branch_variable, 1.0)], 0.0));
+            std::sync::Arc::make_mut(&mut self.terms)[i]
+                .push(((&[(branch_variable, 1.0)][..]).into(), 0.0));
         }
         if let Some(i) = pin2 {
-            std::sync::Arc::make_mut(&mut self.terms)[i].push((vec![(branch_variable, -1.0)], 0.0));
+            std::sync::Arc::make_mut(&mut self.terms)[i]
+                .push(((&[(branch_variable, -1.0)][..]).into(), 0.0));
         }
         self.add_rhs(branch_variable, voltage_volts)
     }
@@ -232,10 +275,12 @@ impl MnaSystem {
         let pin1 = variables.voltage_variable(pin1_node);
         let pin2 = variables.voltage_variable(pin2_node);
         if let Some(i) = pin1 {
-            std::sync::Arc::make_mut(&mut self.terms)[i].push((vec![(branch_variable, 1.0)], 0.0));
+            std::sync::Arc::make_mut(&mut self.terms)[i]
+                .push(((&[(branch_variable, 1.0)][..]).into(), 0.0));
         }
         if let Some(i) = pin2 {
-            std::sync::Arc::make_mut(&mut self.terms)[i].push((vec![(branch_variable, -1.0)], 0.0));
+            std::sync::Arc::make_mut(&mut self.terms)[i]
+                .push(((&[(branch_variable, -1.0)][..]).into(), 0.0));
         }
         if let Some(pin1) = pin1
             && !self.add_matrix(pin1, branch_variable, 1.0)
@@ -270,7 +315,7 @@ impl MnaSystem {
             }
         }
         std::sync::Arc::make_mut(&mut self.terms)[row_variable]
-            .push((terms.to_vec(), right_hand_side));
+            .push((terms.into(), right_hand_side));
         self.add_rhs(row_variable, right_hand_side)
     }
 
@@ -279,7 +324,7 @@ impl MnaSystem {
     }
 
     pub(crate) fn solve(&self) -> Result<SolverSolution, SolverError> {
-        DenseLuSolver::default().solve(&self.matrix, &self.rhs)
+        DenseLuSolver::default().solve_flat(&self.matrix, &self.rhs)
     }
 
     /// Equilibrate units for nonlinear iterations (e.g. an ideal source against
@@ -300,7 +345,7 @@ impl MnaSystem {
         let n = self.size();
         // Column maxima in one pass over the rows (the same values as one pass per column).
         let mut maxima = vec![0.0_f64; n];
-        for row in &self.matrix {
+        for row in self.matrix.chunks_exact(n.max(1)) {
             for (maximum, value) in maxima.iter_mut().zip(row) {
                 *maximum = maximum.max(value.abs());
             }
@@ -310,7 +355,7 @@ impl MnaSystem {
             .map(|maximum| if maximum > 0.0 { 1.0 / maximum } else { 1.0 })
             .collect::<Vec<_>>();
         let mut matrix = Vec::with_capacity(n * n);
-        for (i, source) in self.matrix.iter().enumerate() {
+        for (i, source) in self.matrix.chunks_exact(n.max(1)).enumerate() {
             let start = matrix.len();
             matrix.extend(source.iter().zip(&scales).map(|(v, s)| v * s));
             let row = &mut matrix[start..];
@@ -333,8 +378,11 @@ impl MnaSystem {
     }
 
     pub(crate) fn add_matrix(&mut self, row: usize, column: usize, value: f64) -> bool {
-        self.matrix[row][column] += value;
-        self.matrix[row][column].is_finite()
+        let size = self.size();
+        assert!(column < size, "column outside the system");
+        let entry = &mut self.matrix[row * size + column];
+        *entry += value;
+        entry.is_finite()
     }
 
     pub(crate) fn add_rhs(&mut self, row: usize, value: f64) -> bool {

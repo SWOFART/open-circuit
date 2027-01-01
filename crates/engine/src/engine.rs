@@ -1417,7 +1417,7 @@ fn compute_circuit_with_sweep(
     sweep_seed: Option<&crate::newton::SolverMemory>,
 ) -> CircuitSolve {
     let netlist = std::sync::Arc::new(derive_netlist_with_open(schematic, geometry, open)?);
-    compute_circuit_with_netlist(schematic, &netlist, open, mode, sweep_seed)
+    compute_circuit_with_netlist(schematic, &netlist, open, mode, sweep_seed, true)
 }
 
 /// Solves with a netlist the caller has already derived. The netlist depends only on the
@@ -1429,6 +1429,9 @@ fn compute_circuit_with_netlist(
     open: &HashSet<StableId>,
     mode: SolveMode<'_>,
     sweep_seed: Option<&crate::newton::SolverMemory>,
+    // False for the substeps before the last one of a public step, whose wire results and
+    // warning order nobody reads. The averaged wire potentials still advance in the memory.
+    report_wires: bool,
 ) -> CircuitSolve {
     let mut diagnostics = netlist.diagnostics.clone();
     let device_specs = match build_device_specs(schematic, netlist, mode) {
@@ -1856,7 +1859,10 @@ fn compute_circuit_with_netlist(
     }
 
     add_source_rail_references(&mut diagnostics, schematic, netlist);
-    sort_diagnostics(&mut diagnostics);
+    // The run collects the warnings of its substeps and sorts them once at the end.
+    if report_wires || has_errors(&diagnostics) {
+        sort_diagnostics(&mut diagnostics);
+    }
     if has_errors(&diagnostics) {
         return Err(diagnostics);
     }
@@ -1872,6 +1878,7 @@ fn compute_circuit_with_netlist(
             SolveMode::Transient { step_seconds, .. } => Some(step_seconds),
             SolveMode::OperatingPoint | SolveMode::InitialState(_) => None,
         },
+        report_wires,
     ));
     memory.probe_netlist = Some(std::sync::Arc::clone(netlist));
     results.sort_by(|left, right| left.component_id.as_str().cmp(right.component_id.as_str()));
@@ -1947,6 +1954,7 @@ fn wire_potential_results(
     previous: Option<&crate::newton::SolverMemory>,
     memory: &mut crate::newton::SolverMemory,
     step_seconds: Option<f64>,
+    report: bool,
 ) -> Vec<DeviceResult> {
     let weight =
         step_seconds.map(|step| 1.0 - (-step / WIRE_POTENTIAL_TIME_CONSTANT_SECONDS).exp());
@@ -1976,6 +1984,9 @@ fn wire_potential_results(
             memory
                 .node_mean_squares
                 .insert(node.index, (reference, mean_square));
+        }
+        if !report {
+            continue;
         }
         for wire_id in &node.wire_ids {
             results.push(DeviceResult {

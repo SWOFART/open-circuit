@@ -15,3 +15,8 @@ rust-version = "1.99.1"
 # Speed up simulation-heavy tests while retaining the test profile's assertions.
 [profile.test.package.open-circuit-engine]
 opt-level = 1
+
+# The simulation must keep up with real time, so let the release build optimize across crates.
+[profile.release]
+lto = "fat"
+codegen-units = 1

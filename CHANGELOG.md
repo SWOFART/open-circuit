@@ -10,6 +10,10 @@ and edited into prose before the release tag. Its text is the body of the GitHub
 
 ## [Unreleased]
 
+- Simulations with two three-phase motors run about twice as fast. The application now
+  uses the mimalloc memory allocator, and the Engine makes fewer copies in each internal
+  step. Results are unchanged (#517).
+
 ## [0.2.1] - 2026-12-23
 
 - Fixed the buttons, fields and lists in Drawing documentation, Terminals and wire
