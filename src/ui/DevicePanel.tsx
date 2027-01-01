@@ -540,7 +540,13 @@ function describe(
     case "relay_star_delta": {
       const state = stateOf(snapshot, id, "relayStarDelta");
       const timer = state?.kind === "relayStarDelta" ? state : undefined;
-      const active = timer?.starOn ? "Star" : timer?.deltaOn ? "Delta" : "";
+      const active = timer?.starOn
+        ? "Star"
+        : timer?.deltaOn
+          ? "Delta"
+          : timer?.timing
+            ? "Changeover"
+            : "";
       return {
         id,
         title: `${name} ${message("component.starDeltaRelay.name")}`,

@@ -17,7 +17,7 @@ import type { ReferenceMarkerSpec } from "../generated/ReferenceMarkerSpec";
 import type { Schematic } from "../generated/Schematic";
 import type { SheetSpec } from "../generated/SheetSpec";
 import type { StableId } from "../generated/StableId";
-import { isDrivenContact } from "../editor/linkedControls";
+import { isDrivenContact, isContactDriver } from "../editor/linkedControls";
 import type { TitleBlock } from "../generated/TitleBlock";
 import { emptyDocumentation } from "../editor/documentation";
 import type { ClipboardSchematic } from "../editor/clipboard";
@@ -496,18 +496,26 @@ export class SchematicDocumentStore {
       );
     }
     if (created.mirrored !== true) delete created.mirrored;
+    const driver = this.missingDriverDesignator(
+      "driverCoilId" in created ? created.driverCoilId : undefined,
+    );
     const designator =
       options.designate || component.typeId === "control_coil"
         ? nextDesignator(
             catalog.componentTypes.find(
               (entry) => entry.typeId === created.typeId,
             )?.designatorPrefix ?? "",
-            this.schematic.documentation.designators.map(
-              (entry) => entry.designator,
-            ),
+            [
+              ...this.schematic.documentation.designators.map(
+                (entry) => entry.designator,
+              ),
+              // The driver is named in the same edit, so its name is taken.
+              ...(driver ? [driver.designator] : []),
+            ],
           )
         : null;
     this.commit((draft) => {
+      if (driver) draft.documentation.designators.push(driver);
       draft.components.push(created);
       if (designator !== null) {
         draft.documentation.designators.push({
@@ -517,6 +525,24 @@ export class SchematicDocumentStore {
       }
     });
     return id;
+  }
+
+  /**
+   * A part that drives contacts is saved with its designator. A time relay has none until it
+   * drives one; it then keeps the name it is shown under.
+   */
+  private missingDriverDesignator(
+    driverCoilId: StableId | undefined,
+  ): { componentId: StableId; designator: string } | null {
+    if (
+      driverCoilId === undefined ||
+      this.designatorOf(driverCoilId) !== undefined
+    )
+      return null;
+    const designator = this.labels.labelsFor(this.schematic).get(driverCoilId);
+    return designator === undefined
+      ? null
+      : { componentId: driverCoilId, designator };
   }
 
   /** The component's stored designator, if it has one. */
@@ -850,10 +876,12 @@ export class SchematicDocumentStore {
     if (driverCoilId === undefined) return;
     if (
       !this.schematic.components.some(
-        (part) => part.id === driverCoilId && part.typeId === "control_coil",
+        (part) => part.id === driverCoilId && isContactDriver(part.typeId),
       )
     ) {
-      throw new Error("Choose a control coil in this drawing.");
+      throw new Error(
+        "Choose a control coil or a single-output time relay in this drawing.",
+      );
     }
   }
 
@@ -863,7 +891,9 @@ export class SchematicDocumentStore {
     driverCoilId: StableId | undefined,
   ): void {
     this.assertDriver(driverCoilId);
+    const named = this.missingDriverDesignator(driverCoilId);
     this.commit((draft) => {
+      if (named) draft.documentation.designators.push(named);
       const contact = draft.components.find(
         (component) => component.id === contactId,
       );
@@ -1425,12 +1455,8 @@ export class SchematicDocumentStore {
     this.transact(() => {
       const coilMap = new Map<StableId, StableId>();
       const ordered = [
-        ...schematic.components.filter(
-          (part) => part.typeId === "control_coil",
-        ),
-        ...schematic.components.filter(
-          (part) => part.typeId !== "control_coil",
-        ),
+        ...schematic.components.filter((part) => isContactDriver(part.typeId)),
+        ...schematic.components.filter((part) => !isContactDriver(part.typeId)),
       ];
       for (const component of ordered) {
         // The source ID is dropped: the store issues a fresh one.
@@ -1442,7 +1468,7 @@ export class SchematicDocumentStore {
         if ("driverCoilId" in fresh && fresh.driverCoilId) {
           const retained = this.schematic.components.some(
             (part) =>
-              part.typeId === "control_coil" && part.id === fresh.driverCoilId,
+              isContactDriver(part.typeId) && part.id === fresh.driverCoilId,
           );
           // A contact whose coil is neither pasted, kept nor replaced is pasted unlinked.
           const driver =
@@ -1458,7 +1484,7 @@ export class SchematicDocumentStore {
           catalog,
           options,
         );
-        if (component.typeId === "control_coil") coilMap.set(component.id, id);
+        if (isContactDriver(component.typeId)) coilMap.set(component.id, id);
       }
       for (const wire of schematic.wires) {
         this.addWire({ points: wire.points.map(move) });

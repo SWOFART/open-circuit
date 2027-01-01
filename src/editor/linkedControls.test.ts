@@ -8,6 +8,7 @@ import { SchematicDocumentStore } from "../store/document";
 import { symbols } from "../symbols";
 import { clipboardText, copySelection, parseClipboardText } from "./clipboard";
 import { resolvePinPositions } from "./geometry";
+import { isContactDriver } from "./linkedControls";
 
 const { schematic, geometry } = demo as CompileRequest;
 const catalog = catalogJson as ComponentCatalog;
@@ -164,4 +165,118 @@ it("copies and pastes a contact with no coil through the system clipboard, unlin
     );
   expect(added).toHaveLength(1);
   expect("driverCoilId" in added[0]!).toBe(false);
+});
+
+it("links a contact to a time relay, which keeps its shown name and unlinks on deletion", () => {
+  const store = new SchematicDocumentStore({
+    ...schematic,
+    components: [],
+    wires: [],
+  });
+  const place = (typeId: "relay_on_delay" | "driven_contact_no") => {
+    const entry = catalog.componentTypes.find(
+      (item) => item.typeId === typeId,
+    )!;
+    return store.addComponent(
+      {
+        typeId,
+        position: { x: typeId === "relay_on_delay" ? 0 : 20, y: 0 },
+        rotationDeg: 0,
+        parameters: Object.fromEntries(
+          entry.parameters.map((item) => [item.id, item.defaultValue]),
+        ),
+      } as never,
+      catalog,
+    );
+  };
+  const relay = place("relay_on_delay");
+  const contact = place("driven_contact_no");
+  expect(store.designatorOf(relay)).toBeUndefined();
+  const shown = store.getState().labels.get(relay);
+
+  const drawnLines = () =>
+    buildScene(store.getState().schematic, symbols).shapes.filter(
+      (shape) => shape.kind !== "label" && shape.owner.id === contact,
+    ).length;
+  const plain = drawnLines();
+
+  store.setContactDriver(contact, relay);
+  expect(store.designatorOf(relay)).toBe(shown);
+  // Two linkage lines and the delay arc.
+  expect(drawnLines()).toBe(plain + 3);
+
+  // Pasting the pair links the new contact to the new relay, which is named too.
+  const payload = copySelection(
+    store.getState().schematic,
+    [
+      { kind: "component", id: relay },
+      { kind: "component", id: contact },
+    ],
+    symbols,
+  )!;
+  store.pasteClipboard(payload, { x: 0, y: 10 }, catalog);
+  const { components } = store.getState().schematic;
+  const pasted = components.slice(2);
+  const newRelay = pasted.find((part) => part.typeId === "relay_on_delay")!;
+  expect(
+    pasted.find((part) => part.typeId === "driven_contact_no"),
+  ).toMatchObject({ driverCoilId: newRelay.id });
+  expect(store.designatorOf(newRelay.id)).toBeDefined();
+  expect(store.designatorOf(newRelay.id)).not.toBe(shown);
+
+  store.removeComponent(relay);
+  expect(
+    store.getState().schematic.components.find((part) => part.id === contact),
+  ).not.toHaveProperty("driverCoilId");
+});
+
+it("refuses a star-delta relay as the driver of a contact", () => {
+  expect(isContactDriver("relay_star_delta")).toBe(false);
+  expect(isContactDriver("relay_control_pulse")).toBe(true);
+});
+
+it("never gives a new contact the name its unnamed time relay keeps", () => {
+  const store = new SchematicDocumentStore({
+    ...schematic,
+    components: [],
+    wires: [],
+    documentation: { ...schematic.documentation, designators: [] },
+  });
+  const part = (typeId: "relay_on_delay" | "driven_contact_no") => ({
+    typeId,
+    position: { x: typeId === "relay_on_delay" ? 0 : 20, y: 0 },
+    rotationDeg: 0 as const,
+    parameters: Object.fromEntries(
+      catalog.componentTypes
+        .find((item) => item.typeId === typeId)!
+        .parameters.map((item) => [item.id, item.defaultValue]),
+    ),
+  });
+  const names = () =>
+    store
+      .getState()
+      .schematic.documentation.designators.map((entry) => entry.designator);
+  const relay = store.addComponent(part("relay_on_delay") as never, catalog);
+
+  // Placing with the relay already chosen, as normal editing does.
+  const contact = store.addComponent(
+    { ...part("driven_contact_no"), driverCoilId: relay } as never,
+    catalog,
+    { designate: true },
+  );
+  expect(store.designatorOf(relay)).toBeDefined();
+  expect(new Set(names()).size).toBe(names().length);
+
+  // Pasting the contact alone keeps the relay as its driver.
+  const payload = copySelection(
+    store.getState().schematic,
+    [{ kind: "component", id: contact }],
+    symbols,
+  )!;
+  store.undo();
+  expect(names()).toEqual([]);
+  store.pasteClipboard(payload, { x: 0, y: 10 }, catalog, { designate: true });
+  expect(store.designatorOf(relay)).toBeDefined();
+  expect(names().length).toBe(2);
+  expect(new Set(names()).size).toBe(2);
 });

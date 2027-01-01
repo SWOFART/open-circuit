@@ -8,6 +8,7 @@ import type { DeviceState } from "../generated/DeviceState";
 import type { GridPoint } from "../generated/GridPoint";
 import type { Schematic } from "../generated/Schematic";
 import type { StableId } from "../generated/StableId";
+import { timedContactMark } from "../symbols/timedContact";
 import {
   DEFAULT_TEXT_HEIGHT,
   symbolFor,
@@ -294,6 +295,9 @@ export function buildScene(
     });
   }
 
+  const typeById = new Map(
+    schematic.components.map((part) => [part.id, part.typeId]),
+  );
   for (const component of schematic.components) {
     const owner: SceneOwner = { kind: "component", id: component.id };
     const ownLabel = options.labels?.get(component.id);
@@ -343,9 +347,15 @@ export function buildScene(
     }
     const symbol = symbolFor(component.typeId, registry);
 
-    const primitives = symbol.drawn
-      ? symbol.drawn(options.states?.get(component.id))
-      : symbol.primitives;
+    const primitives = [
+      ...(symbol.drawn
+        ? symbol.drawn(options.states?.get(component.id))
+        : symbol.primitives),
+      ...timedContactMark(
+        component.typeId,
+        driverId ? typeById.get(driverId) : undefined,
+      ),
+    ];
 
     for (const primitive of primitives) {
       if (primitive.kind === "polyline") {

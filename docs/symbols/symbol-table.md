@@ -52,6 +52,13 @@ Each part spans about two grid units between its terminals unless the standard m
 | `rcd_two_pole`                   | `src/symbols/protection.ts`       | 7              | Residual-current devices                                            | 4    | 2 x 4         | longer by the standard (several poles, contacts or terminals) |
 | `relay_off_delay`                | `src/symbols/timeRelay.ts`        | 7              | Relays: slow-releasing coil and delayed contacts                    | 6    | 6 x 4         | longer by the standard (several poles, contacts or terminals) |
 | `relay_on_delay`                 | `src/symbols/timeRelay.ts`        | 7              | Relays: slow-operating coil and delayed contacts                    | 6    | 6 x 4         | longer by the standard (several poles, contacts or terminals) |
+| `relay_pulse_on`                 | `src/symbols/timeRelay.ts`        | 7              | Relays: delayed contacts, pulse mark in the coil                    | 6    | 6 x 4         | longer by the standard (several poles, contacts or terminals) |
+| `relay_pulse_off`                | `src/symbols/timeRelay.ts`        | 7              | Relays: delayed contacts, inverted pulse mark                       | 6    | 6 x 4         | longer by the standard (several poles, contacts or terminals) |
+| `relay_on_off_delay`             | `src/symbols/timeRelay.ts`        | 7              | Relays: delayed contacts, both delays                               | 6    | 6 x 4         | longer by the standard (several poles, contacts or terminals) |
+| `relay_flasher`                  | `src/symbols/timeRelay.ts`        | 7              | Relays: delayed contacts, pulse train mark                          | 6    | 6 x 4         | longer by the standard (several poles, contacts or terminals) |
+| `relay_star_delta`               | `src/symbols/timeRelay.ts`        | 7              | Relays: Y and delta in the coil, two makes                          | 6    | 6 x 4         | longer by the standard (several poles, contacts or terminals) |
+| `relay_control_off_delay`        | `src/symbols/timeRelay.ts`        | 7              | Relays: slow-releasing coil with a B1 lead                          | 7    | 6 x 4         | longer by the standard (several poles, contacts or terminals) |
+| `relay_control_pulse`            | `src/symbols/timeRelay.ts`        | 7              | Relays: pulse coil with a B1 lead                                   | 7    | 6 x 4         | longer by the standard (several poles, contacts or terminals) |
 | `relay_spdt`                     | `src/symbols/relay.ts`            | 7              | Relays: coil with a change-over contact                             | 5    | 6 x 2         | longer by the standard (several poles, contacts or terminals) |
 | `selector_switch`                | `src/symbols/operatorContacts.ts` | 7              | Contacts and switches: selector                                     | 3    | 4 x 2         | longer by the standard (several poles, contacts or terminals) |
 | `solenoid`                       | `src/symbols/loads.ts`            | 7              | Electromechanical actuators                                         | 2    | 2 x 0         | within two units                                              |
@@ -94,6 +101,15 @@ Each part spans about two grid units between its terminals unless the standard m
 | Relay coils | relay coil                                                                                                                     | `control_coil`, `relay_spdt`                                                                                                                   |
 | Relay coils | slow-operating and slow-releasing coil with delayed contacts                                                                   | `relay_on_delay`, `relay_off_delay`                                                                                                            |
 | Relay coils | remanent coil                                                                                                                  | no catalog part: a bistable relay has no model in the Engine; a new part is its own issue                                                      |
+
+## Time relay functions (Stage 20)
+
+The coil box carries the function mark and the control input relays add the B1 lead. A separately
+drawn contact that a time relay drives carries a timed-contact mark (`src/symbols/timedContact.ts`):
+a double linkage line with the delay arc, whose centre lies towards the delayed movement (reversed on
+a break contact, both arcs for the on- and off-delay relay). The pulse and flasher relays have no
+delay arc in the IEC tables, so their contacts carry the function glyph instead. A contact of a coil
+has no mark. The star-delta relay cannot drive a separate contact.
 
 ## Not covered
 

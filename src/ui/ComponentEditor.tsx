@@ -151,7 +151,7 @@ export function ComponentEditor({
       <div ref={body}>
         {driven && component && onSetDriver !== undefined && (
           <label className="parameter-field">
-            Coil
+            Coil or time relay
             <select
               value={driverId ?? ""}
               disabled={!enabled || locked}
@@ -162,7 +162,7 @@ export function ComponentEditor({
                 )
               }
             >
-              <option value="">No coil (stays at rest)</option>
+              <option value="">Not linked (stays at rest)</option>
               {coils.map((coil) => (
                 <option key={coil.id} value={coil.id}>
                   {coil.label}

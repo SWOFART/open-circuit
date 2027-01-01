@@ -7,6 +7,7 @@ import type { StableId } from "../generated/StableId";
 import { ChoiceParameterField } from "./ChoiceParameterField";
 import { OptionalParameterField } from "./OptionalParameterField";
 import { ParameterField } from "./ParameterField";
+import { TimingDiagram } from "./TimingDiagram";
 import { parameterNote } from "./parameterHints";
 
 export interface ComponentParameterFieldsProps {
@@ -65,6 +66,7 @@ export function ComponentParameterFields({
 
   return (
     <>
+      {section !== "mechanical" && <TimingDiagram typeId={component.typeId} />}
       {(entry?.parameters ?? [])
         .filter(
           (definition) =>

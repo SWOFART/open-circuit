@@ -120,7 +120,9 @@ export const MESSAGE_CATALOGUE: Readonly<Record<string, string>> = {
     "timer off delay control input b1 relay",
   "component.controlPulseRelay.name": "Pulse relay with control input",
   "component.controlPulseRelay.keywords": "timer pulse control input b1 relay",
-  "component.timeRelay.startWithPulse": "Start closed (1) or open (0)",
+  "component.timeRelay.startWithPulse": "First phase",
+  "component.timeRelay.startWithPulseHint":
+    "Closed starts the cycle with the output closed; open starts it with a pause.",
   "component.flasherRelay.name": "Flasher relay",
   "component.flasherRelay.keywords": "timer flasher blink cyclic relay",
   "component.pulseOnRelay.name": "Pulse-on-energization relay",
