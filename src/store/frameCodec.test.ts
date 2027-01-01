@@ -272,7 +272,7 @@ describe("refusing corrupted frames", () => {
     decodingFails(badKind, /unknown kind or value/);
   });
 
-  it("names the pulse and combined delay relay state kinds", () => {
+  it("decodes the pulse and delay relay kinds and rejects reserved bits", () => {
     const fixture = new Uint8Array(fromHex(stateFrameFixture.hex));
     const stateOffset = payloadOffset(11) + 16;
     for (const [kind, name] of [
@@ -291,6 +291,8 @@ describe("refusing corrupted frames", () => {
         outputOn: false,
         timing: true,
       });
+      bytes[stateOffset + 17] = 8;
+      decodingFails(bytes, /unknown kind or value/);
     }
   });
 
