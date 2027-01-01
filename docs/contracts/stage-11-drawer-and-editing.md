@@ -200,6 +200,6 @@ These are proposals of this draft; the first review should confirm them.
 2. The drawer is **floating and open on start**, with a pin; the width limits; the key **/** as the only new shortcut; **Shift+Enter** as the keyboard placement.
 3. Search by substring with the ranking of section 3.3, without fuzzy matching; keywords as message keys resolved by the interface.
 4. Preferences in the web view's local storage, not in a file of the application.
-5. The editor as a non-modal panel next to the part, with the read-only readings of section 5.5.
+5. The editor as a non-modal panel next to the part, with the read-only readings of section 5.5 (its place is now that of section 5.1).
 6. The pictures of the owner kept as references and the symbols redrawn as primitives, with one source of truth, rather than images used directly.
 7. The double-click on a rail only selects it and focuses its properties.

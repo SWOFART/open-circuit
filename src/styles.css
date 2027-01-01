@@ -1124,6 +1124,8 @@ input {
   box-sizing: border-box;
   width: min(340px, calc(100vw - 32px));
   max-height: calc(100vh - 32px);
+  /* A field reached with Shift+Tab stops below the sticky header. */
+  scroll-padding-top: 48px;
   padding: 10px 12px;
   overflow-y: auto;
   color: var(--text);

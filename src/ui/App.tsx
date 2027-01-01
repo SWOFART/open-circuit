@@ -174,7 +174,6 @@ export function App({
   updates: updatePort = tauriUpdates,
 }: AppProps = {}) {
   const canvasHost = useRef<HTMLDivElement>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<EditorCore | null>(null);
   const multimeterRef = useRef<MultimeterHandle>(null);
   const showProbeMarkers = useCallback(
@@ -1731,7 +1730,6 @@ export function App({
             />
           )}
           <div
-            ref={stageRef}
             className={
               drawer.open && drawer.preferences.docked
                 ? "editor-stage editor-stage-docked"
