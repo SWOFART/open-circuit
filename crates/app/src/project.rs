@@ -119,6 +119,7 @@ pub(crate) fn prepare_open_project(
             matches!(
                 component,
                 ComponentSpec::ControlCoil { .. }
+                    | ComponentSpec::TimeRelayCoil { .. }
                     | ComponentSpec::DrivenContactNo { .. }
                     | ComponentSpec::DrivenContactNc { .. }
                     | ComponentSpec::DrivenContactChangeover { .. }
@@ -784,5 +785,26 @@ mod tests {
                 "an invalid capacitor was opened: {invalid}"
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod time_relay_coil_tests {
+    use super::*;
+
+    #[test]
+    fn an_open_assignment_refuses_a_project_with_a_time_relay_coil() {
+        let request: open_circuit_engine::CompileRequest = serde_json::from_str(include_str!(
+            "../../../tests/golden/stage-20/pulse-control.request.json"
+        ))
+        .unwrap();
+        let mut schematic = request.schematic;
+        schematic
+            .components
+            .retain(|part| matches!(part, ComponentSpec::TimeRelayCoil { .. }));
+        assert_eq!(schematic.components.len(), 1);
+
+        assert!(prepare_open_project(schematic.clone(), false).is_ok());
+        assert!(prepare_open_project(schematic, true).is_err());
     }
 }

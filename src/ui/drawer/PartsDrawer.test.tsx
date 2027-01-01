@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import catalogFixture from "../../../tests/golden/stage-1-catalog.json";
 import type { ComponentCatalog } from "../../generated/ComponentCatalog";
 import { symbolRegistries } from "../../symbols";
+import { RETIRED_PARTS } from "./drawerModel";
 import { DEFAULT_DRAWER_PREFERENCES } from "./drawerPreferences";
 import { PartsDrawer, type PartsDrawerProps } from "./PartsDrawer";
 
@@ -23,6 +24,11 @@ function render(props: Partial<PartsDrawerProps> = {}) {
     />,
   );
 }
+
+/** The parts of the catalog that are offered for placing. */
+const offered = catalog.componentTypes.filter(
+  (entry) => !RETIRED_PARTS.has(entry.typeId),
+).length;
 
 describe("the parts drawer", () => {
   it("draws the preview for the selected notation", () => {
@@ -71,9 +77,7 @@ describe("the parts drawer", () => {
     ]) {
       expect(markup).toContain(`>${name}</span>`);
     }
-    expect(markup.match(/role="option"/g)).toHaveLength(
-      catalog.componentTypes.length,
-    );
+    expect(markup.match(/role="option"/g)).toHaveLength(offered);
     expect(markup).not.toContain("component.diode.name");
   });
 
@@ -107,7 +111,7 @@ describe("the parts drawer", () => {
   it("shows ranked, ungrouped results and their count for a search", () => {
     const markup = render({ initialQuery: "coil" });
 
-    expect(markup).toContain("5 parts found.");
+    expect(markup).toContain("6 parts found.");
     expect(markup).not.toContain(">Sources<");
     expect(markup.indexOf(">Control coil<")).toBeLessThan(
       markup.indexOf(">Inductor<"),
@@ -165,9 +169,7 @@ describe("the parts drawer", () => {
   it("shows a symbol preview for every catalog part and no placeholder", () => {
     const markup = render();
 
-    expect(markup.match(/<svg(?! class="icon")/g)).toHaveLength(
-      catalog.componentTypes.length,
-    );
+    expect(markup.match(/<svg(?! class="icon")/g)).toHaveLength(offered);
     expect(markup.match(/part-preview-placeholder/g)).toBeNull();
   });
 
@@ -175,9 +177,7 @@ describe("the parts drawer", () => {
     const markup = render();
 
     expect(markup.match(/aria-disabled="true"/g)).toBeNull();
-    expect(markup.match(/role="option"/g)).toHaveLength(
-      catalog.componentTypes.length,
-    );
+    expect(markup.match(/role="option"/g)).toHaveLength(offered);
   });
 });
 

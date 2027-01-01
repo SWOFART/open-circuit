@@ -2,6 +2,8 @@
 
 Status: **proposed** for [#493](https://github.com/SWOFART/open-circuit/issues/493), part of [#492](https://github.com/SWOFART/open-circuit/issues/492). It needs review by both workstreams and acceptance by the project owner before any implementation. It extends the time relays of [Stage 14](stage-14-more-parts.md#time-relays-208); the shared conventions of that contract apply unless this document says otherwise.
 
+**Revision (2027-01-01, decided by the project owner):** time relays are placed as one coil with contacts drawn separately. [Section 9](#9-time-relay-coil) replaces the parts with built-in contacts in the editor.
+
 ## 1. Scope
 
 Stage 14 delivered `relay_on_delay` and `relay_off_delay`. Stage 20 adds seven parts and lets separately drawn contacts follow a time relay. These are teaching models: no standard compliance is claimed.
@@ -178,7 +180,7 @@ Project files store parameters, geometry and the driver link only. The new types
 
 Fault, probe and assignment treatment of each new part matches `relay_on_delay`. No new diagnostic is added.
 
-Deferred: a single multifunction part with a selectable function, B1 variants of on-delay and trailing-edge pulse, a changeover contact built into a time relay, separately drawn contacts for `relay_star_delta`, live editing of durations, AC coils and control inputs, real-time clock timers, counters, coil inductance, and manufacturer models.
+Deferred (section 9 has since added the selectable function and separately drawn star-delta contacts): B1 variants of on-delay and trailing-edge pulse, a changeover contact built into a time relay, live editing of durations, AC coils of the parts with built-in contacts, AC control inputs, real-time clock timers, counters, coil inductance, and manufacturer models.
 
 ## 8. Verification
 
@@ -193,3 +195,21 @@ Fixtures ([#494](https://github.com/SWOFART/open-circuit/issues/494)) come from 
 - equality between batched and single-step advances.
 
 Also required: at least 100 flasher periods without drift; star and delta never closed together on any public step; loss of supply in each control function; a separately drawn contact of each kind driven by a time relay; round trips of each state kind through Rust and TypeScript with malformed records rejected; unchanged Stage 14 fixtures.
+
+## 9. Time relay coil
+
+The owner reviewed the parts of sections 1 to 8 in the editor and decided that a time relay must look and work like the control coil: a small coil that switches separately drawn contacts, which the user combines with switches and contactors.
+
+- One part, `time_relay_coil`, with pins `a1`, `a2` and designator prefix `K`. It has no contacts of its own.
+- Its parameters are the coil resistance, pickup and dropout currents, `function`, `timeSeconds`, `secondTimeSeconds` and `startWithPulse`. Times are 0.001 s to 3600 s.
+- `function` is 1 on-delay, 2 off-delay, 3 on- and off-delay, 4 pulse on energizing, 5 pulse on release, 6 flasher, 7 star-delta. Each behaves as the matching diagram of section 4 (functions 1 and 2 as the Stage 14 relays).
+- `timeSeconds` is the delay, pulse, closed phase or star time. `secondTimeSeconds` is the off-delay of function 3, the open phase of function 6 and the changeover pause of function 7; the other functions ignore it. `startWithPulse` applies to function 6.
+- A driven contact follows the output through `driverCoilId`, as in section 6. Under function 7 it follows the star output, or the delta output when it stores `driverOutput: "delta"`. The field is ignored for every other driver.
+- The coil reports the state kind of its function, so no OCF2 kind is added. Its results are the coil voltage, coil current and elapsed time.
+- The project schema version is unchanged. The new type and the optional contact field are additive.
+
+The nine relay types with built-in contacts (the two of Stage 14 and the seven above) still load, run and can be edited, so existing drawings and examples keep working. The parts drawer and its search no longer offer them. The control input functions of sections 4.6 and 4.7 need a third pin and are not functions of the coil; a bistable (toggle) impulse relay is left for later.
+
+Verification of this section: editor-drawn circuits run against the Engine for the flasher, pulse and star-delta contacts, and the delay and release functions are checked against the Engine on the pulse circuit. Live parameter edits are refused, as for the other time relays, and an open assignment refuses the part.
+
+The coil works on DC and AC, like the control coil (stage-6-control-circuits.md section 3.3): pickup and dropout compare the smoothed mean square of the coil current, with the same 5 ms time constant, so a zero crossing does not restart a delay. A release on DC is therefore noticed a few tens of milliseconds late. The coil defaults are those of the control coil: 100 ohm, pickup 40 mA, dropout 20 mA. A drawing keeps the values saved in it.

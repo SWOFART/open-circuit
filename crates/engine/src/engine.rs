@@ -13,6 +13,7 @@ mod trace;
 #[path = "transient.rs"]
 mod transient;
 
+use crate::time_relay::DelayMode;
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 use uuid::Uuid;
@@ -158,6 +159,8 @@ pub(crate) const EXPOSED_PART_RESISTANCE_OHMS: f64 = 1.0e9;
 struct DeviceSpec {
     component_id: StableId,
     driver_coil_id: Option<StableId>,
+    /// The contact follows the delta output of a star-delta driver.
+    follows_delta: bool,
     terminals: Terminals,
     model: DeviceModel,
 }
@@ -279,7 +282,7 @@ enum DeviceModel {
     TimeRelay {
         coil_resistance: f64,
         contact_resistance: f64,
-        poles: [LinkedPole; 2],
+        poles: Option<[LinkedPole; 2]>,
         /// Two make contacts with their own outputs (star-delta) in place of a
         /// make and a break contact that follow one output.
         independent: bool,
@@ -2192,7 +2195,7 @@ fn device_adjacency(
                 }
                 let (poles, active) = time_relay_contacts(spec, mode, poles, independent);
                 for terminals in (LinkedContacts {
-                    poles: &poles,
+                    poles: poles.as_slice(),
                     active,
                 })
                 .conducting()
@@ -2577,6 +2580,7 @@ fn build_device_specs(
         } else if matches!(
             component,
             ComponentSpec::ControlCoil { .. }
+                | ComponentSpec::TimeRelayCoil { .. }
                 | ComponentSpec::Contactor { .. }
                 | ComponentSpec::ContactorThreePole { .. }
                 | ComponentSpec::RelayOnDelay { .. }
@@ -3182,6 +3186,14 @@ fn build_device_specs(
                     contact_resistance: parameters.closed_contact_resistance_ohms,
                 }
             }
+            // A time relay coil has no contacts of its own.
+            ComponentSpec::TimeRelayCoil { parameters, .. } => DeviceModel::TimeRelay {
+                coil_resistance: parameters.coil_resistance_ohms,
+                contact_resistance: 1.0,
+                poles: None,
+                independent: false,
+                control: None,
+            },
             ComponentSpec::RelayOnDelay { .. }
             | ComponentSpec::RelayOffDelay { .. }
             | ComponentSpec::RelayPulseOn { .. }
@@ -3284,7 +3296,7 @@ fn build_device_specs(
                 DeviceModel::TimeRelay {
                     coil_resistance,
                     contact_resistance,
-                    poles,
+                    poles: Some(poles),
                     independent,
                     control,
                 }
@@ -3573,6 +3585,7 @@ fn build_device_specs(
         specs.push(DeviceSpec {
             component_id: component.id().clone(),
             driver_coil_id: component.driver_coil_id().cloned(),
+            follows_delta: component.follows_delta(),
             terminals,
             model,
         });
@@ -3588,21 +3601,24 @@ fn build_device_specs(
 fn time_relay_contacts(
     spec: &DeviceSpec,
     mode: SolveMode<'_>,
-    mut poles: [LinkedPole; 2],
+    poles: Option<[LinkedPole; 2]>,
     independent: bool,
-) -> ([LinkedPole; 2], bool) {
+) -> (ContactorPoles, bool) {
     let (output_on, delta_on) = mode
         .states()
         .and_then(|states| states.timers.get(&spec.component_id))
         .map_or((false, false), |(_, timer)| {
             (timer.output_on, timer.delta_on)
         });
+    let Some(mut poles) = poles else {
+        return (ContactorPoles::None, output_on);
+    };
     if !independent {
-        return (poles, output_on);
+        return (ContactorPoles::Auxiliaries(poles), output_on);
     }
     poles[0].closed_when_active = output_on;
     poles[1].closed_when_active = delta_on;
-    (poles, true)
+    (ContactorPoles::Auxiliaries(poles), true)
 }
 
 fn control_state(spec: &DeviceSpec, mode: SolveMode<'_>) -> (RelayContactState, Option<f64>) {
@@ -3615,8 +3631,14 @@ fn control_state(spec: &DeviceSpec, mode: SolveMode<'_>) -> (RelayContactState, 
         return (relay.state, relay.last_transition_time_seconds);
     }
     // A time relay drives its separately drawn contacts with its output.
-    states.timers.get(id).map_or(released, |(_, timer)| {
-        let state = if timer.output_on {
+    states.timers.get(id).map_or(released, |(mode, timer)| {
+        // Only a star-delta relay has a second output.
+        let output_on = if spec.follows_delta && *mode == DelayMode::StarDelta {
+            timer.delta_on
+        } else {
+            timer.output_on
+        };
+        let state = if output_on {
             RelayContactState::Picked
         } else {
             RelayContactState::Released
@@ -4122,7 +4144,7 @@ fn make_device(
             let device = ContactorDevice::new(
                 spec.component_id.clone(),
                 spec.terminals,
-                ContactorPoles::Auxiliaries(poles),
+                poles,
                 coil_resistance,
                 0.0,
                 contact_resistance,
@@ -5081,6 +5103,7 @@ pub(crate) fn update_parameter(
         | ComponentSpec::RelayStarDelta { .. }
         | ComponentSpec::RelayControlOffDelay { .. }
         | ComponentSpec::RelayControlPulse { .. }
+        | ComponentSpec::TimeRelayCoil { .. }
         | ComponentSpec::LimitSwitch { .. }
         | ComponentSpec::EmergencyStop { .. }
         | ComponentSpec::SelectorSwitch { .. }

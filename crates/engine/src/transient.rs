@@ -638,6 +638,9 @@ pub(super) fn circuit_states_from_results(
                     ComponentSpec::RelayStarDelta { .. } => DelayMode::StarDelta,
                     ComponentSpec::RelayControlOffDelay { .. } => DelayMode::ControlOffDelay,
                     ComponentSpec::RelayControlPulse { .. } => DelayMode::ControlPulse,
+                    ComponentSpec::TimeRelayCoil { parameters, .. } => {
+                        DelayMode::of_function(parameters.function, parameters.start_with_pulse)
+                    }
                     ComponentSpec::RelayFlasher { parameters, .. } => DelayMode::Flasher {
                         start_on: parameters.start_with_pulse == 1.0,
                     },
@@ -764,6 +767,37 @@ pub(super) fn advance_public_steps(
             candidate.ac_source_phases = states.ac_source_phases.clone();
             candidate.ac_source_step_fraction =
                 f64::from(internal_step_index + 1) / f64::from(internal_substeps);
+            for component in &schematic.components {
+                let ComponentSpec::TimeRelayCoil { id, .. } = component else {
+                    continue;
+                };
+                let (Some((_, end)), Some((_, start))) = (
+                    candidate.timers.get_mut(id),
+                    interval_start_states.timers.get(id),
+                ) else {
+                    continue;
+                };
+                let current = step_results
+                    .iter()
+                    .find(|result| result.component_id == *id)
+                    .expect("time relay coil result")
+                    .current_amps;
+                let Some(mean_square) = detector_step(
+                    start
+                        .sense_mean_square
+                        .unwrap_or_else(|| start.sense_current_amps.powi(2)),
+                    start.sense_current_amps,
+                    current,
+                    internal_step_seconds,
+                    CONTROL_COIL_SENSE_SECONDS,
+                ) else {
+                    return Err(vec![component_diagnostic(
+                        DiagnosticCode::NonFiniteState,
+                        id,
+                    )]);
+                };
+                end.sense_mean_square = Some(mean_square);
+            }
             for component in &schematic.components {
                 let (id, sense_seconds, report_detector) = match component {
                     ComponentSpec::ContactorThreePole { id, parameters, .. } => {
@@ -1170,17 +1204,14 @@ pub(super) fn settle_discrete_events(
                     // The control branch current follows the coil voltage and current.
                     timer.sample_control(result.extra_values[3].1, pickup, dropout);
                 }
-                if timer.sample(
-                    *mode,
-                    result.current_amps,
-                    pickup_amps,
-                    dropout_amps,
-                    durations,
-                    step,
-                ) {
+                let sensed = timer
+                    .sense_mean_square
+                    .map_or(result.current_amps, f64::sqrt);
+                if timer.sample(*mode, sensed, pickup_amps, dropout_amps, durations, step) {
                     timer_changes.push(id.clone());
                 }
             }
+            timer.sense_current_amps = result.current_amps;
             let step = timer_step.unwrap_or_else(|| {
                 (event_time_seconds / SIMULATION_TIMESTEP_SECONDS).floor() as u64
             });
@@ -1297,6 +1328,23 @@ pub(super) fn settle_discrete_events(
 /// The coil thresholds and durations of a time relay.
 fn timer_settings(component: &ComponentSpec) -> Option<(f64, f64, Durations)> {
     Some(match component {
+        ComponentSpec::TimeRelayCoil { parameters, .. } => {
+            let time = delay_steps(parameters.time_seconds);
+            let mode = DelayMode::of_function(parameters.function, parameters.start_with_pulse);
+            // An off-delay has one time, which is the delay of its release.
+            let second = match mode {
+                DelayMode::Off => time,
+                _ => delay_steps(parameters.second_time_seconds),
+            };
+            (
+                parameters.pickup_current_amps,
+                parameters.dropout_current_amps,
+                Durations {
+                    on: time,
+                    off: second,
+                },
+            )
+        }
         ComponentSpec::RelayOnDelay { parameters, .. }
         | ComponentSpec::RelayOffDelay { parameters, .. } => (
             parameters.pickup_current_amps,
@@ -1741,7 +1789,7 @@ fn estimate_transient_rate_bound(
                             1.0 / resistance,
                         )?;
                     }
-                    for pole in poles {
+                    for pole in poles.into_iter().flatten() {
                         let terminals = pole.terminals;
                         add_laplacian(
                             &mut conductance,

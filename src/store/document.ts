@@ -500,7 +500,9 @@ export class SchematicDocumentStore {
       "driverCoilId" in created ? created.driverCoilId : undefined,
     );
     const designator =
-      options.designate || component.typeId === "control_coil"
+      options.designate ||
+      component.typeId === "control_coil" ||
+      component.typeId === "time_relay_coil"
         ? nextDesignator(
             catalog.componentTypes.find(
               (entry) => entry.typeId === created.typeId,
@@ -543,6 +545,17 @@ export class SchematicDocumentStore {
     return designator === undefined
       ? null
       : { componentId: driverCoilId, designator };
+  }
+
+  /** Which output of a star-delta time relay a driven contact follows. */
+  setContactOutput(contactId: StableId, output: "delta" | undefined): void {
+    this.commit((draft) => {
+      const contact = draft.components.find((part) => part.id === contactId);
+      if (!contact || !isDrivenContact(contact.typeId)) return;
+      const driven = contact as typeof contact & { driverOutput?: "delta" };
+      if (output === undefined) delete driven.driverOutput;
+      else driven.driverOutput = output;
+    });
   }
 
   /** The component's stored designator, if it has one. */
@@ -879,9 +892,7 @@ export class SchematicDocumentStore {
         (part) => part.id === driverCoilId && isContactDriver(part.typeId),
       )
     ) {
-      throw new Error(
-        "Choose a control coil or a single-output time relay in this drawing.",
-      );
+      throw new Error("Choose a control coil or a time relay in this drawing.");
     }
   }
 

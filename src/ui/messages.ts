@@ -188,6 +188,11 @@ export const MESSAGE_CATALOGUE: Readonly<Record<string, string>> = {
   "component.pushButtonNc.keywords": "button stop momentary normally closed",
   "component.contactor.keywords": "relay starter coil contact",
   "component.controlCoil.keywords": "relay starter coil contact",
+  "component.timeRelayCoil.keywords":
+    "time timer delay pulse flasher blink star delta relay coil",
+  "component.timeRelay.function": "Relay type",
+  "component.timeRelay.time": "Time",
+  "component.timeRelay.secondTime": "Second time",
   "component.drivenContactNo.keywords": "linked relay contact normally open NO",
   "component.drivenContactNc.keywords":
     "linked relay contact normally closed NC",
@@ -403,6 +408,7 @@ export const MESSAGE_CATALOGUE: Readonly<Record<string, string>> = {
   "component.pushButtonNc.closedResistance": "Closed resistance",
   "component.contactor.name": "Contactor",
   "component.controlCoil.name": "Control coil",
+  "component.timeRelayCoil.name": "Time relay",
   "component.drivenContactNo.name": "Driven normally open contact",
   "component.drivenContactNc.name": "Driven normally closed contact",
   "component.drivenContactChangeover.name": "Driven changeover contact",

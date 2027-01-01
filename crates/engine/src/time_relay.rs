@@ -19,6 +19,23 @@ pub(crate) enum DelayMode {
     ControlPulse,
 }
 
+impl DelayMode {
+    /// The function of a time relay coil, which validation keeps in 1 to 7.
+    pub(crate) fn of_function(function: f64, start_with_pulse: f64) -> Self {
+        match function as u8 {
+            2 => Self::Off,
+            3 => Self::OnOff,
+            4 => Self::PulseOn,
+            5 => Self::PulseOff,
+            6 => Self::Flasher {
+                start_on: start_with_pulse == 1.0,
+            },
+            7 => Self::StarDelta,
+            _ => Self::On,
+        }
+    }
+}
+
 /// Durations in public steps. A pulse is timed by `on`.
 /// A flasher stays closed for `on` and open for `off`. A star-delta relay keeps
 /// star closed for `on` and pauses for `off`.
@@ -49,6 +66,11 @@ pub(crate) struct TimerState {
     signal: bool,
     pending_since: Option<u64>,
     pub(crate) transition_step: Option<u64>,
+    /// The smoothed mean square of the coil current of a time relay coil, which holds it across
+    /// the zero crossings of an alternating current. The other time relays have none.
+    pub(crate) sense_mean_square: Option<f64>,
+    /// The coil current of the last accepted solve, the start of the next detector interval.
+    pub(crate) sense_current_amps: f64,
 }
 
 impl TimerState {
@@ -243,6 +265,29 @@ pub(crate) fn delay_steps(seconds: f64) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_time_relay_coil_has_no_live_parameters() {
+        let request: crate::CompileRequest = serde_json::from_str(include_str!(
+            "../../../tests/golden/stage-20/pulse-control.request.json"
+        ))
+        .unwrap();
+        let mut schematic = request.schematic;
+        let coil =
+            crate::StableId::parse("00000000-0000-4000-8000-000000000003".to_owned()).unwrap();
+        for parameter in [
+            crate::ParameterId::Function,
+            crate::ParameterId::TimeSeconds,
+            crate::ParameterId::CoilResistanceOhms,
+        ] {
+            assert!(!crate::engine::update_parameter(
+                &mut schematic,
+                &coil,
+                parameter,
+                2.0
+            ));
+        }
+    }
 
     fn sample(timer: &mut TimerState, mode: DelayMode, current: f64, step: u64) -> bool {
         timer.sample(mode, current, 0.08, 0.04, delay_steps(0.0035), step)

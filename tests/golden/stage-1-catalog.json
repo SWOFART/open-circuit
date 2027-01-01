@@ -1723,6 +1723,105 @@
       "faultKinds": []
     },
     {
+      "typeId": "time_relay_coil",
+      "displayNameKey": "component.timeRelayCoil.name",
+      "category": "switching",
+      "searchKeywordKeys": [
+        "component.timeRelayCoil.keywords"
+      ],
+      "designatorPrefix": "K",
+      "pins": [
+        {
+          "id": "a1",
+          "role": "positive"
+        },
+        {
+          "id": "a2",
+          "role": "negative"
+        }
+      ],
+      "parameters": [
+        {
+          "id": "coilResistanceOhms",
+          "unit": "ohm",
+          "defaultValue": 100,
+          "domain": "strictly_positive",
+          "descriptionKey": "component.timeRelay.coilResistance",
+          "optional": false,
+          "initialCondition": false,
+          "minimumValue": 1,
+          "maximumValue": 1000000
+        },
+        {
+          "id": "pickupCurrentAmps",
+          "unit": "amp",
+          "defaultValue": 0.04,
+          "domain": "strictly_positive",
+          "descriptionKey": "component.timeRelay.pickupCurrent",
+          "optional": false,
+          "initialCondition": false,
+          "minimumValue": 1e-06,
+          "maximumValue": 100
+        },
+        {
+          "id": "dropoutCurrentAmps",
+          "unit": "amp",
+          "defaultValue": 0.02,
+          "domain": "non_negative",
+          "descriptionKey": "component.timeRelay.dropoutCurrent",
+          "optional": false,
+          "initialCondition": false,
+          "minimumValue": 0,
+          "maximumValue": 100
+        },
+        {
+          "id": "function",
+          "unit": "dimensionless",
+          "defaultValue": 1,
+          "domain": "integer",
+          "descriptionKey": "component.timeRelay.function",
+          "optional": false,
+          "initialCondition": false,
+          "minimumValue": 1,
+          "maximumValue": 7
+        },
+        {
+          "id": "timeSeconds",
+          "unit": "second",
+          "defaultValue": 1,
+          "domain": "strictly_positive",
+          "descriptionKey": "component.timeRelay.time",
+          "optional": false,
+          "initialCondition": false,
+          "minimumValue": 0.001,
+          "maximumValue": 3600
+        },
+        {
+          "id": "secondTimeSeconds",
+          "unit": "second",
+          "defaultValue": 0.5,
+          "domain": "strictly_positive",
+          "descriptionKey": "component.timeRelay.secondTime",
+          "optional": false,
+          "initialCondition": false,
+          "minimumValue": 0.001,
+          "maximumValue": 3600
+        },
+        {
+          "id": "startWithPulse",
+          "unit": "dimensionless",
+          "defaultValue": 1,
+          "domain": "zero_or_one",
+          "descriptionKey": "component.timeRelay.startWithPulse",
+          "optional": false,
+          "initialCondition": false,
+          "minimumValue": 0,
+          "maximumValue": 1
+        }
+      ],
+      "faultKinds": []
+    },
+    {
       "typeId": "relay_star_delta",
       "displayNameKey": "component.starDeltaRelay.name",
       "category": "switching",

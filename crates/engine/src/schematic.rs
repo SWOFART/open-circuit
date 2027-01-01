@@ -324,6 +324,32 @@ pub struct OnOffDelayRelayParameters {
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(export, export_to = "TimeRelayCoilParameters.ts")]
+pub struct TimeRelayCoilParameters {
+    pub coil_resistance_ohms: f64,
+    pub pickup_current_amps: f64,
+    pub dropout_current_amps: f64,
+    // 1 on-delay, 2 off-delay, 3 on- and off-delay, 4 pulse on energizing,
+    // 5 pulse on release, 6 flasher, 7 star-delta.
+    pub function: f64,
+    // The delay, pulse, closed phase or star time.
+    pub time_seconds: f64,
+    // The off-delay, open phase or changeover pause.
+    pub second_time_seconds: f64,
+    pub start_with_pulse: f64,
+}
+
+/// Which output of a star-delta time relay a contact follows. Without it the
+/// contact follows the star output.
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export, export_to = "DriverOutput.ts")]
+pub enum DriverOutput {
+    Delta,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[ts(export, export_to = "FlasherRelayParameters.ts")]
 pub struct FlasherRelayParameters {
     pub coil_resistance_ohms: f64,
@@ -1137,6 +1163,17 @@ pub enum ComponentSpec {
         mirrored: Option<bool>,
         parameters: OnOffDelayRelayParameters,
     },
+    TimeRelayCoil {
+        id: StableId,
+        position: GridPoint,
+        #[serde(rename = "rotationDeg")]
+        #[ts(type = "0 | 90 | 180 | 270")]
+        rotation_deg: u16,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        mirrored: Option<bool>,
+        parameters: TimeRelayCoilParameters,
+    },
     RelayFlasher {
         id: StableId,
         position: GridPoint,
@@ -1284,6 +1321,9 @@ pub enum ComponentSpec {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[ts(optional)]
         driver_coil_id: Option<StableId>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        driver_output: Option<DriverOutput>,
         parameters: DrivenContactParameters,
     },
     DrivenContactNc {
@@ -1299,6 +1339,9 @@ pub enum ComponentSpec {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[ts(optional)]
         driver_coil_id: Option<StableId>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        driver_output: Option<DriverOutput>,
         parameters: DrivenContactParameters,
     },
     DrivenContactChangeover {
@@ -1314,6 +1357,9 @@ pub enum ComponentSpec {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         #[ts(optional)]
         driver_coil_id: Option<StableId>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        driver_output: Option<DriverOutput>,
         parameters: DrivenContactParameters,
     },
     Contactor {
@@ -1478,6 +1524,7 @@ impl ComponentSpec {
         matches!(
             self,
             Self::ControlCoil { .. }
+                | Self::TimeRelayCoil { .. }
                 | Self::RelayOnDelay { .. }
                 | Self::RelayOffDelay { .. }
                 | Self::RelayPulseOn { .. }
@@ -1486,6 +1533,23 @@ impl ComponentSpec {
                 | Self::RelayFlasher { .. }
                 | Self::RelayControlOffDelay { .. }
                 | Self::RelayControlPulse { .. }
+        )
+    }
+
+    /// Whether a driven contact follows the delta output of its driver.
+    pub(crate) fn follows_delta(&self) -> bool {
+        matches!(
+            self,
+            Self::DrivenContactNo {
+                driver_output: Some(DriverOutput::Delta),
+                ..
+            } | Self::DrivenContactNc {
+                driver_output: Some(DriverOutput::Delta),
+                ..
+            } | Self::DrivenContactChangeover {
+                driver_output: Some(DriverOutput::Delta),
+                ..
+            }
         )
     }
 
@@ -1534,6 +1598,7 @@ impl ComponentSpec {
             | Self::RelayPulseOn { id, .. }
             | Self::RelayPulseOff { id, .. }
             | Self::RelayOnOffDelay { id, .. }
+            | Self::TimeRelayCoil { id, .. }
             | Self::RelayFlasher { id, .. }
             | Self::RelayStarDelta { id, .. }
             | Self::RelayControlOffDelay { id, .. }
@@ -1602,6 +1667,7 @@ impl ComponentSpec {
             | Self::RelayPulseOn { position, .. }
             | Self::RelayPulseOff { position, .. }
             | Self::RelayOnOffDelay { position, .. }
+            | Self::TimeRelayCoil { position, .. }
             | Self::RelayFlasher { position, .. }
             | Self::RelayStarDelta { position, .. }
             | Self::RelayControlOffDelay { position, .. }
@@ -1670,6 +1736,7 @@ impl ComponentSpec {
             | Self::RelayPulseOn { rotation_deg, .. }
             | Self::RelayPulseOff { rotation_deg, .. }
             | Self::RelayOnOffDelay { rotation_deg, .. }
+            | Self::TimeRelayCoil { rotation_deg, .. }
             | Self::RelayFlasher { rotation_deg, .. }
             | Self::RelayStarDelta { rotation_deg, .. }
             | Self::RelayControlOffDelay { rotation_deg, .. }
@@ -1741,6 +1808,7 @@ impl ComponentSpec {
             | Self::RelayPulseOn { mirrored, .. }
             | Self::RelayPulseOff { mirrored, .. }
             | Self::RelayOnOffDelay { mirrored, .. }
+            | Self::TimeRelayCoil { mirrored, .. }
             | Self::RelayFlasher { mirrored, .. }
             | Self::RelayStarDelta { mirrored, .. }
             | Self::RelayControlOffDelay { mirrored, .. }
@@ -1810,6 +1878,7 @@ impl ComponentSpec {
             Self::RelayPulseOn { .. } => ComponentTypeId::RelayPulseOn,
             Self::RelayPulseOff { .. } => ComponentTypeId::RelayPulseOff,
             Self::RelayOnOffDelay { .. } => ComponentTypeId::RelayOnOffDelay,
+            Self::TimeRelayCoil { .. } => ComponentTypeId::TimeRelayCoil,
             Self::RelayFlasher { .. } => ComponentTypeId::RelayFlasher,
             Self::RelayStarDelta { .. } => ComponentTypeId::RelayStarDelta,
             Self::RelayControlOffDelay { .. } => ComponentTypeId::RelayControlOffDelay,
@@ -2408,6 +2477,27 @@ impl ComponentSpec {
                     parameters.changeover_seconds,
                 ),
             ],
+            Self::TimeRelayCoil { parameters, .. } => vec![
+                (
+                    ParameterId::CoilResistanceOhms,
+                    parameters.coil_resistance_ohms,
+                ),
+                (
+                    ParameterId::PickupCurrentAmps,
+                    parameters.pickup_current_amps,
+                ),
+                (
+                    ParameterId::DropoutCurrentAmps,
+                    parameters.dropout_current_amps,
+                ),
+                (ParameterId::Function, parameters.function),
+                (ParameterId::TimeSeconds, parameters.time_seconds),
+                (
+                    ParameterId::SecondTimeSeconds,
+                    parameters.second_time_seconds,
+                ),
+                (ParameterId::StartWithPulse, parameters.start_with_pulse),
+            ],
             Self::RelayFlasher { parameters, .. } => vec![
                 (
                     ParameterId::CoilResistanceOhms,
@@ -2735,6 +2825,7 @@ impl Schematic {
             | ComponentSpec::RelayPulseOn { rotation_deg, .. }
             | ComponentSpec::RelayPulseOff { rotation_deg, .. }
             | ComponentSpec::RelayOnOffDelay { rotation_deg, .. }
+            | ComponentSpec::TimeRelayCoil { rotation_deg, .. }
             | ComponentSpec::RelayFlasher { rotation_deg, .. }
             | ComponentSpec::RelayStarDelta { rotation_deg, .. }
             | ComponentSpec::RelayControlOffDelay { rotation_deg, .. }
@@ -2844,6 +2935,10 @@ impl Schematic {
                     parameters.pickup_current_amps,
                 )),
                 ComponentSpec::RelayStarDelta { parameters, .. } => Some((
+                    parameters.dropout_current_amps,
+                    parameters.pickup_current_amps,
+                )),
+                ComponentSpec::TimeRelayCoil { parameters, .. } => Some((
                     parameters.dropout_current_amps,
                     parameters.pickup_current_amps,
                 )),
