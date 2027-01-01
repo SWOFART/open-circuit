@@ -6,8 +6,6 @@ import type { StableId } from "../generated/StableId";
 export interface NoteEditorProps {
   readonly schematic: Schematic;
   readonly noteId: StableId;
-  /** Where the panel sits in its container, in pixels. */
-  readonly position: { readonly left: number; readonly top: number };
   /** False while a project operation is pending. */
   readonly enabled: boolean;
   /** Stores the text and returns why it was refused, or null once it is stored. */
@@ -26,7 +24,6 @@ export interface NoteEditorProps {
 export function NoteEditor({
   schematic,
   noteId,
-  position,
   enabled,
   onCommit,
   onDelete,
@@ -74,7 +71,6 @@ export function NoteEditor({
       role="dialog"
       aria-modal="false"
       aria-label="Edit note"
-      style={position}
       onKeyDown={(event) => {
         if (event.key === "Escape") {
           event.preventDefault();

@@ -136,7 +136,7 @@ Which standard (IEC 60617, GOST, ANSI) the symbols follow, and whether the user 
 
 ### 5.1 What it is
 
-The editor shows the **parameters of one component**, in the same widgets the inspector uses (the numeric field with units and range, the choice field, the optional field with its clear action), with labels, units, defaults, domains and ranges from the catalog. It is a panel anchored next to the part on the canvas, not a modal dialog: the circuit keeps running and the readings keep updating while it is open. It has a title with the part's label (for example `R1`), a close button, and the parameters. It adds no field the catalog does not list and computes nothing.
+The editor shows the **parameters of one component**, in the same widgets the inspector uses (the numeric field with units and range, the choice field, the optional field with its clear action), with labels, units, defaults, domains and ranges from the catalog. It is one window in the middle of the application window, above the panels, so that it is fully visible wherever the part is (owner decision of 2027-01-01, issue #518; before, it was anchored next to the part and could be cut off). It is not a modal dialog: the circuit keeps running and the readings keep updating while it is open. It has a title with the part's label (for example `R1`), a close button, and the parameters. It adds no field the catalog does not list and computes nothing.
 
 ### 5.2 Opening and closing
 

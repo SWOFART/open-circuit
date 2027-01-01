@@ -52,7 +52,6 @@ function render(
       schematic={document.schematic}
       labels={document.labels}
       componentId={component.id}
-      position={{ left: 10, top: 20 }}
       enabled
       locked={false}
       onCommit={() => {}}
@@ -64,14 +63,13 @@ function render(
 }
 
 describe("the component editor", () => {
-  it("is a non-modal dialog named after the part, placed where it was asked to", () => {
+  it("is a non-modal dialog named after the part, with no position of its own", () => {
     const html = render(drawn(["resistor"]), 0);
 
     expect(html).toContain('role="dialog"');
     expect(html).toContain('aria-modal="false"');
     expect(html).toContain('aria-label="Edit R1"');
-    expect(html).toContain("left:10px");
-    expect(html).toContain("top:20px");
+    expect(html).not.toContain("style=");
     expect(html).toContain(">R1<");
     expect(html).toContain('aria-label="Close the editor of R1"');
     expect(html).toContain("Editing R1");

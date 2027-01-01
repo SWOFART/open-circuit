@@ -230,12 +230,10 @@ export function App({
   // The part whose parameter editor is open (opened by a double-click or Enter on the canvas).
   const [editing, setEditing] = useState<{
     readonly componentId: StableId;
-    readonly position: { readonly left: number; readonly top: number };
   } | null>(null);
   // The note whose text editor is open (a double-click or Enter on a selected note).
   const [editingNote, setEditingNote] = useState<{
     readonly noteId: StableId;
-    readonly position: { readonly left: number; readonly top: number };
   } | null>(null);
   const documentStore = useMemo(
     () => new SchematicDocumentStore(dividerSchematic),
@@ -738,10 +736,7 @@ export function App({
   // Engine last reported and sends the position it wants; the interface decides nothing
   // about what conducts.
   const openEditorHandler = useRef<
-    (
-      target: { readonly kind: string; readonly id: StableId },
-      anchor: { readonly x: number; readonly y: number } | null,
-    ) => void
+    (target: { readonly kind: string; readonly id: StableId }) => void
   >(() => {});
   const operateHandler = useRef<
     (componentId: StableId, action: OperateAction) => void
@@ -961,8 +956,7 @@ export function App({
       onOperate: (componentId, action) =>
         operateHandler.current(componentId, action),
       onStatusChange: setStatus,
-      onOpenEditor: (target, anchor) =>
-        openEditorHandler.current(target, anchor),
+      onOpenEditor: (target) => openEditorHandler.current(target),
     });
     editorRef.current = editor;
     editor.setTheme(THEMES[themeRef.current]);
@@ -1084,7 +1078,7 @@ export function App({
     void controller?.setFaults(activeFaults);
   }, [controller, activeFaults]);
 
-  openEditorHandler.current = (target, anchor) => {
+  openEditorHandler.current = (target) => {
     if (projectOperationLocked) return;
 
     if (target.kind === "rail") {
@@ -1098,29 +1092,12 @@ export function App({
     }
     if (target.kind !== "component" && target.kind !== "note") return;
 
-    const stage = stageRef.current;
-    const canvas = canvasHost.current;
-    const EDITOR_WIDTH = 300;
-    const left = Math.max(
-      0,
-      Math.min(
-        (canvas?.offsetLeft ?? 0) + (anchor?.x ?? 0) + 16,
-        (stage?.clientWidth ?? EDITOR_WIDTH + 16) - EDITOR_WIDTH - 8,
-      ),
-    );
-    const top = Math.max(
-      0,
-      Math.min(
-        (canvas?.offsetTop ?? 0) + (anchor?.y ?? 0) - 12,
-        (stage?.clientHeight ?? 240) - 240,
-      ),
-    );
     if (target.kind === "note") {
       setEditing(null);
-      setEditingNote({ noteId: target.id, position: { left, top } });
+      setEditingNote({ noteId: target.id });
     } else {
       setEditingNote(null);
-      setEditing({ componentId: target.id, position: { left, top } });
+      setEditing({ componentId: target.id });
     }
   };
   const closeEditor = (refocusCanvas: boolean) => {
@@ -1796,7 +1773,6 @@ export function App({
               <NoteEditor
                 schematic={document.schematic}
                 noteId={editingNote.noteId}
-                position={editingNote.position}
                 enabled={!projectOperationLocked}
                 onCommit={setNoteText}
                 onDelete={(noteId) => {
@@ -1812,7 +1788,6 @@ export function App({
                 schematic={document.schematic}
                 labels={labels}
                 componentId={editing.componentId}
-                position={editing.position}
                 enabled={!projectOperationLocked}
                 locked={restrictions?.locked.has(editing.componentId) ?? false}
                 onCommit={commitParameter}
