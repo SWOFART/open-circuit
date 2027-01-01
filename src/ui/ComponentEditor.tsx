@@ -12,8 +12,6 @@ export interface ComponentEditorProps {
   readonly schematic: Schematic;
   readonly labels: ReadonlyMap<StableId, string>;
   readonly componentId: StableId;
-  /** Where the panel sits in its container, in pixels. */
-  readonly position: { readonly left: number; readonly top: number };
   /** False while a project operation is pending. */
   readonly enabled: boolean;
   /** The assignment locks this part: its values are shown but cannot be edited. */
@@ -59,7 +57,6 @@ export function ComponentEditor({
   schematic,
   labels,
   componentId,
-  position,
   enabled,
   locked,
   onCommit,
@@ -118,7 +115,6 @@ export function ComponentEditor({
       role="dialog"
       aria-modal="false"
       aria-label={`Edit ${label}`}
-      style={position}
       onKeyDown={(event) => {
         if (event.key === "Escape") {
           event.preventDefault();

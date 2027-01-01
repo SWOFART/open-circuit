@@ -1118,12 +1118,19 @@ input {
   font-weight: 600;
 }
 
+/* One window in the middle of the application, above the panels, so that no part of the drawing
+   can push it out of sight. */
 .component-editor {
-  position: absolute;
-  z-index: 6;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 15;
   box-sizing: border-box;
-  width: 300px;
-  max-height: calc(100% - 16px);
+  width: min(340px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  /* A field reached with Shift+Tab stops below the sticky header. */
+  scroll-padding-top: 48px;
   padding: 10px 12px;
   overflow-y: auto;
   color: var(--text);
@@ -1135,6 +1142,13 @@ input {
 }
 
 .component-editor-header {
+  /* The name and Close stay in sight while the fields scroll. */
+  position: sticky;
+  top: -10px;
+  z-index: 1;
+  margin-top: -10px;
+  padding: 10px 0 4px;
+  background: var(--surface-inset);
   display: flex;
   align-items: center;
   justify-content: space-between;
