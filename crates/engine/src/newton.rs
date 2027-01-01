@@ -540,8 +540,9 @@ fn evaluate_residual(
     let mut scale = vec![0.0; x.len()];
     let mut roundoff = vec![0.0; x.len()];
     let mut additions = vec![0_usize; x.len()];
+    let mut currents = Vec::new();
     for (i, terms) in base.terms.iter().enumerate() {
-        let mut currents = Vec::with_capacity(terms.len());
+        currents.clear();
         for (coefficients, rhs) in terms {
             let magnitude = coefficients
                 .iter()
@@ -552,7 +553,7 @@ fn evaluate_residual(
             // rounded stored operands: conservatively use 2n+2 operations.
             roundoff[i] += gamma(2 * coefficients.len() + 2) * magnitude;
             additions[i] += 1;
-            let value = if let [(a, g), (b, h)] = coefficients.as_slice()
+            let value = if let [(a, g), (b, h)] = &coefficients[..]
                 && *g == -*h
                 && *rhs == 0.0
             {
@@ -630,7 +631,7 @@ fn evaluate_residual(
     for (i, terms) in base.terms.iter().enumerate().take(voltage_count) {
         let conductance = terms
             .iter()
-            .flat_map(|(coefficients, _)| coefficients)
+            .flat_map(|(coefficients, _)| coefficients.iter())
             .filter(|(j, _)| *j < voltage_count)
             .map(|(_, a)| a.abs())
             .sum::<f64>();

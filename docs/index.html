@@ -28,8 +28,9 @@
         >Open Circuit</a
       >
       <nav aria-label="Main">
-        <a href="#examples">Examples</a><a href="#setup">Setup</a
-        ><a href="https://github.com/SWOFART/open-circuit">GitHub ↗</a>
+        <a href="#features">Features</a><a href="#examples">Examples</a
+        ><a href="#setup">Setup</a
+        ><a href="https://github.com/SWOFART/open-circuit">GitHub</a>
       </nav>
     </header>
     <main id="top">
@@ -41,8 +42,22 @@
             electronics and electrical controls. Wire a circuit, flip a switch
             and watch the readings change.
           </p>
-          <a class="button" href="#setup">Run from source</a>
+          <a
+            class="button"
+            id="download"
+            href="https://github.com/SWOFART/open-circuit/releases/latest"
+            >Download for Windows</a
+          >
           <a class="link" href="#examples">Explore the editor</a>
+          <small id="release-info">Latest release · Windows x64</small>
+          <small
+            >This installer has no Windows publisher signature. Windows may
+            display an unknown publisher or SmartScreen warning or block
+            installation.
+            <a href="https://github.com/SWOFART/open-circuit/releases/latest"
+              >Release notes and checksums</a
+            ></small
+          >
         </div>
         <figure class="bench">
           <figcaption>Voltage divider <span>5 V DC</span></figcaption>
@@ -75,21 +90,20 @@
                 width="144"
                 height="75"
                 rx="9"
-                fill="#102f39"
-                stroke="#ffc362"
+                class="meter"
               />
             </g>
             <g fill="currentColor" font-size="21">
               <text x="25" y="190">5 V</text>
               <text x="166" y="98">R1</text>
               <text x="166" y="221">R2</text>
-              <text x="249" y="98" id="resistance" fill="#ffc362">1 kΩ</text>
+              <text x="249" y="98" id="resistance" class="hot">1 kΩ</text>
               <text x="249" y="221">1 kΩ</text>
               <text
                 x="390"
                 y="225"
                 text-anchor="middle"
-                fill="#ffc362"
+                class="hot"
                 font-size="34"
                 font-weight="bold"
                 id="reading"
@@ -113,54 +127,214 @@
           >
         </figure>
       </section>
+      <section id="features">
+        <h2>What you can do</h2>
+        <ul class="features">
+          <li>
+            <h3>Build a circuit</h3>
+            <p>
+              Wire DC and AC sources, passive components, semiconductors, relays
+              and motors. Switch between IEC 60617 and GOST ESKD symbols without
+              rewiring.
+            </p>
+          </li>
+          <li>
+            <h3>Measure a change</h3>
+            <p>
+              Use the virtual multimeter or plot up to eight signals on the
+              oscilloscope. Pause a run and advance it one millisecond at a
+              time.
+            </p>
+          </li>
+          <li>
+            <h3>Trace a fault</h3>
+            <p>
+              Follow diagnostics back to the affected parts and wires. Watch a
+              fuse trip or check whether a relay stays energized after you
+              release Start.
+            </p>
+          </li>
+          <li>
+            <h3>Teach a lab</h3>
+            <p>
+              Create assignments with checks, hints and scores. Share editable
+              drawings as .ocircuit files.
+            </p>
+          </li>
+          <li>
+            <h3>Analyze a circuit</h3>
+            <p>Run DC sweeps, frequency-response and spectrum analyses.</p>
+          </li>
+          <li>
+            <h3>Document a cabinet</h3>
+            <p>
+              Number terminals and wires, lay out sheets, list a bill of
+              materials and export schematics to PDF, PNG or SVG.
+            </p>
+          </li>
+        </ul>
+        <p>
+          The models are for education. They cannot certify the safety of a real
+          installation.
+        </p>
+      </section>
       <section id="examples">
         <h2>Inside the desktop app</h2>
         <p>
           Pick one of eight editable circuits from
           <strong>File → Open example…</strong>
         </p>
-        <article>
-          <a href="motor.jpg"
-            ><img
-              src="motor.jpg"
-              alt="View the full motor starter schematic with three voltage traces"
-              width="1282"
-              height="973"
-          /></a>
-          <div>
-            <h3>Start a three-phase motor</h3>
-            <p>
-              Open <strong>Direct-on-line motor start</strong> and close S1.
-              Follow the three wires through the contactor to the motor. Which
-              contacts move together?
-            </p>
-            <p>
-              Select the L1, L2 and L3 voltages on the oscilloscope. Pause and
-              step forward by 1 ms to compare the waves.
-            </p>
+        <!-- To add a slide: put the picture in gallery/ and copy one <li> below. -->
+        <div
+          class="carousel"
+          role="region"
+          aria-roledescription="carousel"
+          aria-label="Example circuits"
+        >
+          <ul class="slides" tabindex="0">
+            <li>
+              <a href="motor.jpg"
+                ><img
+                  loading="lazy"
+                  src="motor.jpg"
+                  alt="View the full motor starter schematic with three voltage traces"
+                  width="1280"
+                  height="941"
+              /></a>
+              <div>
+                <h3>Start a three-phase motor</h3>
+                <p>
+                  Open <strong>Direct-on-line motor start</strong> and close S1.
+                  Follow the three wires through the contactor to the motor.
+                  Which contacts move together?
+                </p>
+                <p>
+                  Select the L1, L2 and L3 voltages on the oscilloscope. Pause
+                  and step forward by 1 ms to compare the waves.
+                </p>
+              </div>
+            </li>
+            <li>
+              <a href="divider.jpg"
+                ><img
+                  loading="lazy"
+                  src="divider.jpg"
+                  alt="View the full voltage divider with the R1 parameter editor open"
+                  width="1280"
+                  height="941"
+              /></a>
+              <div>
+                <h3>Test the voltage divider</h3>
+                <p>
+                  Open <strong>Voltage divider</strong> and select R2 Voltage.
+                  Double-click R1 and change its resistance from 1 kΩ to 3 kΩ.
+                </p>
+                <p>
+                  R2 now accounts for one quarter of the two resistors’ total
+                  resistance. Its voltage drops from about 2.50 V to 1.25 V.
+                </p>
+              </div>
+            </li>
+            <li>
+              <a href="gallery/rc.jpg"
+                ><img
+                  loading="lazy"
+                  src="gallery/rc.jpg"
+                  alt="View the RC charging circuit"
+                  width="1280"
+                  height="941"
+              /></a>
+              <div>
+                <h3>RC charging</h3>
+                <p>Watch a capacitor charge from zero through a resistor.</p>
+              </div>
+            </li>
+            <li>
+              <a href="gallery/relay-latch.jpg"
+                ><img
+                  loading="lazy"
+                  src="gallery/relay-latch.jpg"
+                  alt="View the relay latch circuit"
+                  width="1280"
+                  height="941"
+              /></a>
+              <div>
+                <h3>Relay latch</h3>
+                <p>Follow the relay contact that maintains its coil current.</p>
+              </div>
+            </li>
+            <li>
+              <a href="gallery/start-stop.jpg"
+                ><img
+                  loading="lazy"
+                  src="gallery/start-stop.jpg"
+                  alt="View the latched start and stop circuit"
+                  width="1280"
+                  height="941"
+              /></a>
+              <div>
+                <h3>Start and stop</h3>
+                <p>
+                  Use the Start and Stop push buttons to control a latched
+                  contactor.
+                </p>
+              </div>
+            </li>
+            <li>
+              <a href="gallery/linked-start-stop.jpg"
+                ><img
+                  loading="lazy"
+                  src="gallery/linked-start-stop.jpg"
+                  alt="View the control circuit with a separate coil and contact"
+                  width="1280"
+                  height="941"
+              /></a>
+              <div>
+                <h3>Start and stop with a separate coil</h3>
+                <p>
+                  Watch a separate contact latch the control coil while Start is
+                  released.
+                </p>
+              </div>
+            </li>
+            <li>
+              <a href="gallery/rail-circuit.jpg"
+                ><img
+                  loading="lazy"
+                  src="gallery/rail-circuit.jpg"
+                  alt="View the circuit between two named DC rails"
+                  width="1280"
+                  height="941"
+              /></a>
+              <div>
+                <h3>DC rail circuit</h3>
+                <p>Trace power from a wired source through two named rails.</p>
+              </div>
+            </li>
+            <li>
+              <a href="gallery/three-phase-starter.jpg"
+                ><img
+                  loading="lazy"
+                  src="gallery/three-phase-starter.jpg"
+                  alt="View the timed star-delta starter schematic"
+                  width="1280"
+                  height="941"
+              /></a>
+              <div>
+                <h3>Timed three-phase starter</h3>
+                <p>
+                  Close the start switch and follow the timed change from star
+                  to delta.
+                </p>
+              </div>
+            </li>
+          </ul>
+          <div class="pager" hidden>
+            <button type="button" id="previous">← Previous</button>
+            <span id="position" aria-live="polite"></span>
+            <button type="button" id="next">Next →</button>
           </div>
-        </article>
-        <article>
-          <a href="divider.jpg"
-            ><img
-              loading="lazy"
-              src="divider.jpg"
-              alt="View the full voltage divider with the R1 parameter editor open"
-              width="1282"
-              height="973"
-          /></a>
-          <div>
-            <h3>Test the voltage divider</h3>
-            <p>
-              Open <strong>Voltage divider</strong> and select R2 Voltage.
-              Double-click R1 and change its resistance from 1 kΩ to 3 kΩ.
-            </p>
-            <p>
-              R2 now accounts for one quarter of the two resistors’ total
-              resistance. Its voltage drops from about 2.50 V to 1.25 V.
-            </p>
-          </div>
-        </article>
+        </div>
       </section>
       <section id="setup">
         <div>
@@ -213,6 +387,50 @@ pnpm dev</code></pre>
             " across R2";
         });
       }
+
+      const download = document.querySelector("#download");
+      const releaseInfo = document.querySelector("#release-info");
+      const downloads =
+        "https://github.com/SWOFART/open-circuit/releases/download/";
+      // Point the button straight at the newest stable installer. If GitHub does
+      // not answer, the link keeps opening the latest release page.
+      fetch("https://api.github.com/repos/SWOFART/open-circuit/releases/latest")
+        .then((response) => (response.ok ? response.json() : Promise.reject()))
+        .then((release) => {
+          const installer = release.assets.find((asset) =>
+            asset.name.endsWith("-setup.exe"),
+          );
+          if (!installer?.browser_download_url.startsWith(downloads)) return;
+          download.href = installer.browser_download_url;
+          releaseInfo.textContent =
+            "Version " +
+            release.tag_name.replace(/^v/, "") +
+            " · " +
+            (installer.size / 1048576).toFixed(1) +
+            " MB · Windows x64";
+        })
+        .catch(() => {});
+      const slides = document.querySelector(".slides");
+      const position = document.querySelector("#position");
+      const current = () =>
+        Math.round(slides.scrollLeft / Math.max(slides.clientWidth, 1));
+      const showPosition = () => {
+        const text = current() + 1 + " / " + slides.children.length;
+        if (position.textContent !== text) position.textContent = text;
+      };
+      // Past either end the carousel wraps around.
+      const move = (step) => {
+        const count = slides.children.length;
+        const index = (current() + step + count) % count;
+        slides.scrollTo({ left: index * slides.clientWidth });
+      };
+      document.querySelector(".pager").hidden = false;
+      document
+        .querySelector("#previous")
+        .addEventListener("click", () => move(-1));
+      document.querySelector("#next").addEventListener("click", () => move(1));
+      slides.addEventListener("scroll", showPosition);
+      showPosition();
     </script>
   </body>
 </html>

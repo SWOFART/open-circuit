@@ -136,7 +136,7 @@ Which standard (IEC 60617, GOST, ANSI) the symbols follow, and whether the user 
 
 ### 5.1 What it is
 
-The editor shows the **parameters of one component**, in the same widgets the inspector uses (the numeric field with units and range, the choice field, the optional field with its clear action), with labels, units, defaults, domains and ranges from the catalog. It is a panel anchored next to the part on the canvas, not a modal dialog: the circuit keeps running and the readings keep updating while it is open. It has a title with the part's label (for example `R1`), a close button, and the parameters. It adds no field the catalog does not list and computes nothing.
+The editor shows the **parameters of one component**, in the same widgets the inspector uses (the numeric field with units and range, the choice field, the optional field with its clear action), with labels, units, defaults, domains and ranges from the catalog. It is one window in the middle of the application window, above the panels, so that it is fully visible wherever the part is (owner decision of 2027-01-01, issue #518; before, it was anchored next to the part and could be cut off). It is not a modal dialog: the circuit keeps running and the readings keep updating while it is open. It has a title with the part's label (for example `R1`), a close button, and the parameters. It adds no field the catalog does not list and computes nothing.
 
 ### 5.2 Opening and closing
 
@@ -200,6 +200,6 @@ These are proposals of this draft; the first review should confirm them.
 2. The drawer is **floating and open on start**, with a pin; the width limits; the key **/** as the only new shortcut; **Shift+Enter** as the keyboard placement.
 3. Search by substring with the ranking of section 3.3, without fuzzy matching; keywords as message keys resolved by the interface.
 4. Preferences in the web view's local storage, not in a file of the application.
-5. The editor as a non-modal panel next to the part, with the read-only readings of section 5.5.
+5. The editor as a non-modal panel next to the part, with the read-only readings of section 5.5 (its place is now that of section 5.1).
 6. The pictures of the owner kept as references and the symbols redrawn as primitives, with one source of truth, rather than images used directly.
 7. The double-click on a rail only selects it and focuses its properties.

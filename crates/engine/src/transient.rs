@@ -733,6 +733,8 @@ pub(super) fn advance_public_steps(
                     Vec::new(),
                 )]);
             }
+            // The measurement history moves on to the candidate instead of being copied.
+            let measurements = std::mem::take(&mut states.measurements);
             let interval_start_states = states.clone();
             let integration_method = if states.backward_euler_next_step {
                 IntegrationMethod::BackwardEuler
@@ -751,6 +753,7 @@ pub(super) fn advance_public_steps(
                         / f64::from(internal_substeps),
                 },
                 None,
+                internal_step_index + 1 == internal_substeps,
             )?;
             // The warnings of a circuit repeat in every substep; one copy of each is enough.
             for diagnostic in step_diagnostics {
@@ -969,7 +972,7 @@ pub(super) fn advance_public_steps(
                 (internal_step_index + 1 == internal_substeps).then_some(public_step_index),
                 &mut diagnostics,
             )?;
-            candidate.measurements = states.measurements.clone();
+            candidate.measurements = measurements;
             super::measurements::update(
                 schematic,
                 &mut candidate.measurements,
@@ -1304,6 +1307,7 @@ pub(super) fn settle_discrete_events(
                 open,
                 SolveMode::InitialState(states),
                 None,
+                true,
             )?,
             None => {
                 super::compute_circuit(schematic, geometry, open, SolveMode::InitialState(states))?

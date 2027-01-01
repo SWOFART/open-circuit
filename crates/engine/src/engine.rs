@@ -1420,7 +1420,7 @@ fn compute_circuit_with_sweep(
     sweep_seed: Option<&crate::newton::SolverMemory>,
 ) -> CircuitSolve {
     let netlist = std::sync::Arc::new(derive_netlist_with_open(schematic, geometry, open)?);
-    compute_circuit_with_netlist(schematic, &netlist, open, mode, sweep_seed)
+    compute_circuit_with_netlist(schematic, &netlist, open, mode, sweep_seed, true)
 }
 
 /// Solves with a netlist the caller has already derived. The netlist depends only on the
@@ -1432,6 +1432,9 @@ fn compute_circuit_with_netlist(
     open: &HashSet<StableId>,
     mode: SolveMode<'_>,
     sweep_seed: Option<&crate::newton::SolverMemory>,
+    // False for the substeps before the last one of a public step, whose wire results and
+    // warning order nobody reads. The averaged wire potentials still advance in the memory.
+    report_wires: bool,
 ) -> CircuitSolve {
     let mut diagnostics = netlist.diagnostics.clone();
     let device_specs = match build_device_specs(schematic, netlist, mode) {
@@ -1482,6 +1485,14 @@ fn compute_circuit_with_netlist(
     // Node -> (island, voltage), for the voltage across an open part's pins.
     let mut solved_nodes = HashMap::<usize, (usize, f64)>::new();
     let mut wire_references = HashMap::new();
+    // An AC source is solved as a DC source of its instantaneous voltage, so the model alone
+    // does not tell a battery from it.
+    let dc_sources = schematic
+        .components
+        .iter()
+        .filter(|component| matches!(component, ComponentSpec::DcVoltageSource { .. }))
+        .map(ComponentSpec::id)
+        .collect::<HashSet<_>>();
     // Nodes that only the leak of an open contact feeds (issue 483).
     let mut unfed = HashSet::new();
     // The devices of each island, in the order of the specs: one pass over the specs instead of a
@@ -1518,6 +1529,7 @@ fn compute_circuit_with_netlist(
         {
             wire_references.extend(wire_reference_nodes(
                 &island_specs,
+                &dc_sources,
                 island,
                 mode,
                 netlist.nodes.len(),
@@ -1850,7 +1862,10 @@ fn compute_circuit_with_netlist(
     }
 
     add_source_rail_references(&mut diagnostics, schematic, netlist);
-    sort_diagnostics(&mut diagnostics);
+    // The run collects the warnings of its substeps and sorts them once at the end.
+    if report_wires || has_errors(&diagnostics) {
+        sort_diagnostics(&mut diagnostics);
+    }
     if has_errors(&diagnostics) {
         return Err(diagnostics);
     }
@@ -1866,6 +1881,7 @@ fn compute_circuit_with_netlist(
             SolveMode::Transient { step_seconds, .. } => Some(step_seconds),
             SolveMode::OperatingPoint | SolveMode::InitialState(_) => None,
         },
+        report_wires,
     ));
     memory.probe_netlist = Some(std::sync::Arc::clone(netlist));
     results.sort_by(|left, right| left.component_id.as_str().cmp(right.component_id.as_str()));
@@ -1941,6 +1957,7 @@ fn wire_potential_results(
     previous: Option<&crate::newton::SolverMemory>,
     memory: &mut crate::newton::SolverMemory,
     step_seconds: Option<f64>,
+    report: bool,
 ) -> Vec<DeviceResult> {
     let weight =
         step_seconds.map(|step| 1.0 - (-step / WIRE_POTENTIAL_TIME_CONSTANT_SECONDS).exp());
@@ -1970,6 +1987,9 @@ fn wire_potential_results(
             memory
                 .node_mean_squares
                 .insert(node.index, (reference, mean_square));
+        }
+        if !report {
+            continue;
         }
         for wire_id in &node.wire_ids {
             results.push(DeviceResult {
@@ -2359,6 +2379,7 @@ fn darken_unfed_leds(results: &mut [DeviceResult], specs: &[DeviceSpec], unfed: 
 /// Choose a display baseline only for conductive groups supplied by a source.
 fn wire_reference_nodes(
     specs: &[&DeviceSpec],
+    dc_sources: &HashSet<&StableId>,
     island: &ElectricalIsland,
     mode: SolveMode<'_>,
     node_count: usize,
@@ -2374,10 +2395,15 @@ fn wire_reference_nodes(
     let adjacency = device_adjacency(specs, mode, node_count, false, false);
     let mut sources = HashSet::new();
     let mut neutrals = HashSet::new();
+    // The minus terminals of the DC sources.
+    let mut negatives = HashSet::new();
     for spec in specs {
         match spec.model {
             DeviceModel::DcVoltageSource { .. } => {
                 sources.insert(spec.terminals.pin1);
+                if dc_sources.contains(&spec.component_id) {
+                    negatives.insert(spec.terminals.pin2);
+                }
             }
             DeviceModel::ThreePhaseSource { windings, star, .. } => {
                 sources.insert(windings[0].pin1);
@@ -2424,7 +2450,14 @@ fn wire_reference_nodes(
         {
             island_reference
         } else {
-            only_neutral.unwrap_or(domain)
+            // Without a marker or a neutral, zero volts is the minus of a DC supply: of sources
+            // in series, the minus that is not another source's plus (issue 515).
+            let minus = group
+                .iter()
+                .copied()
+                .filter(|node| negatives.contains(node) && solver_domains[node] == domain)
+                .min_by_key(|node| (sources.contains(node), *node));
+            only_neutral.or(minus).unwrap_or(domain)
         };
         references.extend(group.into_iter().map(|node| (node, reference)));
     }
