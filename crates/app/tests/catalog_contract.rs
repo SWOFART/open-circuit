@@ -104,6 +104,7 @@ fn parts_are_assigned_to_the_categories_of_the_stage_11_contract() {
         (KeySwitch, CategoryId::Switching),
         (Contactor, CategoryId::Switching),
         (ControlCoil, CategoryId::Switching),
+        (TimeRelayCoil, CategoryId::Switching),
         (DrivenContactNo, CategoryId::Switching),
         (DrivenContactNc, CategoryId::Switching),
         (DrivenContactChangeover, CategoryId::Switching),

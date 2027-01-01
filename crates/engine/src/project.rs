@@ -195,7 +195,10 @@ fn reject_v4_components(components: &[ComponentSpec]) -> Result<(), ProjectDocum
     if components.iter().any(|component| {
         component.distributed_terminals().is_some()
             || component.is_driven_contact()
-            || matches!(component, ComponentSpec::ControlCoil { .. })
+            || matches!(
+                component,
+                ComponentSpec::ControlCoil { .. } | ComponentSpec::TimeRelayCoil { .. }
+            )
     }) {
         return Err(ProjectDocumentError::Invalid(vec![
             DiagnosticCode::InvalidGeometry,
@@ -226,7 +229,10 @@ pub fn validate_project_schematic(schematic: &Schematic) -> Result<(), ProjectDo
         .filter_map(ComponentSpec::driver_coil_id)
         .collect::<std::collections::HashSet<_>>();
     if schematic.components.iter().any(|component| {
-        (matches!(component, ComponentSpec::ControlCoil { .. }) || drivers.contains(component.id()))
+        (matches!(
+            component,
+            ComponentSpec::ControlCoil { .. } | ComponentSpec::TimeRelayCoil { .. }
+        ) || drivers.contains(component.id()))
             && !assigned.contains(component.id())
     }) {
         errors.push(DiagnosticCode::InvalidDesignator);

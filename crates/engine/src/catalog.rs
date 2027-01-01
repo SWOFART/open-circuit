@@ -45,6 +45,7 @@ pub enum ComponentTypeId {
     RelayStarDelta,
     RelayControlOffDelay,
     RelayControlPulse,
+    TimeRelayCoil,
     Fuse,
     PmdcMotor,
     Voltmeter,
@@ -285,6 +286,10 @@ pub enum ParameterId {
     OnSeconds,
     OffSeconds,
     StartWithPulse,
+    /// Which function a time relay coil performs, 1 to 7.
+    Function,
+    TimeSeconds,
+    SecondTimeSeconds,
     StarSeconds,
     ChangeoverSeconds,
     ControlResistanceOhms,
@@ -1129,6 +1134,69 @@ fn star_delta_relay_entry() -> ComponentCatalogEntry {
     entry
 }
 
+/// A time relay that is only a coil. Its function is a parameter and it works on
+/// separately drawn contacts, as the control coil does.
+fn time_relay_coil_entry() -> ComponentCatalogEntry {
+    let mut entry = timed_relay_entry(ComponentTypeId::TimeRelayCoil, "timeRelayCoil", &[]);
+    entry
+        .pins
+        .retain(|pin| matches!(pin.id, PinId::A1 | PinId::A2));
+    entry
+        .parameters
+        .retain(|parameter| parameter.id != ParameterId::ClosedResistanceOhms);
+    for (id, unit, default_value, minimum_value, maximum_value, domain, label) in [
+        (
+            ParameterId::Function,
+            Unit::Dimensionless,
+            1.0,
+            1.0,
+            7.0,
+            NumericDomain::Integer,
+            "function",
+        ),
+        (
+            ParameterId::TimeSeconds,
+            Unit::Second,
+            1.0,
+            0.001,
+            3600.0,
+            NumericDomain::StrictlyPositive,
+            "time",
+        ),
+        (
+            ParameterId::SecondTimeSeconds,
+            Unit::Second,
+            0.5,
+            0.001,
+            3600.0,
+            NumericDomain::StrictlyPositive,
+            "secondTime",
+        ),
+        (
+            ParameterId::StartWithPulse,
+            Unit::Dimensionless,
+            1.0,
+            0.0,
+            1.0,
+            NumericDomain::ZeroOrOne,
+            "startWithPulse",
+        ),
+    ] {
+        entry.parameters.push(ParameterDefinition {
+            id,
+            unit,
+            default_value,
+            minimum_value: Some(minimum_value),
+            maximum_value: Some(maximum_value),
+            domain,
+            description_key: format!("component.timeRelay.{label}"),
+            optional: false,
+            initial_condition: false,
+        });
+    }
+    entry
+}
+
 /// A supplied relay with a second resistive input from B1 to A2.
 fn control_relay_entry(
     type_id: ComponentTypeId,
@@ -1762,6 +1830,7 @@ pub fn component_catalog() -> ComponentCatalog {
                 ],
             ),
             flasher_relay_entry(),
+            time_relay_coil_entry(),
             star_delta_relay_entry(),
             control_relay_entry(
                 ComponentTypeId::RelayControlOffDelay,

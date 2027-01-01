@@ -9,6 +9,7 @@ import type { GridPoint } from "../generated/GridPoint";
 import type { Schematic } from "../generated/Schematic";
 import type { StableId } from "../generated/StableId";
 import { timedContactMark } from "../symbols/timedContact";
+import { functionTypeOf, timeRelayCoilMark } from "../symbols/timeRelayCoil";
 import {
   DEFAULT_TEXT_HEIGHT,
   symbolFor,
@@ -295,8 +296,9 @@ export function buildScene(
     });
   }
 
+  // A time relay coil is drawn, and marks its contacts, by the function chosen for it.
   const typeById = new Map(
-    schematic.components.map((part) => [part.id, part.typeId]),
+    schematic.components.map((part) => [part.id, functionTypeOf(part)]),
   );
   for (const component of schematic.components) {
     const owner: SceneOwner = { kind: "component", id: component.id };
@@ -308,7 +310,18 @@ export function buildScene(
     // contacts), as in the schematics; with no coil it says so: it is not linked yet and rests.
     const unlinked =
       component.typeId.startsWith("driven_contact_") && driverId === undefined;
-    const label = unlinked ? "(no coil)" : (driverLabel ?? ownLabel);
+    // A contact of a star-delta relay says which output it follows.
+    const output =
+      driverId && typeById.get(driverId) === "relay_star_delta"
+        ? "driverOutput" in component && component.driverOutput === "delta"
+          ? " \u0394"
+          : " Y"
+        : "";
+    const label = unlinked
+      ? "(no coil)"
+      : driverLabel
+        ? `${driverLabel}${output}`
+        : ownLabel;
     if (isDistributedSource(component)) {
       for (const { pinId, position } of resolvePinPositions(
         component,
@@ -351,6 +364,9 @@ export function buildScene(
       ...(symbol.drawn
         ? symbol.drawn(options.states?.get(component.id))
         : symbol.primitives),
+      ...(component.typeId === "time_relay_coil"
+        ? timeRelayCoilMark(functionTypeOf(component))
+        : []),
       ...timedContactMark(
         component.typeId,
         driverId ? typeById.get(driverId) : undefined,
@@ -435,21 +451,20 @@ export function buildScene(
         // Above the part; above the arrows of an LED and the circle of a wattmeter too. The
         // resting drawing is used, so the name does not move when the LED lights, and no
         // other part's name moves at all.
-        const tops =
+        // A time relay coil's mark can turn to lie above the coil.
+        const above =
           component.typeId === "led" || component.typeId === "wattmeter"
-            ? symbol.primitives.flatMap((primitive) =>
-                primitive.kind === "polyline"
-                  ? primitive.points.map(
-                      (point) => worldPoint(point, component).y,
-                    )
-                  : primitive.kind === "circle"
-                    ? [
-                        worldPoint(primitive.center, component).y -
-                          primitive.radius,
-                      ]
-                    : [],
-              )
-            : [];
+            ? symbol.primitives
+            : component.typeId === "time_relay_coil"
+              ? timeRelayCoilMark(functionTypeOf(component))
+              : [];
+        const tops = above.flatMap((primitive) =>
+          primitive.kind === "polyline"
+            ? primitive.points.map((point) => worldPoint(point, component).y)
+            : primitive.kind === "circle"
+              ? [worldPoint(primitive.center, component).y - primitive.radius]
+              : [],
+        );
         const y = Math.min(
           component.position.y + LABEL_OFFSET_Y,
           Math.min(...tops) - LABEL_HALF_HEIGHT - LABEL_GAP_Y,

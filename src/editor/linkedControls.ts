@@ -29,7 +29,11 @@ const TIME_RELAY_DRIVERS: ReadonlySet<ComponentTypeId> = new Set([
 
 /** Whether a driven contact may name a part of this type (Stage 20 contract section 6). */
 export function isContactDriver(typeId: ComponentTypeId): boolean {
-  return typeId === "control_coil" || TIME_RELAY_DRIVERS.has(typeId);
+  return (
+    typeId === "control_coil" ||
+    typeId === "time_relay_coil" ||
+    TIME_RELAY_DRIVERS.has(typeId)
+  );
 }
 
 export function linkedCoil(component: ComponentSpec): StableId | undefined {

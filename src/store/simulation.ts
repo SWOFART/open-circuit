@@ -1,3 +1,4 @@
+import { functionTypeOf } from "../symbols/timeRelayCoil";
 import { buildGeometryEnvelope } from "../editor/geometry";
 import type { CompileResult } from "../generated/CompileResult";
 import type { ComponentCatalog } from "../generated/ComponentCatalog";
@@ -134,7 +135,7 @@ function statesMatchSchematic(
 ): boolean {
   const expected = new Map<string, DeviceState["kind"]>();
   for (const component of schematic.components) {
-    const kind = STATE_KIND_OF_TYPE[component.typeId];
+    const kind = STATE_KIND_OF_TYPE[functionTypeOf(component)];
     if (kind) expected.set(component.id, kind);
   }
 

@@ -1,3 +1,4 @@
+import { functionTypeOf } from "../symbols/timeRelayCoil";
 import { STOPPED_SPEED_RADIANS_PER_SECOND } from "../editor/motorRotation";
 import type { OperateAction } from "../editor/interaction";
 import type { ComponentSpec } from "../generated/ComponentSpec";
@@ -57,6 +58,7 @@ const DEVICE_TYPES: ReadonlySet<ComponentSpec["typeId"]> = new Set([
   "relay_control_off_delay",
   "relay_control_pulse",
   "relay_star_delta",
+  "time_relay_coil",
   "lamp",
   "indicator",
   "solenoid",
@@ -176,13 +178,19 @@ function poleRows(
 }
 
 function describe(
-  component: ComponentSpec,
+  part: ComponentSpec,
   run: ActiveRun,
   snapshot: ResultSnapshot,
   labels: ReadonlyMap<StableId, string>,
 ): Device {
+  // A time relay coil reports as the function chosen for it.
+  const coil = part.typeId === "time_relay_coil";
+  const component = coil
+    ? ({ ...part, typeId: functionTypeOf(part) } as ComponentSpec)
+    : part;
   const id = component.id;
   const name = labels.get(id) ?? component.typeId;
+  const currentKey = coil ? `${id}/coil/current` : `${id}/coilCurrentAmps`;
   const show = (key: string, unit: Unit) => {
     const value = reading(run, snapshot, key);
 
@@ -506,7 +514,9 @@ function describe(
           : undefined;
       return {
         id,
-        title: `${name} ${message(nameKey)}`,
+        title: coil
+          ? `${name} ${message("component.timeRelayCoil.name")}: ${message(nameKey)}`
+          : `${name} ${message(nameKey)}`,
         badge: timer && {
           text: timer.outputOn ? "Picked" : "Released",
           tone: timer.outputOn ? "on" : "off",
@@ -515,7 +525,7 @@ function describe(
           ...(timer
             ? [{ name: "Coil energized", value: yesNo(timer.energized) }]
             : []),
-          { name: "Coil current", value: show(`${id}/coilCurrentAmps`, "amp") },
+          { name: "Coil current", value: show(currentKey, "amp") },
           ...(timer && "controlOn" in timer
             ? [{ name: "Control input", value: yesNo(timer.controlOn) }]
             : []),
@@ -549,7 +559,9 @@ function describe(
             : "";
       return {
         id,
-        title: `${name} ${message("component.starDeltaRelay.name")}`,
+        title: coil
+          ? `${name} ${message("component.timeRelayCoil.name")}: ${message("component.starDeltaRelay.name")}`
+          : `${name} ${message("component.starDeltaRelay.name")}`,
         badge: timer && {
           text: active || "Released",
           tone: active ? "on" : "off",
@@ -558,7 +570,7 @@ function describe(
           ...(timer
             ? [{ name: "Coil energized", value: yesNo(timer.energized) }]
             : []),
-          { name: "Coil current", value: show(`${id}/coilCurrentAmps`, "amp") },
+          { name: "Coil current", value: show(currentKey, "amp") },
           ...(timer?.timing
             ? [
                 {

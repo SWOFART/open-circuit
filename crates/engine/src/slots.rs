@@ -141,6 +141,23 @@ pub(crate) fn slot_definitions(type_id: ComponentTypeId) -> Vec<SlotDefinition> 
             slot(Current, Unit::Amp, '/', "base/current", CurrentIntoPin1),
             slot(Current, Unit::Amp, '/', "emitter/current", CurrentIntoPin1),
         ],
+        ComponentTypeId::TimeRelayCoil => vec![
+            slot(
+                Voltage,
+                Unit::Volt,
+                '/',
+                "coil/voltage",
+                VoltagePin1MinusPin2,
+            ),
+            slot(Current, Unit::Amp, '/', "coil/current", CurrentIntoPin1),
+            slot(
+                ResultQuantity::ElapsedTime,
+                Unit::Second,
+                '/',
+                "timerElapsedSeconds",
+                Unsigned,
+            ),
+        ],
         ComponentTypeId::ControlCoil => vec![
             slot(
                 Voltage,

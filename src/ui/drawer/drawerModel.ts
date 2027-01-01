@@ -21,6 +21,22 @@ export interface DrawerView {
 }
 
 /**
+ * Parts that drawings may still hold but that are not offered for placing: the time relays
+ * with built-in contacts, replaced by the time relay coil.
+ */
+export const RETIRED_PARTS: ReadonlySet<ComponentTypeId> = new Set([
+  "relay_on_delay",
+  "relay_off_delay",
+  "relay_pulse_on",
+  "relay_pulse_off",
+  "relay_on_off_delay",
+  "relay_flasher",
+  "relay_star_delta",
+  "relay_control_off_delay",
+  "relay_control_pulse",
+]);
+
+/**
  * What the drawer shows. `placeable` limits the list to parts the editor can draw; `catalog` is
  * already limited by an assignment. Favorites and recent parts that are not in the catalog
  * shown (for example parts an assignment does not allow) are kept in the preferences but not
@@ -32,8 +48,8 @@ export function buildDrawerView(
   query: string,
   placeable: (typeId: ComponentTypeId) => boolean,
 ): DrawerView {
-  const entries = (catalog?.componentTypes ?? []).filter((entry) =>
-    placeable(entry.typeId),
+  const entries = (catalog?.componentTypes ?? []).filter(
+    (entry) => !RETIRED_PARTS.has(entry.typeId) && placeable(entry.typeId),
   );
 
   if (query.trim() !== "") {

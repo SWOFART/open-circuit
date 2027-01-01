@@ -12,6 +12,7 @@ import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { EditorCommand } from "../editor/commands";
 import { isContactDriver, isDrivenContact } from "../editor/linkedControls";
+import { functionTypeOf } from "../symbols/timeRelayCoil";
 import type { ComponentTypeId } from "../generated/ComponentTypeId";
 import type { GridPoint } from "../generated/GridPoint";
 import type { AssignmentError } from "../generated/AssignmentError";
@@ -1820,7 +1821,11 @@ export function App({
                 onSetDesignator={
                   documentationAvailable ? setDesignator : undefined
                 }
+                onSetOutput={(contactId, output) =>
+                  documentStore.setContactOutput(contactId, output)
+                }
                 coils={coils.map((coil) => ({
+                  starDelta: functionTypeOf(coil) === "relay_star_delta",
                   id: coil.id,
                   label: labels.get(coil.id) ?? coil.typeId,
                 }))}
@@ -1957,6 +1962,36 @@ export function App({
                   </select>
                 </label>
               )}
+              {selectedContact?.driverCoilId &&
+                coils.some(
+                  (coil) =>
+                    coil.id === selectedContact.driverCoilId &&
+                    functionTypeOf(coil) === "relay_star_delta",
+                ) && (
+                  <label>
+                    Output of the star-delta relay
+                    <select
+                      value={
+                        "driverOutput" in selectedContact &&
+                        selectedContact.driverOutput
+                          ? "delta"
+                          : "star"
+                      }
+                      disabled={projectOperationLocked}
+                      onChange={(event) =>
+                        documentStore.setContactOutput(
+                          selectedContact.id,
+                          event.currentTarget.value === "delta"
+                            ? "delta"
+                            : undefined,
+                        )
+                      }
+                    >
+                      <option value="star">Star</option>
+                      <option value="delta">Delta</option>
+                    </select>
+                  </label>
+                )}
             </Panel>
           )}
           {documentationAvailable &&

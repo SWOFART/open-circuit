@@ -242,7 +242,7 @@ function decodeSchematic(value: unknown, catalog: ComponentCatalog) {
     "components",
     ["typeId", "id", "position", "rotationDeg", "parameters"],
     "part",
-    ["mirrored", "distributedTerminals", "driverCoilId"],
+    ["mirrored", "distributedTerminals", "driverCoilId", "driverOutput"],
   ).map((item): ComponentSpec => {
     unique(item.id);
     const position = gridPoint(item.position);
@@ -263,6 +263,12 @@ function decodeSchematic(value: unknown, catalog: ComponentCatalog) {
       refuse("part");
     }
     const driver = item.driverCoilId;
+    if (
+      item.driverOutput !== undefined &&
+      (item.driverOutput !== "delta" ||
+        !isDrivenContact(item.typeId as ComponentSpec["typeId"]))
+    )
+      refuse("driven contact");
     if (isDrivenContact(item.typeId as ComponentSpec["typeId"])) {
       // A contact with no coil is not linked yet and is a valid part; a coil that is named
       // must be an ID, and never the contact's own.
@@ -306,6 +312,7 @@ function decodeSchematic(value: unknown, catalog: ComponentCatalog) {
       ...(item.mirrored === true ? { mirrored: true } : {}),
       ...(distributedTerminals ? { distributedTerminals } : {}),
       ...(typeof driver === "string" ? { driverCoilId: driver } : {}),
+      ...(item.driverOutput === "delta" ? { driverOutput: "delta" } : {}),
       parameters: { ...parameters },
     } as ComponentSpec;
   });

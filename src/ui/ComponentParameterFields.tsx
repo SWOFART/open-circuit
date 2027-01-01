@@ -1,10 +1,13 @@
 import type { ComponentCatalog } from "../generated/ComponentCatalog";
 import type { ComponentSpec } from "../generated/ComponentSpec";
+import type { ComponentTypeId } from "../generated/ComponentTypeId";
 import type { ParameterDefinition } from "../generated/ParameterDefinition";
 import type { Unit } from "../generated/Unit";
 import type { ParameterId } from "../generated/ParameterId";
 import type { StableId } from "../generated/StableId";
+import { TIME_RELAY_FUNCTIONS, functionTypeOf } from "../symbols/timeRelayCoil";
 import { ChoiceParameterField } from "./ChoiceParameterField";
+import { message } from "./messages";
 import { OptionalParameterField } from "./OptionalParameterField";
 import { ParameterField } from "./ParameterField";
 import { TimingDiagram } from "./TimingDiagram";
@@ -45,6 +48,43 @@ export function parameterSection(
   return MECHANICAL_UNITS.has(definition.unit) ? "mechanical" : "electrical";
 }
 
+/** What the two times of a time relay coil mean in each function that uses them. */
+const TIME_KEYS: Partial<Record<ComponentTypeId, readonly [string, string?]>> =
+  {
+    relay_on_delay: ["onDelay"],
+    relay_off_delay: ["offDelay"],
+    relay_on_off_delay: ["onDelay", "offDelay"],
+    relay_pulse_on: ["pulse"],
+    relay_pulse_off: ["pulse"],
+    relay_flasher: ["onPhase", "offPhase"],
+    relay_star_delta: ["star", "changeover"],
+  };
+
+/** The parameters the chosen function uses, each time named for what it does there. */
+function timeRelayFields(
+  definitions: readonly ParameterDefinition[],
+  functionType: ComponentTypeId,
+): readonly ParameterDefinition[] {
+  const [first, second] = TIME_KEYS[functionType] ?? ["time"];
+  const named = (definition: ParameterDefinition, name: string) => ({
+    ...definition,
+    descriptionKey: `component.timeRelay.${name}`,
+  });
+
+  return definitions.flatMap((definition) => {
+    switch (definition.id) {
+      case "timeSeconds":
+        return [named(definition, first)];
+      case "secondTimeSeconds":
+        return second ? [named(definition, second)] : [];
+      case "startWithPulse":
+        return functionType === "relay_flasher" ? [definition] : [];
+      default:
+        return [definition];
+    }
+  });
+}
+
 /**
  * The parameter widgets of one component, from the catalog's metadata. The Inspector and the
  * double-click editor both render exactly this, and both report through the same callbacks, so
@@ -63,11 +103,15 @@ export function ComponentParameterFields({
     (candidate) => candidate.typeId === component.typeId,
   );
   const values = component.parameters as Record<string, number>;
+  const functionType = functionTypeOf(component);
 
   return (
     <>
-      {section !== "mechanical" && <TimingDiagram typeId={component.typeId} />}
-      {(entry?.parameters ?? [])
+      {section !== "mechanical" && <TimingDiagram typeId={functionType} />}
+      {(component.typeId === "time_relay_coil"
+        ? timeRelayFields(entry?.parameters ?? [], functionType)
+        : (entry?.parameters ?? [])
+      )
         .filter(
           (definition) =>
             section === undefined || parameterSection(definition) === section,
@@ -75,6 +119,31 @@ export function ComponentParameterFields({
         .map((definition) => {
           const value = values[definition.id];
           const key = `${component.id}:${definition.id}`;
+
+          if (definition.id === "function") {
+            return (
+              <label key={key} className="parameter-field">
+                {label} {message(definition.descriptionKey).toLowerCase()}
+                <select
+                  value={value}
+                  disabled={!editable}
+                  onChange={(event) =>
+                    onCommit(
+                      component.id,
+                      definition.id,
+                      Number(event.currentTarget.value),
+                    )
+                  }
+                >
+                  {TIME_RELAY_FUNCTIONS.map(({ typeId, name }, index) => (
+                    <option key={typeId} value={index + 1}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            );
+          }
 
           if (
             definition.domain === "zero_or_one" ||

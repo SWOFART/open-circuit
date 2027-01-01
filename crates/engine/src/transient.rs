@@ -638,6 +638,9 @@ pub(super) fn circuit_states_from_results(
                     ComponentSpec::RelayStarDelta { .. } => DelayMode::StarDelta,
                     ComponentSpec::RelayControlOffDelay { .. } => DelayMode::ControlOffDelay,
                     ComponentSpec::RelayControlPulse { .. } => DelayMode::ControlPulse,
+                    ComponentSpec::TimeRelayCoil { parameters, .. } => {
+                        DelayMode::of_function(parameters.function, parameters.start_with_pulse)
+                    }
                     ComponentSpec::RelayFlasher { parameters, .. } => DelayMode::Flasher {
                         start_on: parameters.start_with_pulse == 1.0,
                     },
@@ -1297,6 +1300,23 @@ pub(super) fn settle_discrete_events(
 /// The coil thresholds and durations of a time relay.
 fn timer_settings(component: &ComponentSpec) -> Option<(f64, f64, Durations)> {
     Some(match component {
+        ComponentSpec::TimeRelayCoil { parameters, .. } => {
+            let time = delay_steps(parameters.time_seconds);
+            let mode = DelayMode::of_function(parameters.function, parameters.start_with_pulse);
+            // An off-delay has one time, which is the delay of its release.
+            let second = match mode {
+                DelayMode::Off => time,
+                _ => delay_steps(parameters.second_time_seconds),
+            };
+            (
+                parameters.pickup_current_amps,
+                parameters.dropout_current_amps,
+                Durations {
+                    on: time,
+                    off: second,
+                },
+            )
+        }
         ComponentSpec::RelayOnDelay { parameters, .. }
         | ComponentSpec::RelayOffDelay { parameters, .. } => (
             parameters.pickup_current_amps,
@@ -1741,7 +1761,7 @@ fn estimate_transient_rate_bound(
                             1.0 / resistance,
                         )?;
                     }
-                    for pole in poles {
+                    for pole in poles.into_iter().flatten() {
                         let terminals = pole.terminals;
                         add_laplacian(
                             &mut conductance,
