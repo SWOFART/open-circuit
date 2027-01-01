@@ -239,9 +239,9 @@
       },
       "rotationDeg": 0,
       "parameters": {
-        "coilResistanceOhms": 240,
-        "pickupCurrentAmps": 0.08,
-        "dropoutCurrentAmps": 0.04,
+        "coilResistanceOhms": 100,
+        "pickupCurrentAmps": 0.04,
+        "dropoutCurrentAmps": 0.02,
         "function": 7,
         "timeSeconds": 1,
         "secondTimeSeconds": 0.05,

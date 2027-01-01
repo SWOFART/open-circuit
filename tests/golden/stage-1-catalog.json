@@ -1744,7 +1744,7 @@
         {
           "id": "coilResistanceOhms",
           "unit": "ohm",
-          "defaultValue": 240,
+          "defaultValue": 100,
           "domain": "strictly_positive",
           "descriptionKey": "component.timeRelay.coilResistance",
           "optional": false,
@@ -1755,7 +1755,7 @@
         {
           "id": "pickupCurrentAmps",
           "unit": "amp",
-          "defaultValue": 0.08,
+          "defaultValue": 0.04,
           "domain": "strictly_positive",
           "descriptionKey": "component.timeRelay.pickupCurrent",
           "optional": false,
@@ -1766,7 +1766,7 @@
         {
           "id": "dropoutCurrentAmps",
           "unit": "amp",
-          "defaultValue": 0.04,
+          "defaultValue": 0.02,
           "domain": "non_negative",
           "descriptionKey": "component.timeRelay.dropoutCurrent",
           "optional": false,

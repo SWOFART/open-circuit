@@ -127,3 +127,57 @@ fn the_delay_and_release_functions_time_the_contact() {
         }
     }
 }
+
+/// The button circuit fed by 50 Hz instead of 24 V DC.
+fn alternating(volts: f64, number: u8) -> Run {
+    let mut value: serde_json::Value =
+        serde_json::from_str(PULSE_CONTROL).expect("editor-drawn request");
+    let parts = &mut value["schematic"]["components"];
+    parts[0]["typeId"] = "ac_voltage_source".into();
+    parts[0]["parameters"] = serde_json::json!({
+        "voltageRmsVolts": volts, "frequencyHz": 50.0,
+        "phaseOffsetDegrees": 0.0, "internalResistanceOhms": 0.0
+    });
+    parts[2]["parameters"]["function"] = number.into();
+    parts[2]["parameters"]["timeSeconds"] = 0.1.into();
+    let mut run = Run::start_every_step(serde_json::from_value(value).expect("request"));
+    let button = "00000000-0000-4000-8000-000000000002";
+    run.advance(10);
+    run.set_operator_state(button, OperatorPosition::Pressed);
+    run.advance(300);
+    run.set_operator_state(button, OperatorPosition::Released);
+    run.advance(300);
+    run
+}
+
+#[test]
+fn an_alternating_supply_does_not_restart_the_delay() {
+    for volts in [24.0, 230.0] {
+        let on_delay = alternating(volts, 1);
+        let off_delay = alternating(volts, 2);
+        // The lamp is on the same supply: read the contact, not the momentary lamp voltage.
+        let closed = |run: &Run, step| {
+            run.frame_at(step).0.states.iter().any(|state| {
+                matches!(state, DeviceState::Relay { state, .. }
+                    if *state == open_circuit_engine::RelayContactState::Picked)
+            })
+        };
+        for (step, on, off) in [
+            (50, false, true),
+            (200, true, true),
+            (300, true, true),
+            (500, false, false),
+        ] {
+            assert_eq!(
+                closed(&on_delay, step),
+                on,
+                "{volts} V on-delay, step {step}"
+            );
+            assert_eq!(
+                closed(&off_delay, step),
+                off,
+                "{volts} V off-delay, step {step}"
+            );
+        }
+    }
+}

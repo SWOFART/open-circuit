@@ -489,9 +489,9 @@ const timeRelay = (
   timeSeconds: number,
   secondTimeSeconds = 0.5,
 ) => ({
-  coilResistanceOhms: 240,
-  pickupCurrentAmps: 0.08,
-  dropoutCurrentAmps: 0.04,
+  coilResistanceOhms: 100,
+  pickupCurrentAmps: 0.04,
+  dropoutCurrentAmps: 0.02,
   function: functionNumber,
   timeSeconds,
   secondTimeSeconds,

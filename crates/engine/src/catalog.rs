@@ -1144,6 +1144,15 @@ fn time_relay_coil_entry() -> ComponentCatalogEntry {
     entry
         .parameters
         .retain(|parameter| parameter.id != ParameterId::ClosedResistanceOhms);
+    // The coil of the control coil, so that both work from the same supplies.
+    for parameter in &mut entry.parameters {
+        match parameter.id {
+            ParameterId::CoilResistanceOhms => parameter.default_value = 100.0,
+            ParameterId::PickupCurrentAmps => parameter.default_value = 0.04,
+            ParameterId::DropoutCurrentAmps => parameter.default_value = 0.02,
+            _ => {}
+        }
+    }
     for (id, unit, default_value, minimum_value, maximum_value, domain, label) in [
         (
             ParameterId::Function,

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import starterFixture from "../../tests/golden/stage-10-linked-motor-starter.request.json";
 import schematicFixture from "../../tests/golden/stage-1-divider.schematic.json";
@@ -306,4 +307,28 @@ describe("scene of drawn connections", () => {
       ]),
     );
   });
+});
+
+it("lifts a contact's name above the delay mark that lies above it", () => {
+  const drawing = JSON.parse(
+    readFileSync("tests/golden/stage-20/flashing-lamp.request.json", "utf8"),
+  ).schematic as Schematic;
+  const contact = drawing.components.find(
+    (part) => part.typeId === "driven_contact_no",
+  )!;
+  const coil = drawing.components.find(
+    (part) => part.typeId === "time_relay_coil",
+  )!;
+  (coil.parameters as { function: number }).function = 1;
+  const labelY = (rotation: 0 | 90 | 180 | 270) => {
+    contact.rotationDeg = rotation;
+    const label = buildScene(drawing, symbols, {
+      labels: new Map([[contact.id, "K1"]]),
+    }).shapes.find((shape) => shape.kind === "label" && shape.text === "K1");
+    return (label as { position: { y: number } }).position.y;
+  };
+
+  expect(Math.min(labelY(90), labelY(270))).toBeLessThan(
+    contact.position.y - 1,
+  );
 });
