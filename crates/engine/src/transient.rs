@@ -768,6 +768,37 @@ pub(super) fn advance_public_steps(
             candidate.ac_source_step_fraction =
                 f64::from(internal_step_index + 1) / f64::from(internal_substeps);
             for component in &schematic.components {
+                let ComponentSpec::TimeRelayCoil { id, .. } = component else {
+                    continue;
+                };
+                let (Some((_, end)), Some((_, start))) = (
+                    candidate.timers.get_mut(id),
+                    interval_start_states.timers.get(id),
+                ) else {
+                    continue;
+                };
+                let current = step_results
+                    .iter()
+                    .find(|result| result.component_id == *id)
+                    .expect("time relay coil result")
+                    .current_amps;
+                let Some(mean_square) = detector_step(
+                    start
+                        .sense_mean_square
+                        .unwrap_or_else(|| start.sense_current_amps.powi(2)),
+                    start.sense_current_amps,
+                    current,
+                    internal_step_seconds,
+                    CONTROL_COIL_SENSE_SECONDS,
+                ) else {
+                    return Err(vec![component_diagnostic(
+                        DiagnosticCode::NonFiniteState,
+                        id,
+                    )]);
+                };
+                end.sense_mean_square = Some(mean_square);
+            }
+            for component in &schematic.components {
                 let (id, sense_seconds, report_detector) = match component {
                     ComponentSpec::ContactorThreePole { id, parameters, .. } => {
                         (id, parameters.coil_sense_seconds, true)
@@ -1173,17 +1204,14 @@ pub(super) fn settle_discrete_events(
                     // The control branch current follows the coil voltage and current.
                     timer.sample_control(result.extra_values[3].1, pickup, dropout);
                 }
-                if timer.sample(
-                    *mode,
-                    result.current_amps,
-                    pickup_amps,
-                    dropout_amps,
-                    durations,
-                    step,
-                ) {
+                let sensed = timer
+                    .sense_mean_square
+                    .map_or(result.current_amps, f64::sqrt);
+                if timer.sample(*mode, sensed, pickup_amps, dropout_amps, durations, step) {
                     timer_changes.push(id.clone());
                 }
             }
+            timer.sense_current_amps = result.current_amps;
             let step = timer_step.unwrap_or_else(|| {
                 (event_time_seconds / SIMULATION_TIMESTEP_SECONDS).floor() as u64
             });

@@ -66,6 +66,11 @@ pub(crate) struct TimerState {
     signal: bool,
     pending_since: Option<u64>,
     pub(crate) transition_step: Option<u64>,
+    /// The smoothed mean square of the coil current of a time relay coil, which holds it across
+    /// the zero crossings of an alternating current. The other time relays have none.
+    pub(crate) sense_mean_square: Option<f64>,
+    /// The coil current of the last accepted solve, the start of the next detector interval.
+    pub(crate) sense_current_amps: f64,
 }
 
 impl TimerState {

@@ -180,7 +180,7 @@ Project files store parameters, geometry and the driver link only. The new types
 
 Fault, probe and assignment treatment of each new part matches `relay_on_delay`. No new diagnostic is added.
 
-Deferred (section 9 has since added the selectable function and separately drawn star-delta contacts): B1 variants of on-delay and trailing-edge pulse, a changeover contact built into a time relay, live editing of durations, AC coils and control inputs, real-time clock timers, counters, coil inductance, and manufacturer models.
+Deferred (section 9 has since added the selectable function and separately drawn star-delta contacts): B1 variants of on-delay and trailing-edge pulse, a changeover contact built into a time relay, live editing of durations, AC coils of the parts with built-in contacts, AC control inputs, real-time clock timers, counters, coil inductance, and manufacturer models.
 
 ## 8. Verification
 
@@ -211,3 +211,5 @@ The owner reviewed the parts of sections 1 to 8 in the editor and decided that a
 The nine relay types with built-in contacts (the two of Stage 14 and the seven above) still load, run and can be edited, so existing drawings and examples keep working. The parts drawer and its search no longer offer them. The control input functions of sections 4.6 and 4.7 need a third pin and are not functions of the coil; a bistable (toggle) impulse relay is left for later.
 
 Verification of this section: editor-drawn circuits run against the Engine for the flasher, pulse and star-delta contacts, and the delay and release functions are checked against the Engine on the pulse circuit. Live parameter edits are refused, as for the other time relays, and an open assignment refuses the part.
+
+The coil works on DC and AC, like the control coil (stage-6-control-circuits.md section 3.3): pickup and dropout compare the smoothed mean square of the coil current, with the same 5 ms time constant, so a zero crossing does not restart a delay. A release on DC is therefore noticed a few tens of milliseconds late. The coil defaults are those of the control coil: 100 ohm, pickup 40 mA, dropout 20 mA. A drawing keeps the values saved in it.

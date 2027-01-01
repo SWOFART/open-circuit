@@ -451,13 +451,19 @@ export function buildScene(
         // Above the part; above the arrows of an LED and the circle of a wattmeter too. The
         // resting drawing is used, so the name does not move when the LED lights, and no
         // other part's name moves at all.
-        // A time relay coil's mark can turn to lie above the coil.
+        // The mark of a time relay coil or of its contact can turn to lie above the part.
         const above =
           component.typeId === "led" || component.typeId === "wattmeter"
             ? symbol.primitives
-            : component.typeId === "time_relay_coil"
-              ? timeRelayCoilMark(functionTypeOf(component))
-              : [];
+            : [
+                ...(component.typeId === "time_relay_coil"
+                  ? timeRelayCoilMark(functionTypeOf(component))
+                  : []),
+                ...timedContactMark(
+                  component.typeId,
+                  driverId ? typeById.get(driverId) : undefined,
+                ),
+              ];
         const tops = above.flatMap((primitive) =>
           primitive.kind === "polyline"
             ? primitive.points.map((point) => worldPoint(point, component).y)
