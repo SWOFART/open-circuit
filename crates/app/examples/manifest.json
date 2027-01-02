@@ -20,12 +20,6 @@
       "path": "relay-latch.ocircuit"
     },
     {
-      "id": "start-stop",
-      "title": "Start and stop",
-      "description": "Use the Start and Stop push buttons to control a latched contactor.",
-      "path": "start-stop.ocircuit"
-    },
-    {
       "id": "linked-start-stop",
       "title": "Start and stop with a separate coil",
       "description": "Watch a separate contact latch the control coil while Start is released.",
@@ -48,6 +42,30 @@
       "title": "Direct-on-line motor start",
       "description": "Close the switch to start a three-terminal motor through fuses and a contactor, with its frame bonded to PE.",
       "path": "direct-on-line-start.ocircuit"
+    },
+    {
+      "id": "flashing-lamp",
+      "title": "Flashing lamp",
+      "description": "Watch a flasher relay blink a lamp through a separate contact.",
+      "path": "flashing-lamp.ocircuit"
+    },
+    {
+      "id": "pulse-control",
+      "title": "Pulse control",
+      "description": "Press and hold the button and see that the lamp still gives one pulse.",
+      "path": "pulse-control.ocircuit"
+    },
+    {
+      "id": "star-delta-relay",
+      "title": "Star-delta start relay",
+      "description": "Close the start switch and follow one star-delta relay change the motor from star to delta.",
+      "path": "star-delta-relay.ocircuit"
+    },
+    {
+      "id": "time-relay-bench",
+      "title": "Time relay test board",
+      "description": "Close S1, then open it, and compare six time relay functions lamp by lamp.",
+      "path": "time-relay-bench.ocircuit"
     }
   ]
 }

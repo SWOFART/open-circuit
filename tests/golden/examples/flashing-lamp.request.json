@@ -1,0 +1,258 @@
+{
+  "schematic": {
+    "schemaVersion": 4,
+    "components": [
+      {
+        "typeId": "dc_voltage_source",
+        "position": {
+          "x": 0,
+          "y": 6
+        },
+        "rotationDeg": 90,
+        "parameters": {
+          "voltageVolts": 24,
+          "internalResistanceOhms": 0
+        },
+        "id": "00000000-0000-4000-8000-000000000001"
+      },
+      {
+        "typeId": "time_relay_coil",
+        "position": {
+          "x": 6,
+          "y": 8
+        },
+        "rotationDeg": 0,
+        "parameters": {
+          "coilResistanceOhms": 100,
+          "pickupCurrentAmps": 0.04,
+          "dropoutCurrentAmps": 0.02,
+          "function": 6,
+          "timeSeconds": 0.5,
+          "secondTimeSeconds": 0.5,
+          "startWithPulse": 1
+        },
+        "id": "00000000-0000-4000-8000-000000000002"
+      },
+      {
+        "typeId": "driven_contact_no",
+        "position": {
+          "x": 12,
+          "y": 4
+        },
+        "rotationDeg": 0,
+        "parameters": {
+          "closedContactResistanceOhms": 0.01
+        },
+        "id": "00000000-0000-4000-8000-000000000003",
+        "driverCoilId": "00000000-0000-4000-8000-000000000002"
+      },
+      {
+        "typeId": "lamp",
+        "position": {
+          "x": 12,
+          "y": 8
+        },
+        "rotationDeg": 90,
+        "parameters": {
+          "resistanceOhms": 120
+        },
+        "id": "00000000-0000-4000-8000-000000000004"
+      }
+    ],
+    "wires": [
+      {
+        "id": "00000000-0000-4000-8000-000000000200",
+        "points": [
+          {
+            "x": 0,
+            "y": 5
+          },
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 12,
+            "y": 0
+          },
+          {
+            "x": 12,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000201",
+        "points": [
+          {
+            "x": 6,
+            "y": 0
+          },
+          {
+            "x": 6,
+            "y": 7
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000202",
+        "points": [
+          {
+            "x": 12,
+            "y": 5
+          },
+          {
+            "x": 12,
+            "y": 7
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000203",
+        "points": [
+          {
+            "x": 0,
+            "y": 7
+          },
+          {
+            "x": 0,
+            "y": 12
+          },
+          {
+            "x": 12,
+            "y": 12
+          },
+          {
+            "x": 12,
+            "y": 9
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000204",
+        "points": [
+          {
+            "x": 6,
+            "y": 9
+          },
+          {
+            "x": 6,
+            "y": 12
+          }
+        ]
+      }
+    ],
+    "junctions": [],
+    "referenceMarkers": [
+      {
+        "id": "00000000-0000-4000-8000-000000000199",
+        "position": {
+          "x": 0,
+          "y": 7
+        }
+      }
+    ],
+    "rails": [],
+    "documentation": {
+      "designators": [
+        {
+          "componentId": "00000000-0000-4000-8000-000000000002",
+          "designator": "K1"
+        }
+      ],
+      "wireNumbers": [],
+      "terminals": [],
+      "notes": [],
+      "titleBlock": {
+        "title": "",
+        "drawingNumber": "",
+        "revision": "",
+        "author": "",
+        "company": "",
+        "date": ""
+      },
+      "sheets": []
+    }
+  },
+  "geometry": {
+    "components": [
+      {
+        "componentId": "00000000-0000-4000-8000-000000000001",
+        "pins": [
+          {
+            "pinId": "pin1",
+            "position": {
+              "x": 0,
+              "y": 5
+            }
+          },
+          {
+            "pinId": "pin2",
+            "position": {
+              "x": 0,
+              "y": 7
+            }
+          }
+        ]
+      },
+      {
+        "componentId": "00000000-0000-4000-8000-000000000002",
+        "pins": [
+          {
+            "pinId": "a1",
+            "position": {
+              "x": 6,
+              "y": 7
+            }
+          },
+          {
+            "pinId": "a2",
+            "position": {
+              "x": 6,
+              "y": 9
+            }
+          }
+        ]
+      },
+      {
+        "componentId": "00000000-0000-4000-8000-000000000003",
+        "pins": [
+          {
+            "pinId": "common",
+            "position": {
+              "x": 12,
+              "y": 5
+            }
+          },
+          {
+            "pinId": "normally_open",
+            "position": {
+              "x": 12,
+              "y": 3
+            }
+          }
+        ]
+      },
+      {
+        "componentId": "00000000-0000-4000-8000-000000000004",
+        "pins": [
+          {
+            "pinId": "p",
+            "position": {
+              "x": 12,
+              "y": 7
+            }
+          },
+          {
+            "pinId": "n",
+            "position": {
+              "x": 12,
+              "y": 9
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "documentRevision": "rev-1"
+}

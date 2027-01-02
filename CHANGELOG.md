@@ -10,6 +10,11 @@ and edited into prose before the release tag. Its text is the body of the GitHub
 
 ## [Unreleased]
 
+- Added time relay examples and a time relay test board. The star-delta, flashing lamp, pulse
+  and relay latch examples are drawn with the supply at the top and branches running down.
+  Contacts of pulse relays are drawn as wiping contacts, and the duplicate "Start and stop"
+  example built on one combined contactor part is gone.
+
 - Simulations with two three-phase motors run about twice as fast. The application now
   uses the mimalloc memory allocator, and the Engine makes fewer copies in each internal
   step. Results are unchanged (#517).

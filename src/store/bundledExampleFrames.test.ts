@@ -36,10 +36,13 @@ describe.skipIf(!recorded)(
       expect(Object.keys(examples)).toEqual(
         expect.arrayContaining([
           "relay-latch",
-          "start-stop",
           "linked-start-stop",
           "three-phase-starter",
           "direct-on-line-start",
+          "flashing-lamp",
+          "pulse-control",
+          "star-delta-relay",
+          "time-relay-bench",
         ]),
       );
     });

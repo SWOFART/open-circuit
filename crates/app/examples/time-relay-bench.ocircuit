@@ -1,0 +1,824 @@
+{
+  "schemaVersion": 4,
+  "components": [
+    {
+      "typeId": "dc_voltage_source",
+      "position": {
+        "x": 0,
+        "y": 9
+      },
+      "rotationDeg": 90,
+      "parameters": {
+        "voltageVolts": 24,
+        "internalResistanceOhms": 0
+      },
+      "id": "00000000-0000-4000-8000-000000000001"
+    },
+    {
+      "typeId": "switch_spst",
+      "position": {
+        "x": 4,
+        "y": 4
+      },
+      "rotationDeg": 90,
+      "parameters": {
+        "closedResistanceOhms": 0.01,
+        "initialClosed": 0
+      },
+      "id": "00000000-0000-4000-8000-000000000002"
+    },
+    {
+      "typeId": "time_relay_coil",
+      "position": {
+        "x": 8,
+        "y": 14
+      },
+      "rotationDeg": 0,
+      "parameters": {
+        "coilResistanceOhms": 100,
+        "pickupCurrentAmps": 0.04,
+        "dropoutCurrentAmps": 0.02,
+        "function": 1,
+        "timeSeconds": 1,
+        "secondTimeSeconds": 1,
+        "startWithPulse": 1
+      },
+      "id": "00000000-0000-4000-8000-000000000003"
+    },
+    {
+      "typeId": "driven_contact_no",
+      "position": {
+        "x": 12,
+        "y": 10
+      },
+      "rotationDeg": 0,
+      "parameters": {
+        "closedContactResistanceOhms": 0.01
+      },
+      "id": "00000000-0000-4000-8000-000000000004",
+      "driverCoilId": "00000000-0000-4000-8000-000000000003"
+    },
+    {
+      "typeId": "lamp",
+      "position": {
+        "x": 12,
+        "y": 14
+      },
+      "rotationDeg": 90,
+      "parameters": {
+        "resistanceOhms": 120
+      },
+      "id": "00000000-0000-4000-8000-000000000005"
+    },
+    {
+      "typeId": "time_relay_coil",
+      "position": {
+        "x": 16,
+        "y": 14
+      },
+      "rotationDeg": 0,
+      "parameters": {
+        "coilResistanceOhms": 100,
+        "pickupCurrentAmps": 0.04,
+        "dropoutCurrentAmps": 0.02,
+        "function": 2,
+        "timeSeconds": 2,
+        "secondTimeSeconds": 1,
+        "startWithPulse": 1
+      },
+      "id": "00000000-0000-4000-8000-000000000006"
+    },
+    {
+      "typeId": "driven_contact_no",
+      "position": {
+        "x": 20,
+        "y": 10
+      },
+      "rotationDeg": 0,
+      "parameters": {
+        "closedContactResistanceOhms": 0.01
+      },
+      "id": "00000000-0000-4000-8000-000000000007",
+      "driverCoilId": "00000000-0000-4000-8000-000000000006"
+    },
+    {
+      "typeId": "lamp",
+      "position": {
+        "x": 20,
+        "y": 14
+      },
+      "rotationDeg": 90,
+      "parameters": {
+        "resistanceOhms": 120
+      },
+      "id": "00000000-0000-4000-8000-000000000008"
+    },
+    {
+      "typeId": "time_relay_coil",
+      "position": {
+        "x": 24,
+        "y": 14
+      },
+      "rotationDeg": 0,
+      "parameters": {
+        "coilResistanceOhms": 100,
+        "pickupCurrentAmps": 0.04,
+        "dropoutCurrentAmps": 0.02,
+        "function": 3,
+        "timeSeconds": 1,
+        "secondTimeSeconds": 2,
+        "startWithPulse": 1
+      },
+      "id": "00000000-0000-4000-8000-000000000009"
+    },
+    {
+      "typeId": "driven_contact_no",
+      "position": {
+        "x": 28,
+        "y": 10
+      },
+      "rotationDeg": 0,
+      "parameters": {
+        "closedContactResistanceOhms": 0.01
+      },
+      "id": "00000000-0000-4000-8000-000000000010",
+      "driverCoilId": "00000000-0000-4000-8000-000000000009"
+    },
+    {
+      "typeId": "lamp",
+      "position": {
+        "x": 28,
+        "y": 14
+      },
+      "rotationDeg": 90,
+      "parameters": {
+        "resistanceOhms": 120
+      },
+      "id": "00000000-0000-4000-8000-000000000011"
+    },
+    {
+      "typeId": "time_relay_coil",
+      "position": {
+        "x": 32,
+        "y": 14
+      },
+      "rotationDeg": 0,
+      "parameters": {
+        "coilResistanceOhms": 100,
+        "pickupCurrentAmps": 0.04,
+        "dropoutCurrentAmps": 0.02,
+        "function": 4,
+        "timeSeconds": 1,
+        "secondTimeSeconds": 1,
+        "startWithPulse": 1
+      },
+      "id": "00000000-0000-4000-8000-000000000012"
+    },
+    {
+      "typeId": "driven_contact_no",
+      "position": {
+        "x": 36,
+        "y": 10
+      },
+      "rotationDeg": 0,
+      "parameters": {
+        "closedContactResistanceOhms": 0.01
+      },
+      "id": "00000000-0000-4000-8000-000000000013",
+      "driverCoilId": "00000000-0000-4000-8000-000000000012"
+    },
+    {
+      "typeId": "lamp",
+      "position": {
+        "x": 36,
+        "y": 14
+      },
+      "rotationDeg": 90,
+      "parameters": {
+        "resistanceOhms": 120
+      },
+      "id": "00000000-0000-4000-8000-000000000014"
+    },
+    {
+      "typeId": "time_relay_coil",
+      "position": {
+        "x": 40,
+        "y": 14
+      },
+      "rotationDeg": 0,
+      "parameters": {
+        "coilResistanceOhms": 100,
+        "pickupCurrentAmps": 0.04,
+        "dropoutCurrentAmps": 0.02,
+        "function": 5,
+        "timeSeconds": 1.5,
+        "secondTimeSeconds": 1,
+        "startWithPulse": 1
+      },
+      "id": "00000000-0000-4000-8000-000000000015"
+    },
+    {
+      "typeId": "driven_contact_no",
+      "position": {
+        "x": 44,
+        "y": 10
+      },
+      "rotationDeg": 0,
+      "parameters": {
+        "closedContactResistanceOhms": 0.01
+      },
+      "id": "00000000-0000-4000-8000-000000000016",
+      "driverCoilId": "00000000-0000-4000-8000-000000000015"
+    },
+    {
+      "typeId": "lamp",
+      "position": {
+        "x": 44,
+        "y": 14
+      },
+      "rotationDeg": 90,
+      "parameters": {
+        "resistanceOhms": 120
+      },
+      "id": "00000000-0000-4000-8000-000000000017"
+    },
+    {
+      "typeId": "time_relay_coil",
+      "position": {
+        "x": 48,
+        "y": 14
+      },
+      "rotationDeg": 0,
+      "parameters": {
+        "coilResistanceOhms": 100,
+        "pickupCurrentAmps": 0.04,
+        "dropoutCurrentAmps": 0.02,
+        "function": 6,
+        "timeSeconds": 0.5,
+        "secondTimeSeconds": 0.5,
+        "startWithPulse": 1
+      },
+      "id": "00000000-0000-4000-8000-000000000018"
+    },
+    {
+      "typeId": "driven_contact_no",
+      "position": {
+        "x": 52,
+        "y": 10
+      },
+      "rotationDeg": 0,
+      "parameters": {
+        "closedContactResistanceOhms": 0.01
+      },
+      "id": "00000000-0000-4000-8000-000000000019",
+      "driverCoilId": "00000000-0000-4000-8000-000000000018"
+    },
+    {
+      "typeId": "lamp",
+      "position": {
+        "x": 52,
+        "y": 14
+      },
+      "rotationDeg": 90,
+      "parameters": {
+        "resistanceOhms": 120
+      },
+      "id": "00000000-0000-4000-8000-000000000020"
+    }
+  ],
+  "wires": [
+    {
+      "id": "00000000-0000-4000-8000-000000000200",
+      "points": [
+        {
+          "x": 0,
+          "y": 8
+        },
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 52,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000201",
+      "points": [
+        {
+          "x": 0,
+          "y": 10
+        },
+        {
+          "x": 0,
+          "y": 18
+        },
+        {
+          "x": 52,
+          "y": 18
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000202",
+      "points": [
+        {
+          "x": 4,
+          "y": 0
+        },
+        {
+          "x": 4,
+          "y": 3
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000203",
+      "points": [
+        {
+          "x": 4,
+          "y": 5
+        },
+        {
+          "x": 4,
+          "y": 6
+        },
+        {
+          "x": 48,
+          "y": 6
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000204",
+      "points": [
+        {
+          "x": 8,
+          "y": 6
+        },
+        {
+          "x": 8,
+          "y": 13
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000205",
+      "points": [
+        {
+          "x": 8,
+          "y": 15
+        },
+        {
+          "x": 8,
+          "y": 18
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000206",
+      "points": [
+        {
+          "x": 12,
+          "y": 0
+        },
+        {
+          "x": 12,
+          "y": 9
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000207",
+      "points": [
+        {
+          "x": 12,
+          "y": 11
+        },
+        {
+          "x": 12,
+          "y": 13
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000208",
+      "points": [
+        {
+          "x": 12,
+          "y": 15
+        },
+        {
+          "x": 12,
+          "y": 18
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000209",
+      "points": [
+        {
+          "x": 16,
+          "y": 6
+        },
+        {
+          "x": 16,
+          "y": 13
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000210",
+      "points": [
+        {
+          "x": 16,
+          "y": 15
+        },
+        {
+          "x": 16,
+          "y": 18
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000211",
+      "points": [
+        {
+          "x": 20,
+          "y": 0
+        },
+        {
+          "x": 20,
+          "y": 9
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000212",
+      "points": [
+        {
+          "x": 20,
+          "y": 11
+        },
+        {
+          "x": 20,
+          "y": 13
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000213",
+      "points": [
+        {
+          "x": 20,
+          "y": 15
+        },
+        {
+          "x": 20,
+          "y": 18
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000214",
+      "points": [
+        {
+          "x": 24,
+          "y": 6
+        },
+        {
+          "x": 24,
+          "y": 13
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000215",
+      "points": [
+        {
+          "x": 24,
+          "y": 15
+        },
+        {
+          "x": 24,
+          "y": 18
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000216",
+      "points": [
+        {
+          "x": 28,
+          "y": 0
+        },
+        {
+          "x": 28,
+          "y": 9
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000217",
+      "points": [
+        {
+          "x": 28,
+          "y": 11
+        },
+        {
+          "x": 28,
+          "y": 13
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000218",
+      "points": [
+        {
+          "x": 28,
+          "y": 15
+        },
+        {
+          "x": 28,
+          "y": 18
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000219",
+      "points": [
+        {
+          "x": 32,
+          "y": 6
+        },
+        {
+          "x": 32,
+          "y": 13
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000220",
+      "points": [
+        {
+          "x": 32,
+          "y": 15
+        },
+        {
+          "x": 32,
+          "y": 18
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000221",
+      "points": [
+        {
+          "x": 36,
+          "y": 0
+        },
+        {
+          "x": 36,
+          "y": 9
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000222",
+      "points": [
+        {
+          "x": 36,
+          "y": 11
+        },
+        {
+          "x": 36,
+          "y": 13
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000223",
+      "points": [
+        {
+          "x": 36,
+          "y": 15
+        },
+        {
+          "x": 36,
+          "y": 18
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000224",
+      "points": [
+        {
+          "x": 40,
+          "y": 6
+        },
+        {
+          "x": 40,
+          "y": 13
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000225",
+      "points": [
+        {
+          "x": 40,
+          "y": 15
+        },
+        {
+          "x": 40,
+          "y": 18
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000226",
+      "points": [
+        {
+          "x": 44,
+          "y": 0
+        },
+        {
+          "x": 44,
+          "y": 9
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000227",
+      "points": [
+        {
+          "x": 44,
+          "y": 11
+        },
+        {
+          "x": 44,
+          "y": 13
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000228",
+      "points": [
+        {
+          "x": 44,
+          "y": 15
+        },
+        {
+          "x": 44,
+          "y": 18
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000229",
+      "points": [
+        {
+          "x": 48,
+          "y": 6
+        },
+        {
+          "x": 48,
+          "y": 13
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000230",
+      "points": [
+        {
+          "x": 48,
+          "y": 15
+        },
+        {
+          "x": 48,
+          "y": 18
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000231",
+      "points": [
+        {
+          "x": 52,
+          "y": 0
+        },
+        {
+          "x": 52,
+          "y": 9
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000232",
+      "points": [
+        {
+          "x": 52,
+          "y": 11
+        },
+        {
+          "x": 52,
+          "y": 13
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000233",
+      "points": [
+        {
+          "x": 52,
+          "y": 15
+        },
+        {
+          "x": 52,
+          "y": 18
+        }
+      ]
+    }
+  ],
+  "junctions": [],
+  "referenceMarkers": [
+    {
+      "id": "00000000-0000-4000-8000-000000000199",
+      "position": {
+        "x": 0,
+        "y": 10
+      }
+    }
+  ],
+  "rails": [],
+  "documentation": {
+    "designators": [
+      {
+        "componentId": "00000000-0000-4000-8000-000000000002",
+        "designator": "S1"
+      },
+      {
+        "componentId": "00000000-0000-4000-8000-000000000003",
+        "designator": "K1"
+      },
+      {
+        "componentId": "00000000-0000-4000-8000-000000000005",
+        "designator": "H1"
+      },
+      {
+        "componentId": "00000000-0000-4000-8000-000000000006",
+        "designator": "K2"
+      },
+      {
+        "componentId": "00000000-0000-4000-8000-000000000008",
+        "designator": "H2"
+      },
+      {
+        "componentId": "00000000-0000-4000-8000-000000000009",
+        "designator": "K3"
+      },
+      {
+        "componentId": "00000000-0000-4000-8000-000000000011",
+        "designator": "H3"
+      },
+      {
+        "componentId": "00000000-0000-4000-8000-000000000012",
+        "designator": "K4"
+      },
+      {
+        "componentId": "00000000-0000-4000-8000-000000000014",
+        "designator": "H4"
+      },
+      {
+        "componentId": "00000000-0000-4000-8000-000000000015",
+        "designator": "K5"
+      },
+      {
+        "componentId": "00000000-0000-4000-8000-000000000017",
+        "designator": "H5"
+      },
+      {
+        "componentId": "00000000-0000-4000-8000-000000000018",
+        "designator": "K6"
+      },
+      {
+        "componentId": "00000000-0000-4000-8000-000000000020",
+        "designator": "H6"
+      }
+    ],
+    "wireNumbers": [],
+    "terminals": [],
+    "notes": [],
+    "titleBlock": {
+      "title": "",
+      "drawingNumber": "",
+      "revision": "",
+      "author": "",
+      "company": "",
+      "date": ""
+    },
+    "sheets": []
+  }
+}

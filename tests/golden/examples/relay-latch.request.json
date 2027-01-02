@@ -1,0 +1,252 @@
+{
+  "schematic": {
+    "schemaVersion": 4,
+    "components": [
+      {
+        "typeId": "dc_voltage_source",
+        "position": {
+          "x": 0,
+          "y": 8
+        },
+        "rotationDeg": 90,
+        "parameters": {
+          "voltageVolts": 5,
+          "internalResistanceOhms": 0
+        },
+        "id": "00000000-0000-4000-8000-000000000001"
+      },
+      {
+        "typeId": "relay_spdt",
+        "position": {
+          "x": 10,
+          "y": 6
+        },
+        "rotationDeg": 0,
+        "parameters": {
+          "coilResistanceOhms": 100,
+          "coilInductanceHenries": 0.01,
+          "pickupCurrentAmps": 0.04,
+          "dropoutCurrentAmps": 0.02,
+          "closedContactResistanceOhms": 0.1
+        },
+        "id": "00000000-0000-4000-8000-000000000002"
+      },
+      {
+        "typeId": "resistor",
+        "position": {
+          "x": 7,
+          "y": 11
+        },
+        "rotationDeg": 90,
+        "parameters": {
+          "resistanceOhms": 1
+        },
+        "id": "00000000-0000-4000-8000-000000000003"
+      }
+    ],
+    "wires": [
+      {
+        "id": "00000000-0000-4000-8000-000000000200",
+        "points": [
+          {
+            "x": 0,
+            "y": 7
+          },
+          {
+            "x": 0,
+            "y": 3
+          },
+          {
+            "x": 7,
+            "y": 3
+          },
+          {
+            "x": 7,
+            "y": 5
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000201",
+        "points": [
+          {
+            "x": 7,
+            "y": 7
+          },
+          {
+            "x": 7,
+            "y": 10
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000202",
+        "points": [
+          {
+            "x": 7,
+            "y": 9
+          },
+          {
+            "x": 11,
+            "y": 9
+          },
+          {
+            "x": 11,
+            "y": 6
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000203",
+        "points": [
+          {
+            "x": 13,
+            "y": 5
+          },
+          {
+            "x": 13,
+            "y": 3
+          },
+          {
+            "x": 16,
+            "y": 3
+          },
+          {
+            "x": 16,
+            "y": 14
+          },
+          {
+            "x": 0,
+            "y": 14
+          },
+          {
+            "x": 0,
+            "y": 9
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000204",
+        "points": [
+          {
+            "x": 7,
+            "y": 12
+          },
+          {
+            "x": 7,
+            "y": 14
+          }
+        ]
+      }
+    ],
+    "junctions": [],
+    "referenceMarkers": [
+      {
+        "id": "00000000-0000-4000-8000-000000000199",
+        "position": {
+          "x": 0,
+          "y": 9
+        }
+      }
+    ],
+    "rails": [],
+    "documentation": {
+      "designators": [],
+      "wireNumbers": [],
+      "terminals": [],
+      "notes": [],
+      "titleBlock": {
+        "title": "",
+        "drawingNumber": "",
+        "revision": "",
+        "author": "",
+        "company": "",
+        "date": ""
+      },
+      "sheets": []
+    }
+  },
+  "geometry": {
+    "components": [
+      {
+        "componentId": "00000000-0000-4000-8000-000000000001",
+        "pins": [
+          {
+            "pinId": "pin1",
+            "position": {
+              "x": 0,
+              "y": 7
+            }
+          },
+          {
+            "pinId": "pin2",
+            "position": {
+              "x": 0,
+              "y": 9
+            }
+          }
+        ]
+      },
+      {
+        "componentId": "00000000-0000-4000-8000-000000000002",
+        "pins": [
+          {
+            "pinId": "coil_positive",
+            "position": {
+              "x": 7,
+              "y": 5
+            }
+          },
+          {
+            "pinId": "coil_negative",
+            "position": {
+              "x": 7,
+              "y": 7
+            }
+          },
+          {
+            "pinId": "common",
+            "position": {
+              "x": 11,
+              "y": 6
+            }
+          },
+          {
+            "pinId": "normally_open",
+            "position": {
+              "x": 13,
+              "y": 5
+            }
+          },
+          {
+            "pinId": "normally_closed",
+            "position": {
+              "x": 13,
+              "y": 7
+            }
+          }
+        ]
+      },
+      {
+        "componentId": "00000000-0000-4000-8000-000000000003",
+        "pins": [
+          {
+            "pinId": "pin1",
+            "position": {
+              "x": 7,
+              "y": 10
+            }
+          },
+          {
+            "pinId": "pin2",
+            "position": {
+              "x": 7,
+              "y": 12
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "documentRevision": "rev-1"
+}

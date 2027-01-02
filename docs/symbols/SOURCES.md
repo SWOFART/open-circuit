@@ -4,3 +4,4 @@ One line per picture in this folder: the file, where it came from, and its licen
 
 | File | Source | Licence |
 | ---- | ------ | ------- |
+| none (redrawn in `src/symbols/timedContact.ts`) | [Liste der Schaltzeichen](https://de.wikipedia.org/wiki/Liste_der_Schaltzeichen_(Elektrik/Elektronik)): delayed and wiping contacts | public domain (symbol files on Wikimedia Commons) |
