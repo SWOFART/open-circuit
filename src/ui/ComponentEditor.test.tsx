@@ -239,3 +239,35 @@ describe("the coil choice of a driven contact", () => {
     expect(html).not.toContain("designator");
   });
 });
+
+describe("the settings of a time relay coil", () => {
+  const fields = (functionNumber: number) => {
+    const { schematic, ...rest } = drawn(["time_relay_coil"]);
+    const document = {
+      ...rest,
+      schematic: {
+        ...schematic,
+        components: schematic.components.map((part) => ({
+          ...part,
+          parameters: { ...part.parameters, function: functionNumber },
+        })),
+      },
+    } as ReturnType<typeof drawn>;
+    return render(document, 0);
+  };
+
+  it("offers every function and only the fields the chosen one uses", () => {
+    const onDelay = fields(1);
+    for (const name of ["On delay", "Off delay", "Flasher", "Star-delta"]) {
+      expect(onDelay).toContain(`>${name}</option>`);
+    }
+    expect(onDelay).toContain("on-delay");
+    expect(onDelay).not.toContain("open time");
+    expect(onDelay).not.toContain("first phase");
+
+    const flasher = fields(6);
+    expect(flasher).toContain("closed time");
+    expect(flasher).toContain("open time");
+    expect(flasher).toContain("first phase");
+  });
+});

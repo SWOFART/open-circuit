@@ -31,7 +31,16 @@ export interface ComponentEditorProps {
     text: string,
   ) => string | null;
   /** The coils of the drawing, with their designators, for the choice of a contact's coil. */
-  readonly coils?: readonly { readonly id: StableId; readonly label: string }[];
+  readonly coils?: readonly {
+    readonly id: StableId;
+    readonly label: string;
+    /** A star-delta relay, whose contacts choose one of its two outputs. */
+    readonly starDelta?: boolean;
+  }[];
+  readonly onSetOutput?: (
+    componentId: StableId,
+    output: "delta" | undefined,
+  ) => void;
   /**
    * Links a driven contact to a coil, or to none (`undefined`), and returns why it was refused,
    * or null. Left out where contacts cannot be linked (an assignment is open).
@@ -64,6 +73,7 @@ export function ComponentEditor({
   onSetDesignator,
   coils = [],
   onSetDriver,
+  onSetOutput,
   onClose,
 }: ComponentEditorProps) {
   const body = useRef<HTMLDivElement>(null);
@@ -167,6 +177,31 @@ export function ComponentEditor({
             </select>
           </label>
         )}
+        {driven &&
+          component &&
+          onSetOutput !== undefined &&
+          coils.find((coil) => coil.id === driverId)?.starDelta && (
+            <label className="parameter-field">
+              Output of the star-delta relay
+              <select
+                value={
+                  "driverOutput" in component && component.driverOutput
+                    ? "delta"
+                    : "star"
+                }
+                disabled={!enabled || locked}
+                onChange={(event) =>
+                  onSetOutput(
+                    component.id,
+                    event.currentTarget.value === "delta" ? "delta" : undefined,
+                  )
+                }
+              >
+                <option value="star">Star</option>
+                <option value="delta">Delta</option>
+              </select>
+            </label>
+          )}
         {onSetDesignator !== undefined && !driven && (
           <DesignatorField
             label={label}

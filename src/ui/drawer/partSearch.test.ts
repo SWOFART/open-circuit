@@ -80,6 +80,7 @@ describe("part search", () => {
       "relay_pulse_off",
       "relay_on_off_delay",
       "relay_flasher",
+      "time_relay_coil",
       "relay_star_delta",
       "relay_control_off_delay",
       "relay_control_pulse",
@@ -90,12 +91,13 @@ describe("part search", () => {
       "driven_contact_nc",
       "driven_contact_changeover",
     ]);
-    // Control coil ranks first by name, followed by the four keyword matches.
+    // Control coil ranks first by name, followed by the keyword matches.
     expect(find("coil")).toEqual([
       "control_coil",
       "inductor",
       "relay_spdt",
       "solenoid",
+      "time_relay_coil",
       "contactor",
     ]);
     // "ode" is only a substring (5) of "diode".

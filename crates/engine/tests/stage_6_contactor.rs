@@ -564,6 +564,7 @@ fn contacts_with_no_coil_stay_at_rest() {
                 rotation_deg: 0,
                 mirrored: None,
                 driver_coil_id: None,
+                driver_output: None,
                 parameters: DrivenContactParameters {
                     closed_contact_resistance_ohms: 0.1,
                 },
@@ -575,6 +576,7 @@ fn contacts_with_no_coil_stay_at_rest() {
                 rotation_deg: 0,
                 mirrored: None,
                 driver_coil_id: None,
+                driver_output: None,
                 parameters: DrivenContactParameters {
                     closed_contact_resistance_ohms: 0.1,
                 },
@@ -696,6 +698,7 @@ fn standalone_coil_changes_contacts_in_other_islands_at_one_event() {
             rotation_deg: 0,
             mirrored: None,
             driver_coil_id: Some(id(QA)),
+            driver_output: None,
             parameters: DrivenContactParameters {
                 closed_contact_resistance_ohms: 0.1,
             },
@@ -709,6 +712,7 @@ fn standalone_coil_changes_contacts_in_other_islands_at_one_event() {
             rotation_deg: 0,
             mirrored: None,
             driver_coil_id: Some(id(QA)),
+            driver_output: None,
             parameters: DrivenContactParameters {
                 closed_contact_resistance_ohms: 0.1,
             },
@@ -722,6 +726,7 @@ fn standalone_coil_changes_contacts_in_other_islands_at_one_event() {
             rotation_deg: 0,
             mirrored: None,
             driver_coil_id: Some(id(QA)),
+            driver_output: None,
             parameters: DrivenContactParameters {
                 closed_contact_resistance_ohms: 0.1,
             },
@@ -1176,6 +1181,7 @@ fn cross_wired_contacts_interlock_two_coils_and_control_a_series_lamp() {
                 rotation_deg: 0,
                 mirrored: None,
                 driver_coil_id: Some(id(driver)),
+                driver_output: None,
                 parameters,
             }
         } else {
@@ -1185,6 +1191,7 @@ fn cross_wired_contacts_interlock_two_coils_and_control_a_series_lamp() {
                 rotation_deg: 0,
                 mirrored: None,
                 driver_coil_id: Some(id(driver)),
+                driver_output: None,
                 parameters,
             }
         };

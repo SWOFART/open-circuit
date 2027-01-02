@@ -98,12 +98,15 @@ and choose **Save and create rails** to add the phase rails, neutral for a star
 source, and a separate PE rail in one undo step. Draw a connection between PE
 and an earth electrode. Distributed terminal placement is available in projects.
 
-For a separate relay circuit, place a **Control coil**, choose its designator
-under **Linked controls**, and place any driven contact. Select a contact to
-change its coil. Selecting either part highlights all parts driven by that
-coil. The electrical wiring stays separate, so a control circuit can operate
-contacts on another supply. The same panel provides the replacement coil when
-pasting a contact whose original coil is absent from the drawing.
+For a separate relay circuit, place a **Control coil** or a **Time relay**,
+choose its designator under **Linked controls**, and place any driven contact.
+Select a contact to change what drives it. Selecting either part highlights all
+parts driven by it. Double-click a time relay to choose its function (delays,
+pulses, flasher or star-delta) and times; a contact of a star-delta relay also
+chooses the star or delta output. The electrical wiring stays separate, so a
+control circuit can operate contacts on another supply. The same panel provides
+the replacement when pasting a contact whose original coil or relay is absent
+from the drawing.
 
 ### Drawing a control circuit between DC rails
 

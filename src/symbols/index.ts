@@ -1,3 +1,4 @@
+import { timeRelayCoilSymbol } from "./timeRelayCoil";
 import type { ComponentTypeId } from "../generated/ComponentTypeId";
 import {
   acAmmeterSymbol,
@@ -164,6 +165,7 @@ export const symbols: SymbolRegistry = {
   push_button_nc: pushButtonNcSymbol,
   contactor: contactorSymbol,
   control_coil: controlCoilSymbol,
+  time_relay_coil: timeRelayCoilSymbol,
   driven_contact_no: drivenContactSymbol("driven_contact_no"),
   driven_contact_nc: drivenContactSymbol("driven_contact_nc"),
   driven_contact_changeover: drivenContactSymbol("driven_contact_changeover"),

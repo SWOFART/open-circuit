@@ -467,6 +467,7 @@ fn every_catalog_part_has_a_valid_default_designator_prefix() {
         ("relay_star_delta", "K"),
         ("relay_control_off_delay", "K"),
         ("relay_control_pulse", "K"),
+        ("time_relay_coil", "K"),
         ("limit_switch", "S"),
         ("emergency_stop", "S"),
         ("selector_switch", "S"),
