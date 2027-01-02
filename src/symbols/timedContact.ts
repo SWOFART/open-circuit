@@ -25,40 +25,23 @@ function arc(x: number, centre: "left" | "right"): SymbolPrimitive {
   );
 }
 
-/** What the function of a relay without a plain delay looks like, above the linkage. */
-const GLYPHS: Partial<Record<ComponentTypeId, Points>> = {
-  relay_pulse_on: [
-    [-0.3, 0],
-    [-0.15, 0],
-    [-0.15, -0.3],
-    [0.15, -0.3],
-    [0.15, 0],
-    [0.3, 0],
-  ],
-  relay_pulse_off: [
-    [-0.3, -0.3],
-    [-0.15, -0.3],
-    [-0.15, 0],
-    [0.15, 0],
-    [0.15, -0.3],
-    [0.3, -0.3],
-  ],
-  relay_flasher: [
-    [-0.3, 0],
-    [-0.3, -0.3],
-    [-0.1, -0.3],
-    [-0.1, 0],
-    [0.1, 0],
-    [0.1, -0.3],
-    [0.3, -0.3],
-    [0.3, 0],
-  ],
-};
+/**
+ * The wiping (momentary) contact of a pulse relay: a barb at the tip of the fixed make contact,
+ * pointing to one side for a pulse on pick-up and to the other for a pulse on release.
+ */
+function barb(x: number, side: "left" | "right"): SymbolPrimitive {
+  return line([
+    [x, -0.35],
+    [x + (side === "left" ? -0.2 : 0.2), -0.7],
+  ]);
+}
 
 /**
  * The mark that a separately drawn contact carries when a time relay drives it (Stage 20
- * contract section 6): a double linkage line with the IEC delay arc, or the function glyph
- * for the pulse and flasher relays. A contact of a coil, or an unlinked one, has none.
+ * contract section 6): a double linkage line with the delay arc, or the barb of a wiping contact
+ * for the pulse relays. The shapes are those of the German Wikipedia list of circuit symbols
+ * (docs/symbols/SOURCES.md), which has none for a flasher. A contact of a coil, of a flasher, or
+ * an unlinked one, has no mark.
  */
 export function timedContactMark(
   contactType: ComponentTypeId,
@@ -72,11 +55,18 @@ export function timedContactMark(
     driverType === "relay_off_delay" ||
     driverType === "relay_on_off_delay" ||
     driverType === "relay_control_off_delay";
-  const glyph =
-    GLYPHS[
-      driverType === "relay_control_pulse" ? "relay_pulse_on" : driverType
-    ];
-  if (!onDelay && !offDelay && !glyph) return [];
+  const wiping =
+    driverType === "relay_pulse_on" || driverType === "relay_control_pulse"
+      ? "left"
+      : driverType === "relay_pulse_off"
+        ? "right"
+        : undefined;
+  if (wiping) {
+    // Only a make contact is drawn wiping; its fixed stem is to the right in a change-over.
+    if (contactType === "driven_contact_nc") return [];
+    return [barb(contactType === "driven_contact_changeover" ? 1 : 0, wiping)];
+  }
+  if (!onDelay && !offDelay) return [];
 
   // The change-over has a fixed stem to the left of its blade, so its mark stands further out.
   const x = contactType === "driven_contact_changeover" ? -1.7 : -0.9;
@@ -89,22 +79,23 @@ export function timedContactMark(
   const arcs: ("left" | "right")[] = [];
   if (onDelay) arcs.push(picked);
   if (offDelay) arcs.push(released);
-  const from = arcs.includes("left")
-    ? x + reach
-    : arcs.includes("right")
-      ? x - reach
-      : x;
+  const from =
+    arcs.length === 2
+      ? x + RADIUS - reach
+      : arcs.includes("left")
+        ? x + reach
+        : arcs.includes("right")
+          ? x - reach
+          : x;
   const linkage = [-GAP, GAP].map((offset) =>
     line([
       [from, CENTRE_Y + offset],
       [-0.2, CENTRE_Y + offset],
     ]),
   );
-  return [
-    ...linkage,
-    ...arcs.map((centre) => arc(x, centre)),
-    ...(glyph
-      ? [line(glyph.map(([gx, gy]) => [x + gx, gy - 0.2] as const))]
-      : []),
-  ];
+  // Two arcs stand back to back, ")(", and meet where the linkage starts.
+  const both = arcs.length === 2;
+  const centreOf = (centre: "left" | "right") =>
+    both ? x + (centre === "left" ? -RADIUS : RADIUS) : x;
+  return [...linkage, ...arcs.map((centre) => arc(centreOf(centre), centre))];
 }

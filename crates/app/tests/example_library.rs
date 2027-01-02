@@ -20,11 +20,7 @@ const FIXTURES: &[(&str, &str)] = &[
     ),
     (
         "relay-latch",
-        include_str!("../../../tests/golden/stage-4-drawn-relay.request.json"),
-    ),
-    (
-        "start-stop",
-        include_str!("../../../tests/golden/stage-6-drawn-latching.request.json"),
+        include_str!("../../../tests/golden/examples/relay-latch.request.json"),
     ),
     (
         "linked-start-stop",
@@ -36,7 +32,7 @@ const FIXTURES: &[(&str, &str)] = &[
     ),
     (
         "three-phase-starter",
-        include_str!("../../../tests/golden/stage-14/timed-star-delta.request.json"),
+        include_str!("../../../tests/golden/examples/three-phase-starter.request.json"),
     ),
     (
         "direct-on-line-start",
@@ -44,15 +40,19 @@ const FIXTURES: &[(&str, &str)] = &[
     ),
     (
         "flashing-lamp",
-        include_str!("../../../tests/golden/stage-20/flashing-lamp.request.json"),
+        include_str!("../../../tests/golden/examples/flashing-lamp.request.json"),
     ),
     (
         "pulse-control",
-        include_str!("../../../tests/golden/stage-20/pulse-control.request.json"),
+        include_str!("../../../tests/golden/examples/pulse-control.request.json"),
     ),
     (
         "star-delta-relay",
-        include_str!("../../../tests/golden/stage-20/star-delta-relay.request.json"),
+        include_str!("../../../tests/golden/examples/star-delta-relay.request.json"),
+    ),
+    (
+        "time-relay-bench",
+        include_str!("../../../tests/golden/examples/time-relay-bench.request.json"),
     ),
 ];
 
@@ -84,6 +84,16 @@ fn picked(snapshot: &ResultSnapshot, suffix: u8) -> bool {
             | DeviceState::Contactor { component_id, state: RelayContactState::Picked, .. }
             if component_id == &component(suffix)
         )
+    })
+}
+
+/// The lamps of the test board, on-delay first, in the order of their relays.
+fn bench_lamps(snapshot: &ResultSnapshot) -> [bool; 6] {
+    [5, 8, 11, 14, 17, 20].map(|suffix| {
+        snapshot.states.iter().any(|state| {
+            matches!(state, DeviceState::Lamp { component_id, lit: true, .. }
+                if component_id == &component(suffix))
+        })
     })
 }
 
@@ -157,7 +167,7 @@ fn every_bundled_example_opens_and_reaches_a_known_result() {
                     ..
                 }
             ))),
-            "start-stop" | "linked-start-stop" => {
+            "linked-start-stop" => {
                 assert!(!picked(&snapshot, 4));
                 operate(&mut run, &mut snapshot, 3, OperatorPosition::Pressed);
                 let linked = id == "linked-start-stop";
@@ -232,6 +242,24 @@ fn every_bundled_example_opens_and_reaches_a_known_result() {
                 assert!(picked(&snapshot, 9) && !picked(&snapshot, 11));
                 advance(&mut run, &mut snapshot, 1_100);
                 assert!(!picked(&snapshot, 9) && picked(&snapshot, 11));
+            }
+            "time-relay-bench" => {
+                const ON: bool = true;
+                const NO: bool = false;
+                advance(&mut run, &mut snapshot, 10);
+                assert_eq!(bench_lamps(&snapshot), [NO; 6]);
+                operate(&mut run, &mut snapshot, 2, OperatorPosition::Closed);
+                advance(&mut run, &mut snapshot, 200);
+                assert_eq!(bench_lamps(&snapshot), [NO, ON, NO, ON, NO, ON]);
+                advance(&mut run, &mut snapshot, 1_000);
+                assert_eq!(bench_lamps(&snapshot), [ON, ON, ON, NO, NO, ON]);
+                advance(&mut run, &mut snapshot, 500);
+                assert_eq!(bench_lamps(&snapshot), [ON, ON, ON, NO, NO, NO]);
+                operate(&mut run, &mut snapshot, 2, OperatorPosition::Open);
+                advance(&mut run, &mut snapshot, 200);
+                assert_eq!(bench_lamps(&snapshot), [NO, ON, ON, NO, ON, NO]);
+                advance(&mut run, &mut snapshot, 2_500);
+                assert_eq!(bench_lamps(&snapshot), [NO; 6]);
             }
             _ => panic!("missing known result for {id}"),
         }

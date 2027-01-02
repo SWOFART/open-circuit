@@ -108,8 +108,9 @@ Each part spans about two grid units between its terminals unless the standard m
 The coil box carries the function mark and the control input relays add the B1 lead. A separately
 drawn contact that a time relay drives carries a timed-contact mark (`src/symbols/timedContact.ts`):
 a double linkage line with the delay arc, whose centre lies towards the delayed movement (reversed on
-a break contact, both arcs for the on- and off-delay relay). The pulse and flasher relays have no
-delay arc in the IEC tables, so their contacts carry the function glyph instead. A contact of a coil
+a break contact, both arcs back to back for the on- and off-delay relay). A make contact of a pulse
+relay is drawn as a wiping contact, with a barb on the fixed contact. The flasher has no contact
+symbol in the source, so its contact is plain. A contact of a coil
 has no mark. The star-delta relay cannot drive a separate contact.
 
 ## Not covered

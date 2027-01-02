@@ -37,8 +37,7 @@ The [eleven bundled examples](crates/app/examples/manifest.json) open as editabl
 | --- | --- |
 | RC charging | Compare the capacitor voltage with the current through the resistor as it charges. |
 | Relay latch | Trace the contact that keeps the coil energized. |
-| Start and stop | Press Start, release it, then press Stop. Watch the contactor. |
-| Start and stop with a separate coil | Select a contact to find the coil that drives it. |
+| Start and stop with a separate coil | Press Start, release it, then press Stop. Select the contact to find the coil that drives it. |
 | DC rail circuit | Follow the source connections to the two named rails. |
 | Timed three-phase starter | Close the switch and watch the change from star to delta. |
 | Direct-on-line motor start | Close S1 and plot the L1, L2 and L3 source voltages as in the screenshot above. |

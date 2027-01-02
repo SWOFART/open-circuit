@@ -16,15 +16,18 @@ stay for existing drawings and are no longer offered in the parts drawer.
 
 ## Example circuits
 
-Each example is the drawing that the editor commands make in
-`src/store/stage10Drawing.test.ts`, starting from a blank document. The app
-bridge test runs it on the real Engine.
+The examples are laid out with the supply at the top and the branches running down. Their
+connections were compared pin by pin with the drawings that the editor commands make in
+`src/store/stage10Drawing.test.ts`. The compile requests are in `tests/golden/examples`, and
+the app bridge test runs each one on the real Engine. In the two starters, unused auxiliary
+contacts are no longer wired to neutral.
 
 | Example | Automated comparison |
 | --- | --- |
 | Flashing lamp | A flasher coil with 0.5 s phases drives a lamp through a make contact. The lamp is lit at the start, dark after 0.6 s and lit again after 1.1 s. |
 | Pulse control | A push button energizes a coil with a 0.5 s pulse on energizing. The lamp is lit 0.1 s after the press and dark 0.7 s after it, with the button still held. |
 | Star-delta start relay | The Stage 10 three-phase starter with one star-delta coil: star time 1 s, changeover 50 ms. One contact follows the star output and feeds the star contactor, one follows delta and feeds the delta contactor. Star is picked after the start switch closes; later star is released and delta picked. |
+| Time relay test board | One switch feeds six coils: on-delay, off-delay, on and off delay, pulse on energizing, pulse on release and flasher. The six lamps are compared after closing and after opening the switch. |
 
 Other comparisons:
 
@@ -39,7 +42,7 @@ Other comparisons:
 
 The full workspace and Vitest suites pass on the candidate, including the
 earlier stages' drawings and examples. The three-phase starter example still
-uses the Stage 14 on-delay relays and runs unchanged.
+uses the Stage 14 on-delay relays; it was redrawn and reaches the same known result.
 
 ## Builds
 
@@ -63,10 +66,10 @@ both (contract section 9). A drawing saved before keeps its old coil values.
 
 ## Not observed
 
-**The fixed coil and the three examples have not been checked in the running
-app.** macOS and Ubuntu are covered by CI builds only. To make the Windows
-observations, run `pnpm dev`, choose **File → Open example…** for each of the
-three examples, use **Fit to circuit**, and operate the button or start switch.
+On 2027-01-02 every bundled example was opened in the Windows release build, run and
+captured for the website gallery (`docs/gallery`). The automated comparisons above, not
+these pictures, check the timing. The owner's own check of the fixed coil is still pending.
+macOS and Ubuntu are covered by CI builds only.
 
 ## Left for later
 

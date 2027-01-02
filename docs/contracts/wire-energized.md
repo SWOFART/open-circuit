@@ -70,4 +70,4 @@ Two rules keep the violet honest (issue 443). A diagnostic that only picks a pin
 - Engine: the layout has one `rmsPotential` slot per wire with the unit above; the divider and start-stop fixtures give the expected potentials (supply potential on the live wires, 0 V on the return); an open contact leaves the branch behind it at the reference; a DC step is exact in the first frame; a 50 Hz sine reports its RMS within 10 %; a repeated same-time solve does not change the smoothed value.
 - Editor: the scene marks the polylines of energized wires; the drawing uses the state colour and width; selection overrides; the display is off for no run, and off when the preference is off.
 - Theme: the token checks in section 5.
-- Example: starting `crates/app/examples/start-stop.ocircuit` with the contactor picked lights the branch behind the contact; before pressing Start it is not lit.
+- Example: starting `crates/app/examples/linked-start-stop.ocircuit` with the contactor picked lights the branch behind the contact; before pressing Start it is not lit.

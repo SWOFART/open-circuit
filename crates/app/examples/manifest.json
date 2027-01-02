@@ -20,12 +20,6 @@
       "path": "relay-latch.ocircuit"
     },
     {
-      "id": "start-stop",
-      "title": "Start and stop",
-      "description": "Use the Start and Stop push buttons to control a latched contactor.",
-      "path": "start-stop.ocircuit"
-    },
-    {
       "id": "linked-start-stop",
       "title": "Start and stop with a separate coil",
       "description": "Watch a separate contact latch the control coil while Start is released.",
@@ -66,6 +60,12 @@
       "title": "Star-delta start relay",
       "description": "Close the start switch and follow one star-delta relay change the motor from star to delta.",
       "path": "star-delta-relay.ocircuit"
+    },
+    {
+      "id": "time-relay-bench",
+      "title": "Time relay test board",
+      "description": "Close S1, then open it, and compare six time relay functions lamp by lamp.",
+      "path": "time-relay-bench.ocircuit"
     }
   ]
 }

@@ -30,7 +30,6 @@ fn resource(path: &str) -> Option<&'static [u8]> {
         "divider.ocircuit" => include_bytes!("../examples/divider.ocircuit"),
         "rc.ocircuit" => include_bytes!("../examples/rc.ocircuit"),
         "relay-latch.ocircuit" => include_bytes!("../examples/relay-latch.ocircuit"),
-        "start-stop.ocircuit" => include_bytes!("../examples/start-stop.ocircuit"),
         "linked-start-stop.ocircuit" => include_bytes!("../examples/linked-start-stop.ocircuit"),
         "rail-circuit.ocircuit" => include_bytes!("../examples/rail-circuit.ocircuit"),
         "three-phase-starter.ocircuit" => {
@@ -42,6 +41,7 @@ fn resource(path: &str) -> Option<&'static [u8]> {
         "flashing-lamp.ocircuit" => include_bytes!("../examples/flashing-lamp.ocircuit"),
         "pulse-control.ocircuit" => include_bytes!("../examples/pulse-control.ocircuit"),
         "star-delta-relay.ocircuit" => include_bytes!("../examples/star-delta-relay.ocircuit"),
+        "time-relay-bench.ocircuit" => include_bytes!("../examples/time-relay-bench.ocircuit"),
         _ => return None,
     })
 }
